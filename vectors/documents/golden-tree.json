@@ -1,0 +1,69 @@
+{
+  "name": "golden-tree",
+  "description": "MN 112 worked golden document: clauses with subclauses, figures, tables, formulas, list items, notes, examples, annexes with children. Labels are produced by the ISO/IEC label style profile under both the LML and YAML realizations; assignment and reference forms are asserted separately per the ISO rule (term word on first-level references only).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "scope",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "general", "context": "ClauseContext" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "requirements",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "figure", "id": "fig_arch" },
+          { "type": "table", "id": "tab_params" },
+          { "type": "formula", "id": "form_load" },
+          {
+            "type": "list",
+            "id": "list_config",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level1", "id": "li_a" }
+            ]
+          },
+          { "type": "note", "id": "note_single" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "compliance",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "example", "id": "example_1" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annex_a",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "annex_a_intro",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "figure",
+                "id": "fig_a1",
+                "children": [
+                  { "type": "subfigure", "id": "fig_a1_a" }
+                ]
+              },
+              { "type": "table", "id": "tab_a1" }
+            ]
+          }
+        ]
+      },
+      { "type": "annex", "id": "annex_b", "context": "AnnexContext" }
+    ]
+  }
+}

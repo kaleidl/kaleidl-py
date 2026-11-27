@@ -1,0 +1,70 @@
+{
+  "scope": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "general": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "requirements": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "fig_arch": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "tab_params": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "form_load": {
+    "assignment": "(1)",
+    "reference": "Formula (1)"
+  },
+  "list_config": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "li_a": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "note_single": {
+    "assignment": "NOTE",
+    "reference": "Clause 2, NOTE"
+  },
+  "compliance": {
+    "assignment": "3",
+    "reference": "Clause 3"
+  },
+  "example_1": {
+    "assignment": "EXAMPLE",
+    "reference": "Clause 3, EXAMPLE"
+  },
+  "annex_a": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "annex_a_intro": {
+    "assignment": "A.1",
+    "reference": "Clause A.1"
+  },
+  "fig_a1": {
+    "assignment": "Figure A.1",
+    "reference": "Figure A.1"
+  },
+  "fig_a1_a": {
+    "assignment": "Figure A.1 a)",
+    "reference": "Figure A.1 a)"
+  },
+  "tab_a1": {
+    "assignment": "Table A.1",
+    "reference": "Table A.1"
+  },
+  "annex_b": {
+    "assignment": "Annex B",
+    "reference": "Annex B"
+  }
+}

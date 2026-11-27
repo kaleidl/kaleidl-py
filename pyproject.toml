@@ -1,0 +1,9 @@
+[project]
+name = "ladl-py"
+version = "0.1.0"
+description = "MN 112 labeling engine (Python port of ladl)"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
