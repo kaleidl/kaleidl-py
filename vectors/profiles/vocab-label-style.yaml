@@ -1,0 +1,220 @@
+---
+# Vocabulary Label Style in YAML (mn112/1)
+# Exercises {key} template tokens: every term word is a vocabulary key
+# resolved through the host labels dictionary, falling back to the
+# English default vocabulary.
+
+schema: mn112/1
+instances:
+- name: VocabLabelStyle
+  type: LabelStyle
+  properties:
+    name: "Vocabulary Label Style"
+    definition: "Reference style for {key} vocabulary resolution and host i18n."
+    labellers:
+    - "id:clause_labeller"
+    - "id:subclause_labeller"
+    - "id:annex_labeller"
+    - "id:annex_clause_labeller"
+    - "id:figure_labeller"
+    - "id:note_labeller"
+    sequences:
+    - ref: DecimalNumericSequence
+    - ref: AlphaUpperNumericSequence
+    templates:
+    - ref: ClauseLabelTemplate
+    - ref: ClauseGlobalLabelTemplate
+    - ref: SubclauseLabelTemplate
+    - ref: SubclauseGlobalLabelTemplate
+    - ref: AnnexLabelTemplate
+    - ref: AnnexGlobalLabelTemplate
+    - ref: AnnexClauseLabelTemplate
+    - ref: AnnexClauseGlobalLabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: FigureGlobalLabelTemplate
+    - ref: NoteSingleLabelTemplate
+    - ref: NoteMultipleLabelTemplate
+    - ref: NoteSingleGlobalLabelTemplate
+    - ref: NoteMultipleGlobalLabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: ClauseContext
+    - ref: SubclauseContext
+    - ref: AnnexContext
+    - ref: AnnexClauseContext
+
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: "document"
+    definition: "Top-level document context"
+
+- name: ClauseContext
+  type: LabelContext
+  properties:
+    name: "clause"
+    parent: {ref: DocumentContext}
+    definition: "Context for clauses within the main document"
+
+- name: SubclauseContext
+  type: LabelContext
+  properties:
+    name: "subclause"
+    parent: {ref: ClauseContext}
+    definition: "Context for subclauses within clauses"
+
+- name: AnnexContext
+  type: LabelContext
+  properties:
+    name: "annex"
+    parent: {ref: DocumentContext}
+    definition: "Context for annexes"
+
+- name: AnnexClauseContext
+  type: LabelContext
+  properties:
+    name: "annex_clause"
+    parent: {ref: AnnexContext}
+    definition: "Scopes annex clauses; binds no labeller itself"
+
+- name: ClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{clause} %n"
+
+- name: ClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{clause} %n"
+
+- name: SubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+
+- name: SubclauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+
+- name: AnnexLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{annex} %n"
+
+- name: AnnexGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{annex} %n"
+
+- name: AnnexClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+
+- name: AnnexClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{clause} %pn.%n"
+
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{figure} %n"
+
+- name: FigureGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{figure} %n"
+
+- name: NoteSingleLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{note}"
+
+- name: NoteMultipleLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{note} %n"
+    condition:
+      type: "element_count_gt"
+      threshold: 1
+
+- name: NoteSingleGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%parent, {note}"
+
+- name: NoteMultipleGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%parent, {note} %n"
+    condition:
+      type: "element_count_gt"
+      threshold: 1
+
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: "clause_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: DocumentContext}
+    type: "clause"
+    template: {ref: ClauseLabelTemplate}
+    global_template: {ref: ClauseGlobalLabelTemplate}
+
+- name: SubclauseLabeller
+  type: Labeller
+  properties:
+    id: "subclause_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: ClauseContext}
+    parent: {ref: ClauseLabeller}
+    type: "subclause"
+    template: {ref: SubclauseLabelTemplate}
+    global_template: {ref: SubclauseGlobalLabelTemplate}
+
+- name: AnnexLabeller
+  type: Labeller
+  properties:
+    id: "annex_labeller"
+    sequence: {ref: AlphaUpperNumericSequence}
+    context: {ref: DocumentContext}
+    type: "annex"
+    template: {ref: AnnexLabelTemplate}
+    global_template: {ref: AnnexGlobalLabelTemplate}
+
+- name: AnnexClauseLabeller
+  type: Labeller
+  properties:
+    id: "annex_clause_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: AnnexContext}
+    parent: {ref: AnnexLabeller}
+    type: "clause"
+    template: {ref: AnnexClauseLabelTemplate}
+    global_template: {ref: AnnexClauseGlobalLabelTemplate}
+
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: "figure_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: DocumentContext}
+    type: "figure"
+    template: {ref: FigureLabelTemplate}
+    global_template: {ref: FigureGlobalLabelTemplate}
+
+- name: NoteLabeller
+  type: Labeller
+  properties:
+    id: "note_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: ClauseContext}
+    type: "note"
+    template:
+    - ref: NoteSingleLabelTemplate
+    - ref: NoteMultipleLabelTemplate
+    global_template:
+    - ref: NoteSingleGlobalLabelTemplate
+    - ref: NoteMultipleGlobalLabelTemplate

@@ -1,0 +1,30 @@
+{
+  "c1": {
+    "assignment": "Clause 1",
+    "reference": "Clause 1"
+  },
+  "c1_1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "c1_n1": {
+    "assignment": "NOTE",
+    "reference": "Clause 1, NOTE"
+  },
+  "c2": {
+    "assignment": "Clause 2",
+    "reference": "Clause 2"
+  },
+  "c2_f1": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "ax": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "ax_intro": {
+    "assignment": "A.1",
+    "reference": "Clause A.1"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "vocab-tree",
+  "description": "Vocabulary resolution: term words are {key} tokens resolved through the host labels dictionary with the English default vocabulary fallback. Run with no labels (defaults) and with the French table in labels-fr.json (Article/Annexe/Illustration).",
+  "labels": null,
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "c1_1", "context": "ClauseContext" },
+          { "type": "note", "id": "c1_n1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "figure", "id": "c2_f1" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "ax",
+        "context": "AnnexContext",
+        "children": [
+          { "type": "clause", "id": "ax_intro", "context": "AnnexClauseContext" }
+        ]
+      }
+    ]
+  }
+}

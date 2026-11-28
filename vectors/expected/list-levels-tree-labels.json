@@ -1,0 +1,66 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "L1": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "li1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "li1_1": {
+    "assignment": "1)",
+    "reference": "1)"
+  },
+  "li1_1_1": {
+    "assignment": "i)",
+    "reference": "i)"
+  },
+  "li1_1_1_1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "li1_1_2": {
+    "assignment": "ii)",
+    "reference": "ii)"
+  },
+  "li1_2": {
+    "assignment": "2)",
+    "reference": "2)"
+  },
+  "li2": {
+    "assignment": "b)",
+    "reference": "b)"
+  },
+  "li3": {
+    "assignment": "c)",
+    "reference": "c)"
+  },
+  "li3_1": {
+    "assignment": "1)",
+    "reference": "1)"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "L2": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "liL2_1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "liL2_u1": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "liL2_u2": {
+    "assignment": "—",
+    "reference": "—"
+  }
+}

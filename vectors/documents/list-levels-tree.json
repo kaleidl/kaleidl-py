@@ -1,0 +1,71 @@
+{
+  "name": "list-levels-tree",
+  "description": "Ordered list item levels over the ISO/IEC style: a), b), c) at level 1; 1), 2) at level 2 (restart per parent item); i), ii) at level 3; a), b) at level 4 (sequence flavor repeats); em-dash bullets for unordered items; a second list restarts both its own and its items' counters.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "L1",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_ordered_level1",
+                "id": "li1",
+                "children": [
+                  {
+                    "type": "list_item_ordered_level2",
+                    "id": "li1_1",
+                    "children": [
+                      {
+                        "type": "list_item_ordered_level3",
+                        "id": "li1_1_1",
+                        "children": [
+                          { "type": "list_item_ordered_level4", "id": "li1_1_1_1" }
+                        ]
+                      },
+                      { "type": "list_item_ordered_level3", "id": "li1_1_2" }
+                    ]
+                  },
+                  { "type": "list_item_ordered_level2", "id": "li1_2" }
+                ]
+              },
+              { "type": "list_item_ordered_level1", "id": "li2" },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "li3",
+                "children": [
+                  { "type": "list_item_ordered_level2", "id": "li3_1" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "L2",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level1", "id": "liL2_1" },
+              { "type": "list_item_unordered", "id": "liL2_u1" },
+              { "type": "list_item_unordered", "id": "liL2_u2" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
