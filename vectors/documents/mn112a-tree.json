@@ -1,0 +1,96 @@
+{
+  "name": "mn112a-tree",
+  "description": "The MN 112-A worked profile (mn112a-label-style.yaml, equivalent to the ISA-syntax LML fixture): vocabulary term words throughout; notes inside subclauses bind the subclause note labeller and restart per subclause; annex subclauses label A.1.1 through the annex subclause labeller; notes and examples inside annex clauses bind the annex labellers and restart per annex clause; two annexes restart independently.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c1_s1",
+            "context": "SubclauseContext",
+            "children": [
+              { "type": "note", "id": "c1_s1_n1" }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "c1_s2",
+            "context": "SubclauseContext",
+            "children": [
+              { "type": "note", "id": "c1_s2_n1" }
+            ]
+          },
+          { "type": "note", "id": "c1_n1" },
+          { "type": "note", "id": "c1_n2" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "figure",
+            "id": "f1",
+            "children": [
+              { "type": "subfigure", "id": "f1_a" }
+            ]
+          },
+          { "type": "formula", "id": "eq1" },
+          {
+            "type": "list",
+            "id": "L1",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level1", "id": "li1" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "ax_a",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "ax_a_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "ax_a_c1_s1",
+                "context": "AnnexClauseContext"
+              },
+              { "type": "note", "id": "ax_a_c1_n1" },
+              { "type": "example", "id": "ax_a_c1_x1" },
+              { "type": "figure", "id": "ax_a_f1" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "ax_b",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "ax_b_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              { "type": "note", "id": "ax_b_c1_n1" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

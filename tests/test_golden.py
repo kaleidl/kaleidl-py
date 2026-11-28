@@ -18,6 +18,12 @@ VECTOR_SETS = [
      "vocab-tree-labels.json", None),
     ("vocab-label-style.yaml", "vocab-tree.json",
      "vocab-tree-labels-fr.json", "labels-fr.json"),
+    ("mn112a-label-style.yaml", "mn112a-tree.json",
+     "mn112a-tree-labels.json", None),
+    ("mn112a-label-style.yaml", "mn112a-tree.json",
+     "mn112a-tree-labels-fr.json", "labels-fr.json"),
+    ("mn112-sequences.yaml", "sequences-tree.json",
+     "sequences-tree-labels.json", None),
 ]
 
 

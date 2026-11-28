@@ -1,0 +1,214 @@
+---
+# MN 112 Labeling Sequences style — YAML realization.
+# Equivalent realization of mn112-sequences.lml (the SSOT).
+# Exercises profile-declared NumericSequence instances (initial_value,
+# increment, cycle_length) and builtin registry sequences: arabic_indic
+# digits, Japanese numerals, and a Cyrillic character sequence.
+
+schema: mn112/1
+instances:
+- name: Mn112SequencesStyle
+  type: LabelStyle
+  properties:
+    name: "MN 112 Labeling Sequences"
+    definition: "Reference style for profile-declared sequence instances and the builtin sequence registry."
+    labellers:
+    - "id:clause_labeller"
+    - "id:subclause_labeller"
+    - "id:note_labeller"
+    - "id:table_labeller"
+    - "id:list_labeller"
+    - "id:ordered_list_item_level1_labeller"
+    sequences:
+    - ref: Mn112ThreeIncrementSequence
+    - ref: Mn112CycleSequence
+    - ref: ArabicIndicNumericSequence
+    - ref: JapaneseNumericSequence
+    - ref: CyrillicUpperCharacterSequence
+    - ref: DecimalNumericSequence
+    templates:
+    - ref: ClauseLabelTemplate
+    - ref: ClauseGlobalLabelTemplate
+    - ref: SubclauseLabelTemplate
+    - ref: SubclauseGlobalLabelTemplate
+    - ref: NoteLabelTemplate
+    - ref: NoteGlobalLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: TableGlobalLabelTemplate
+    - ref: ListLabelTemplate
+    - ref: ListGlobalLabelTemplate
+    - ref: OrderedListItemLevel1LabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: ClauseContext
+    - ref: SubclauseContext
+    - ref: ListContext
+
+# Profile-declared sequence instances (MN 112 NumericSequence)
+- name: Mn112ThreeIncrementSequence
+  type: NumericSequence
+  properties:
+    initial_value: 3
+    increment: 3
+    format: "decimal"
+    definition: "Counts by three from three (the MN 112 custom-sequence example)"
+
+- name: Mn112CycleSequence
+  type: NumericSequence
+  properties:
+    initial_value: 1
+    increment: 1
+    format: "decimal"
+    cycle_length: 2
+    definition: "Renders the bijective two-digit decomposition of the raw value"
+
+# Contexts
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: "document"
+    definition: "Top-level document context"
+
+- name: ClauseContext
+  type: LabelContext
+  properties:
+    name: "clause"
+    parent: {ref: DocumentContext}
+    definition: "Context for clauses within the main document"
+
+- name: SubclauseContext
+  type: LabelContext
+  properties:
+    name: "subclause"
+    parent: {ref: ClauseContext}
+    definition: "Context for subclauses within clauses"
+
+- name: ListContext
+  type: LabelContext
+  properties:
+    name: "list"
+    parent: {ref: ClauseContext}
+    definition: "Context for lists within clauses"
+
+# Templates
+- name: ClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{clause} %n"
+
+- name: ClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{clause} %n"
+
+- name: SubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+
+- name: SubclauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+
+- name: NoteLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{note} %n"
+
+- name: NoteGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%parent, {note} %n"
+
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{table} %n"
+
+- name: TableGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{table} %n"
+
+- name: ListLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{list} %n"
+
+- name: ListGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{list} %n"
+
+- name: OrderedListItemLevel1LabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n)"
+
+# Labellers
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: "clause_labeller"
+    sequence: {ref: ArabicIndicNumericSequence}
+    context: {ref: DocumentContext}
+    type: "clause"
+    template: {ref: ClauseLabelTemplate}
+    global_template: {ref: ClauseGlobalLabelTemplate}
+    definition: "Clauses number in arabic-indic digits"
+
+- name: SubclauseLabeller
+  type: Labeller
+  properties:
+    id: "subclause_labeller"
+    sequence: {ref: JapaneseNumericSequence}
+    context: {ref: ClauseContext}
+    parent: {ref: ClauseLabeller}
+    type: "subclause"
+    template: {ref: SubclauseLabelTemplate}
+    global_template: {ref: SubclauseGlobalLabelTemplate}
+    definition: "Subclauses number in Japanese numerals"
+
+- name: NoteLabeller
+  type: Labeller
+  properties:
+    id: "note_labeller"
+    sequence: {ref: Mn112ThreeIncrementSequence}
+    context: {ref: ClauseContext}
+    type: "note"
+    template: {ref: NoteLabelTemplate}
+    global_template: {ref: NoteGlobalLabelTemplate}
+    definition: "Notes count by three (the MN 112 custom-sequence example)"
+
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: "table_labeller"
+    sequence: {ref: Mn112CycleSequence}
+    context: {ref: DocumentContext}
+    type: "table"
+    template: {ref: TableLabelTemplate}
+    global_template: {ref: TableGlobalLabelTemplate}
+    definition: "Tables render the two-digit cycle decomposition"
+
+- name: ListLabeller
+  type: Labeller
+  properties:
+    id: "list_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: ClauseContext}
+    type: "list"
+    template: {ref: ListLabelTemplate}
+    global_template: {ref: ListGlobalLabelTemplate}
+    definition: "Lists number in decimal"
+
+- name: OrderedListItemLevel1Labeller
+  type: Labeller
+  properties:
+    id: "ordered_list_item_level1_labeller"
+    sequence: {ref: CyrillicUpperCharacterSequence}
+    context: {ref: ListContext}
+    type: "list_item_ordered_level1"
+    template: {ref: OrderedListItemLevel1LabelTemplate}
+    definition: "First level list items use the Cyrillic upper character sequence"

@@ -1,0 +1,41 @@
+{
+  "name": "sequences-tree",
+  "description": "Profile-declared sequence instances and the builtin registry over the MN 112 Labeling Sequences style: clauses number in arabic-indic digits, subclauses in Japanese numerals over the arabic-indic hierarchical path, notes count by three (MN 112 custom sequence), tables render the bijective two-digit cycle decomposition, and first-level list items use the Cyrillic upper character sequence.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "c1_s1", "context": "SubclauseContext" },
+          { "type": "note", "id": "c1_n1" },
+          { "type": "note", "id": "c1_n2" },
+          { "type": "table", "id": "t1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "table", "id": "t2" },
+          { "type": "table", "id": "t3" },
+          {
+            "type": "list",
+            "id": "L1",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level1", "id": "li1" },
+              { "type": "list_item_ordered_level1", "id": "li2" },
+              { "type": "list_item_ordered_level1", "id": "li3" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

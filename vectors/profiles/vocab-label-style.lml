@@ -1,0 +1,198 @@
+// Vocabulary Label Style Definition in LutaML (mn112/1 realization).
+// Exercises {key} template tokens: every term word is a vocabulary key
+// resolved through the host labels dictionary, falling back to the
+// English default vocabulary.
+
+// Main label style instance
+LabelStyle "VocabLabelStyle" {
+  name = "Vocabulary Label Style"
+  definition "Reference style for {key} vocabulary resolution and host i18n."
+
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:annex_labeller",
+    "id:annex_clause_labeller",
+    "id:figure_labeller",
+    "id:note_labeller"
+  ]
+
+  sequences = [
+    ref:(DecimalNumericSequence),
+    ref:(AlphaUpperNumericSequence)
+  ]
+
+  templates = [
+    ref:(ClauseLabelTemplate),
+    ref:(ClauseGlobalLabelTemplate),
+    ref:(SubclauseLabelTemplate),
+    ref:(SubclauseGlobalLabelTemplate),
+    ref:(AnnexLabelTemplate),
+    ref:(AnnexGlobalLabelTemplate),
+    ref:(AnnexClauseLabelTemplate),
+    ref:(AnnexClauseGlobalLabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(FigureGlobalLabelTemplate),
+    ref:(NoteSingleLabelTemplate),
+    ref:(NoteMultipleLabelTemplate),
+    ref:(NoteSingleGlobalLabelTemplate),
+    ref:(NoteMultipleGlobalLabelTemplate)
+  ]
+
+  contexts = [
+    ref:(DocumentContext),
+    ref:(ClauseContext),
+    ref:(SubclauseContext),
+    ref:(AnnexContext),
+    ref:(AnnexClauseContext)
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context for clauses within the main document"
+}
+
+LabelContext "SubclauseContext" {
+  name = "subclause"
+  parent = ref:(ClauseContext)
+  definition "Context for subclauses within clauses"
+}
+
+LabelContext "AnnexContext" {
+  name = "annex"
+  parent = ref:(DocumentContext)
+  definition "Context for annexes"
+}
+
+LabelContext "AnnexClauseContext" {
+  name = "annex_clause"
+  parent = ref:(AnnexContext)
+  definition "Scopes annex clauses; binds no labeller itself"
+}
+
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "{clause} %n"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "{clause} %n"
+}
+
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "SubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "AnnexLabelTemplate" {
+  pattern = "{annex} %n"
+}
+
+LabelTemplate "AnnexGlobalLabelTemplate" {
+  pattern = "{annex} %n"
+}
+
+LabelTemplate "AnnexClauseLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "AnnexClauseGlobalLabelTemplate" {
+  pattern = "{clause} %pn.%n"
+}
+
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "{figure} %n"
+}
+
+LabelTemplate "FigureGlobalLabelTemplate" {
+  pattern = "{figure} %n"
+}
+
+LabelTemplate "NoteSingleLabelTemplate" {
+  pattern = "{note}"
+}
+
+LabelTemplate "NoteMultipleLabelTemplate" {
+  pattern = "{note} %n"
+  condition = {
+    type = "element_count_gt"
+    threshold = 1
+  }
+}
+
+LabelTemplate "NoteSingleGlobalLabelTemplate" {
+  pattern = "%parent, {note}"
+}
+
+LabelTemplate "NoteMultipleGlobalLabelTemplate" {
+  pattern = "%parent, {note} %n"
+  condition = {
+    type = "element_count_gt"
+    threshold = 1
+  }
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  global_template = ref:(SubclauseGlobalLabelTemplate)
+}
+
+Labeller "AnnexLabeller" {
+  id = "annex_labeller"
+  sequence = ref:(AlphaUpperNumericSequence)
+  context = ref:(DocumentContext)
+  type = "annex"
+  template = ref:(AnnexLabelTemplate)
+  global_template = ref:(AnnexGlobalLabelTemplate)
+}
+
+Labeller "AnnexClauseLabeller" {
+  id = "annex_clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "clause"
+  template = ref:(AnnexClauseLabelTemplate)
+  global_template = ref:(AnnexClauseGlobalLabelTemplate)
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  global_template = ref:(FigureGlobalLabelTemplate)
+}
+
+Labeller "NoteLabeller" {
+  id = "note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+}

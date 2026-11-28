@@ -1,0 +1,90 @@
+{
+  "c1": {
+    "assignment": "Article 1",
+    "reference": "Article 1"
+  },
+  "c1_s1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "c1_s1_n1": {
+    "assignment": "NOTE",
+    "reference": "1.1, NOTE"
+  },
+  "c1_s2": {
+    "assignment": "1.2",
+    "reference": "1.2"
+  },
+  "c1_s2_n1": {
+    "assignment": "NOTE",
+    "reference": "1.2, NOTE"
+  },
+  "c1_n1": {
+    "assignment": "NOTE 1",
+    "reference": "Article 1, NOTE 1"
+  },
+  "c1_n2": {
+    "assignment": "NOTE 2",
+    "reference": "Article 1, NOTE 2"
+  },
+  "c2": {
+    "assignment": "Article 2",
+    "reference": "Article 2"
+  },
+  "f1": {
+    "assignment": "Illustration 1",
+    "reference": "Illustration 1"
+  },
+  "f1_a": {
+    "assignment": "Illustration 1 a)",
+    "reference": "Illustration 1 a)"
+  },
+  "eq1": {
+    "assignment": "(1)",
+    "reference": "Formula (1)"
+  },
+  "L1": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "li1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "ax_a": {
+    "assignment": "Annexe A",
+    "reference": "Annexe A"
+  },
+  "ax_a_c1": {
+    "assignment": "A.1",
+    "reference": "A.1"
+  },
+  "ax_a_c1_s1": {
+    "assignment": "A.1.1",
+    "reference": "A.1.1"
+  },
+  "ax_a_c1_n1": {
+    "assignment": "NOTE",
+    "reference": "A.1, NOTE"
+  },
+  "ax_a_c1_x1": {
+    "assignment": "EXAMPLE",
+    "reference": "A.1, EXAMPLE"
+  },
+  "ax_a_f1": {
+    "assignment": "Illustration A.1",
+    "reference": "Illustration A.1"
+  },
+  "ax_b": {
+    "assignment": "Annexe B",
+    "reference": "Annexe B"
+  },
+  "ax_b_c1": {
+    "assignment": "B.1",
+    "reference": "B.1"
+  },
+  "ax_b_c1_n1": {
+    "assignment": "NOTE",
+    "reference": "B.1, NOTE"
+  }
+}

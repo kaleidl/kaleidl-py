@@ -1,0 +1,50 @@
+{
+  "c1": {
+    "assignment": "Clause ١",
+    "reference": "Clause ١"
+  },
+  "c1_s1": {
+    "assignment": "١.一",
+    "reference": "١.一"
+  },
+  "c1_n1": {
+    "assignment": "NOTE 3",
+    "reference": "Clause ١, NOTE 3"
+  },
+  "c1_n2": {
+    "assignment": "NOTE 6",
+    "reference": "Clause ١, NOTE 6"
+  },
+  "t1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "c2": {
+    "assignment": "Clause ٢",
+    "reference": "Clause ٢"
+  },
+  "t2": {
+    "assignment": "Table 2",
+    "reference": "Table 2"
+  },
+  "t3": {
+    "assignment": "Table 11",
+    "reference": "Table 11"
+  },
+  "L1": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "li1": {
+    "assignment": "А)",
+    "reference": "А)"
+  },
+  "li2": {
+    "assignment": "Б)",
+    "reference": "Б)"
+  },
+  "li3": {
+    "assignment": "В)",
+    "reference": "В)"
+  }
+}

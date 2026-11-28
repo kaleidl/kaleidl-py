@@ -1,0 +1,191 @@
+// MN 112 Labeling Sequences style — LML realization (the SSOT).
+// Exercises profile-declared NumericSequence instances (initial_value,
+// increment, cycle_length) and builtin registry sequences: arabic_indic
+// digits, Japanese numerals, and a Cyrillic character sequence.
+
+LabelStyle "Mn112SequencesStyle" {
+  name = "MN 112 Labeling Sequences"
+  definition "Reference style for profile-declared sequence instances and the builtin sequence registry."
+
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:note_labeller",
+    "id:table_labeller",
+    "id:list_labeller",
+    "id:ordered_list_item_level1_labeller"
+  ]
+
+  sequences = [
+    ref:(Mn112ThreeIncrementSequence),
+    ref:(Mn112CycleSequence),
+    ref:(ArabicIndicNumericSequence),
+    ref:(JapaneseNumericSequence),
+    ref:(CyrillicUpperCharacterSequence),
+    ref:(DecimalNumericSequence)
+  ]
+
+  templates = [
+    ref:(ClauseLabelTemplate),
+    ref:(ClauseGlobalLabelTemplate),
+    ref:(SubclauseLabelTemplate),
+    ref:(SubclauseGlobalLabelTemplate),
+    ref:(NoteLabelTemplate),
+    ref:(NoteGlobalLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(TableGlobalLabelTemplate),
+    ref:(ListLabelTemplate),
+    ref:(ListGlobalLabelTemplate),
+    ref:(OrderedListItemLevel1LabelTemplate)
+  ]
+
+  contexts = [
+    ref:(DocumentContext),
+    ref:(ClauseContext),
+    ref:(SubclauseContext),
+    ref:(ListContext)
+  ]
+}
+
+// Profile-declared sequence instances (MN 112 NumericSequence)
+NumericSequence "Mn112ThreeIncrementSequence" {
+  initial_value = 3
+  increment = 3
+  format = "decimal"
+  definition "Counts by three from three (the MN 112 custom-sequence example)"
+}
+
+NumericSequence "Mn112CycleSequence" {
+  initial_value = 1
+  increment = 1
+  format = "decimal"
+  cycle_length = 2
+  definition "Renders the bijective two-digit decomposition of the raw value"
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context for clauses within the main document"
+}
+
+LabelContext "SubclauseContext" {
+  name = "subclause"
+  parent = ref:(ClauseContext)
+  definition "Context for subclauses within clauses"
+}
+
+LabelContext "ListContext" {
+  name = "list"
+  parent = ref:(ClauseContext)
+  definition "Context for lists within clauses"
+}
+
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "{clause} %n"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "{clause} %n"
+}
+
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "SubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "NoteLabelTemplate" {
+  pattern = "{note} %n"
+}
+
+LabelTemplate "NoteGlobalLabelTemplate" {
+  pattern = "%parent, {note} %n"
+}
+
+LabelTemplate "TableLabelTemplate" {
+  pattern = "{table} %n"
+}
+
+LabelTemplate "TableGlobalLabelTemplate" {
+  pattern = "{table} %n"
+}
+
+LabelTemplate "ListLabelTemplate" {
+  pattern = "{list} %n"
+}
+
+LabelTemplate "ListGlobalLabelTemplate" {
+  pattern = "{list} %n"
+}
+
+LabelTemplate "OrderedListItemLevel1LabelTemplate" {
+  pattern = "%n)"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(ArabicIndicNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+  definition "Clauses number in arabic-indic digits"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(JapaneseNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  global_template = ref:(SubclauseGlobalLabelTemplate)
+  definition "Subclauses number in Japanese numerals"
+}
+
+Labeller "NoteLabeller" {
+  id = "note_labeller"
+  sequence = ref:(Mn112ThreeIncrementSequence)
+  context = ref:(ClauseContext)
+  type = "note"
+  template = ref:(NoteLabelTemplate)
+  global_template = ref:(NoteGlobalLabelTemplate)
+  definition "Notes count by three (the MN 112 custom-sequence example)"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(Mn112CycleSequence)
+  context = ref:(DocumentContext)
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  global_template = ref:(TableGlobalLabelTemplate)
+  definition "Tables render the two-digit cycle decomposition"
+}
+
+Labeller "ListLabeller" {
+  id = "list_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "list"
+  template = ref:(ListLabelTemplate)
+  global_template = ref:(ListGlobalLabelTemplate)
+  definition "Lists number in decimal"
+}
+
+Labeller "OrderedListItemLevel1Labeller" {
+  id = "ordered_list_item_level1_labeller"
+  sequence = ref:(CyrillicUpperCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level1"
+  template = ref:(OrderedListItemLevel1LabelTemplate)
+  definition "First level list items use the Cyrillic upper character sequence"
+}

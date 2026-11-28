@@ -28,6 +28,169 @@ class ResolutionError(ValueError):
     pass
 
 
+class SequenceExhaustedError(ValueError):
+    pass
+
+
+CYRILLIC_UPPER = [
+    "А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "Й", "К", "Л", "М", "Н",
+    "О", "П", "Р", "С", "Т", "У", "Ф", "Х", "Ц", "Ч", "Ш", "Щ", "Ъ", "Ы",
+    "Ь", "Э", "Ю", "Я",
+]
+CYRILLIC_LOWER = [c.lower() for c in CYRILLIC_UPPER]
+GREEK_UPPER = [
+    "Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η", "Θ", "Ι", "Κ", "Λ", "Μ", "Ν", "Ξ",
+    "Ο", "Π", "Ρ", "Σ", "Τ", "Υ", "Φ", "Χ", "Ψ", "Ω",
+]
+GREEK_LOWER = [c.lower() for c in GREEK_UPPER]
+HEBREW = [
+    "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "כ", "ל", "מ", "נ",
+    "ס", "ע", "פ", "צ", "ק", "ר", "ש", "ת",
+]
+
+
+def _numeric_spec(fmt):
+    return ("NumericSequence", {
+        "initial_value": 1, "increment": 1, "format": fmt,
+    })
+
+
+# The default sequences required of a LADL-compliant runtime (MN 112
+# "NumericSequence"); built fresh on each lookup.
+BUILTIN_SEQUENCE_SPECS = {
+    "DecimalNumericSequence": _numeric_spec("decimal"),
+    "ArabicNumericSequence": _numeric_spec("arabic_indic"),
+    "ArabicIndicNumericSequence": (
+        "NumericSequence",
+        {"initial_value": 1, "increment": 1, "format": "arabic_indic",
+         "char_direction": "rtl"},
+    ),
+    "RomanUpperNumericSequence": _numeric_spec("roman_upper"),
+    "RomanLowerNumericSequence": _numeric_spec("roman_lower"),
+    "AlphaUpperNumericSequence": _numeric_spec("alpha_upper"),
+    "AlphaLowerNumericSequence": _numeric_spec("alpha_lower"),
+    "ChineseNumericSequence": _numeric_spec("chinese"),
+    "JapaneseNumericSequence": _numeric_spec("japanese"),
+    "KoreanNumericSequence": _numeric_spec("korean"),
+    "CyrillicUpperCharacterSequence": (
+        "CharacterSequence",
+        {"characters": list(CYRILLIC_UPPER), "expansion_rule": "prepend_prefix"},
+    ),
+    "CyrillicLowerCharacterSequence": (
+        "CharacterSequence",
+        {"characters": list(CYRILLIC_LOWER), "expansion_rule": "prepend_prefix"},
+    ),
+    "GreekUpperCharacterSequence": (
+        "CharacterSequence",
+        {"characters": list(GREEK_UPPER), "expansion_rule": "prepend_prefix"},
+    ),
+    "GreekLowerCharacterSequence": (
+        "CharacterSequence",
+        {"characters": list(GREEK_LOWER), "expansion_rule": "prepend_prefix"},
+    ),
+    "HebrewNumericSequence": (
+        "CharacterSequence",
+        {"characters": list(HEBREW), "expansion_rule": "prepend_prefix"},
+    ),
+}
+
+ARABIC_INDIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+
+class Formatters:
+    """Labeling formats: renders a 1-based numeric value in a particular
+    alphanumeric system (MN 112 "labeling format")."""
+
+    ROMAN_PAIRS = [
+        (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"),
+        (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"),
+        (5, "V"), (4, "IV"), (1, "I"),
+    ]
+    CJK_UNITS = {
+        "chinese": ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
+        "japanese": ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
+        "korean": ["영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"],
+    }
+    CJK_SMALL_TEN = {"chinese": "十", "japanese": "十", "korean": "십"}
+    CJK_SMALL_HUNDRED = {"chinese": "百", "japanese": "百", "korean": "백"}
+    CJK_SMALL_THOUSAND = {"chinese": "千", "japanese": "千", "korean": "천"}
+
+    @classmethod
+    def format(cls, fmt: str, number: int) -> str:
+        if number < 1:
+            raise ResolutionError(
+                f"sequence value must be positive, got {number}"
+            )
+        if fmt == "decimal":
+            return str(number)
+        if fmt == "roman_upper":
+            return cls._roman(number)
+        if fmt == "roman_lower":
+            return cls._roman(number).lower()
+        if fmt == "alpha_upper":
+            return cls._alpha(number)
+        if fmt == "alpha_lower":
+            return cls._alpha(number).lower()
+        if fmt == "arabic_indic":
+            return str(number).translate(ARABIC_INDIC_DIGITS)
+        if fmt in cls.CJK_UNITS:
+            return cls._east_asian(fmt, number)
+        raise ResolutionError(f"unknown labeling format: {fmt!r}")
+
+    @classmethod
+    def _roman(cls, number: int) -> str:
+        out = ""
+        n = number
+        for value, letters in cls.ROMAN_PAIRS:
+            while n >= value:
+                out += letters
+                n -= value
+        return out
+
+    @classmethod
+    def _alpha(cls, number: int) -> str:
+        return "".join(chr(64 + d) for d in cls.digits(number, 26))
+
+    @classmethod
+    def _east_asian(cls, fmt: str, number: int) -> str:
+        units = cls.CJK_UNITS[fmt]
+        thousands, rest_thousands = divmod(number, 1000)
+        hundreds, rest_hundreds = divmod(rest_thousands, 100)
+        tens, ones = divmod(rest_hundreds, 10)
+        out = ""
+        if thousands > 0:
+            out += cls._compound(units, thousands,
+                                 cls.CJK_SMALL_THOUSAND[fmt],
+                                 drop_single_unit=False)
+        if hundreds > 0:
+            out += cls._compound(units, hundreds,
+                                 cls.CJK_SMALL_HUNDRED[fmt],
+                                 drop_single_unit=False)
+        if tens > 0:
+            out += cls._compound(units, tens, cls.CJK_SMALL_TEN[fmt])
+        if ones > 0:
+            out += units[ones]
+        return out
+
+    @staticmethod
+    def _compound(units, count: int, marker: str,
+                  drop_single_unit: bool = True) -> str:
+        prefix = "" if count == 1 and drop_single_unit else units[count]
+        return f"{prefix}{marker}"
+
+    @staticmethod
+    def digits(number: int, radix: int) -> list[int]:
+        """Bijective (spreadsheet-style) decomposition of a 1-based
+        number into digits of the given radix."""
+        digits = []
+        n = number
+        while n > 0:
+            n -= 1
+            digits.insert(0, (n % radix) + 1)
+            n //= radix
+        return digits
+
+
 @dataclass
 class Instance:
     name: str
@@ -126,39 +289,6 @@ def render(pattern: str, bindings: dict) -> str:
         )
 
     return PLACEHOLDER.sub(sub, pattern)
-
-
-class SequenceRenderer:
-    ROMAN = [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
-
-    @classmethod
-    def render(cls, sequence_name: str, n: int) -> str:
-        if sequence_name.startswith("AlphaUpper"):
-            return cls._alpha(n)
-        if sequence_name.startswith("AlphaLower"):
-            return cls._alpha(n).lower()
-        if sequence_name.startswith("RomanUpper"):
-            return cls._roman(n)
-        if sequence_name.startswith("RomanLower"):
-            return cls._roman(n).lower()
-        return str(n)
-
-    @staticmethod
-    def _alpha(n: int) -> str:
-        out = ""
-        while n > 0:
-            n, rem = divmod(n - 1, 26)
-            out = chr(65 + rem) + out
-        return out
-
-    @classmethod
-    def _roman(cls, n: int) -> str:
-        out = ""
-        for value, glyph in cls.ROMAN:
-            while n >= value:
-                out += glyph
-                n -= value
-        return out
 
 
 class Resolver:
@@ -388,7 +518,74 @@ class Engine:
         sequence = labeller.ref("sequence")
         if not sequence:
             return None
-        return SequenceRenderer.render(sequence, position)
+        return self._sequence_value(self._lookup_sequence(sequence), position)
+
+    def _lookup_sequence(self, name: str) -> Instance:
+        instance = self.resolved.profile.instance(name)
+        if instance is not None and instance.type in (
+            "NumericSequence", "CharacterSequence",
+        ):
+            return instance
+        spec = BUILTIN_SEQUENCE_SPECS.get(name)
+        if spec is None:
+            raise ResolutionError(f"undefined sequence: {name!r}")
+        return Instance(name=name, type=spec[0], properties=dict(spec[1]))
+
+    def _sequence_value(self, sequence: Instance, position: int) -> str:
+        if sequence.type == "NumericSequence":
+            return self._numeric_value(sequence, position)
+        return self._character_value(sequence, position)
+
+    def _numeric_value(self, sequence: Instance, position: int) -> str:
+        initial = sequence.properties.get("initial_value") or 1
+        increment = sequence.properties.get("increment") or 1
+        raw = initial + (position - 1) * increment
+        base_name = sequence.ref("base_sequence")
+        if base_name:
+            return self._sequence_value(self._lookup_sequence(base_name), raw)
+        fmt = sequence.properties.get("format") or "decimal"
+        cycle_length = sequence.properties.get("cycle_length")
+        if isinstance(cycle_length, int) and cycle_length > 0:
+            return "".join(
+                Formatters.format(fmt, digit)
+                for digit in Formatters.digits(raw, cycle_length)
+            )
+        return Formatters.format(fmt, raw)
+
+    def _character_value(self, sequence: Instance, position: int) -> str:
+        chars = list(sequence.properties.get("characters") or [])
+        if not chars:
+            raise SequenceExhaustedError("sequence has no characters")
+        pos = position - 1
+        if 0 <= pos < len(chars):
+            return chars[pos]
+        size = len(chars)
+        cycle = pos // size
+        rule = sequence.properties.get("expansion_rule")
+        if rule == "repeat_label":
+            return chars[pos % size]
+        if rule == "prepend_prefix":
+            prefixes = self._prefixes_for(sequence, chars)
+            return prefixes[(cycle - 1) % len(prefixes)] + chars[pos % size]
+        if rule == "double_character":
+            return chars[pos % size] * (cycle + 1)
+        if rule == "append_suffix":
+            suffixes = self._prefixes_for(sequence, chars)
+            return chars[pos % size] + suffixes[(cycle - 1) % len(suffixes)]
+        if rule in ("none", None):
+            raise SequenceExhaustedError(
+                f"sequence exhausted at position {pos + 1} "
+                "(expansion_rule none)"
+            )
+        raise ResolutionError(f"unknown expansion_rule: {rule!r}")
+
+    @staticmethod
+    def _prefixes_for(sequence: Instance, chars: list[str]) -> list[str]:
+        prefixes = sequence.properties.get("expansion_prefix") or []
+        if isinstance(prefixes, str):
+            prefixes = [prefixes]
+        prefixes = [p for p in prefixes if p]
+        return prefixes if prefixes else chars
 
     @staticmethod
     def _join_hierarchical(parent_hier: str | None, raw: str | None):
