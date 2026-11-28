@@ -46,5 +46,105 @@
   "li3": {
     "assignment": "В)",
     "reference": "В)"
+  },
+  "c3": {
+    "assignment": "Clause ٣",
+    "reference": "Clause ٣"
+  },
+  "L2": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "r1": {
+    "assignment": "F)",
+    "reference": "F)"
+  },
+  "r2": {
+    "assignment": "E)",
+    "reference": "E)"
+  },
+  "r3": {
+    "assignment": "F)",
+    "reference": "F)"
+  },
+  "r4": {
+    "assignment": "E)",
+    "reference": "E)"
+  },
+  "L3": {
+    "assignment": "List 2",
+    "reference": "List 2"
+  },
+  "d1": {
+    "assignment": "A)",
+    "reference": "A)"
+  },
+  "d2": {
+    "assignment": "B)",
+    "reference": "B)"
+  },
+  "d3": {
+    "assignment": "AA)",
+    "reference": "AA)"
+  },
+  "d4": {
+    "assignment": "BB)",
+    "reference": "BB)"
+  },
+  "d5": {
+    "assignment": "AAA)",
+    "reference": "AAA)"
+  },
+  "L4": {
+    "assignment": "List 3",
+    "reference": "List 3"
+  },
+  "p1": {
+    "assignment": "C)",
+    "reference": "C)"
+  },
+  "p2": {
+    "assignment": "D)",
+    "reference": "D)"
+  },
+  "p3": {
+    "assignment": "XC)",
+    "reference": "XC)"
+  },
+  "p4": {
+    "assignment": "XD)",
+    "reference": "XD)"
+  },
+  "p5": {
+    "assignment": "YC)",
+    "reference": "YC)"
+  },
+  "p6": {
+    "assignment": "YD)",
+    "reference": "YD)"
+  },
+  "L5": {
+    "assignment": "List 4",
+    "reference": "List 4"
+  },
+  "s1": {
+    "assignment": "G)",
+    "reference": "G)"
+  },
+  "s2": {
+    "assignment": "H)",
+    "reference": "H)"
+  },
+  "s3": {
+    "assignment": "GP)",
+    "reference": "GP)"
+  },
+  "s4": {
+    "assignment": "HP)",
+    "reference": "HP)"
+  },
+  "s5": {
+    "assignment": "GQ)",
+    "reference": "GQ)"
   }
 }

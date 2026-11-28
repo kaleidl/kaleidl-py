@@ -20,8 +20,8 @@
     "reference": "1.1, NOTE"
   },
   "c1_s1_x1": {
-    "assignment": "EXAMPLE",
-    "reference": "1.1, EXAMPLE"
+    "assignment": "EXEMPLE",
+    "reference": "1.1, EXEMPLE"
   },
   "c1_s2": {
     "assignment": "1.2",
@@ -56,44 +56,44 @@
     "reference": "Article 2"
   },
   "f1": {
-    "assignment": "Illustration 1",
-    "reference": "Illustration 1"
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
   },
   "f1_a": {
-    "assignment": "Illustration 1 a)",
-    "reference": "Illustration 1 a)"
+    "assignment": "Figure 1 a)",
+    "reference": "Figure 1 a)"
   },
   "f1_n1": {
     "assignment": "NOTE 1",
-    "reference": "Illustration 1, NOTE 1"
+    "reference": "Figure 1, NOTE 1"
   },
   "f1_n2": {
     "assignment": "NOTE 2",
-    "reference": "Illustration 1, NOTE 2"
+    "reference": "Figure 1, NOTE 2"
   },
   "f2": {
-    "assignment": "Illustration 2",
-    "reference": "Illustration 2"
+    "assignment": "Figure 2",
+    "reference": "Figure 2"
   },
   "f2_n1": {
     "assignment": "NOTE",
-    "reference": "Illustration 2, NOTE"
+    "reference": "Figure 2, NOTE"
   },
   "t1": {
-    "assignment": "Table 1",
-    "reference": "Table 1"
+    "assignment": "Tableau 1",
+    "reference": "Tableau 1"
   },
   "t1_n1": {
     "assignment": "NOTE 1",
-    "reference": "Table 1, NOTE 1"
+    "reference": "Tableau 1, NOTE 1"
   },
   "t1_n2": {
     "assignment": "NOTE 2",
-    "reference": "Table 1, NOTE 2"
+    "reference": "Tableau 1, NOTE 2"
   },
   "eq1": {
     "assignment": "(1)",
-    "reference": "Formula (1)"
+    "reference": "Formule (1)"
   },
   "c2_fn1": {
     "assignment": "2",
@@ -124,12 +124,12 @@
     "reference": "A.1, NOTE"
   },
   "ax_a_c1_x1": {
-    "assignment": "EXAMPLE",
-    "reference": "A.1, EXAMPLE"
+    "assignment": "EXEMPLE",
+    "reference": "A.1, EXEMPLE"
   },
   "ax_a_f1": {
-    "assignment": "Illustration A.1",
-    "reference": "Illustration A.1"
+    "assignment": "Figure A.1",
+    "reference": "Figure A.1"
   },
   "ax_a_L1": {
     "assignment": "List A.1",
