@@ -1,4 +1,12 @@
 {
+  "intro_s1": {
+    "assignment": "0.1",
+    "reference": "0.1"
+  },
+  "intro_s2": {
+    "assignment": "0.2",
+    "reference": "0.2"
+  },
   "c1": {
     "assignment": "Clause 1",
     "reference": "Clause 1"
@@ -23,6 +31,14 @@
     "assignment": "NOTE",
     "reference": "1.2, NOTE"
   },
+  "c1_e1": {
+    "assignment": "1.3",
+    "reference": "1.3"
+  },
+  "c1_e1_n1": {
+    "assignment": "Note 1 to entry",
+    "reference": "1.3, Note 1 to entry"
+  },
   "c1_n1": {
     "assignment": "NOTE 1",
     "reference": "Clause 1, NOTE 1"
@@ -30,6 +46,10 @@
   "c1_n2": {
     "assignment": "NOTE 2",
     "reference": "Clause 1, NOTE 2"
+  },
+  "c1_fn1": {
+    "assignment": "1",
+    "reference": "1"
   },
   "c2": {
     "assignment": "Clause 2",
@@ -43,9 +63,41 @@
     "assignment": "Figure 1 a)",
     "reference": "Figure 1 a)"
   },
+  "f1_n1": {
+    "assignment": "NOTE 1",
+    "reference": "Figure 1, NOTE 1"
+  },
+  "f1_n2": {
+    "assignment": "NOTE 2",
+    "reference": "Figure 1, NOTE 2"
+  },
+  "f2": {
+    "assignment": "Figure 2",
+    "reference": "Figure 2"
+  },
+  "f2_n1": {
+    "assignment": "NOTE",
+    "reference": "Figure 2, NOTE"
+  },
+  "t1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "t1_n1": {
+    "assignment": "NOTE 1",
+    "reference": "Table 1, NOTE 1"
+  },
+  "t1_n2": {
+    "assignment": "NOTE 2",
+    "reference": "Table 1, NOTE 2"
+  },
   "eq1": {
     "assignment": "(1)",
     "reference": "Formula (1)"
+  },
+  "c2_fn1": {
+    "assignment": "2",
+    "reference": "2"
   },
   "L1": {
     "assignment": "List 1",
@@ -98,5 +150,13 @@
   "ax_b_c1_n1": {
     "assignment": "NOTE",
     "reference": "B.1, NOTE"
+  },
+  "bib_1": {
+    "assignment": "[1]",
+    "reference": "[1]"
+  },
+  "bib_2": {
+    "assignment": "[2]",
+    "reference": "[2]"
   }
 }

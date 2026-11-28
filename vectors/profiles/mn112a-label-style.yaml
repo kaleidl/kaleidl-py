@@ -28,7 +28,10 @@ instances:
     - "id:subfigure_labeller"
     - "id:table_labeller"
     - "id:annex_table_labeller"
+    - "id:figure_note_labeller"
+    - "id:table_note_labeller"
     - "id:note_labeller"
+    - "id:note_to_entry_labeller"
     - "id:example_labeller"
     - "id:formula_labeller"
     - "id:annex_formula_labeller"
@@ -39,6 +42,9 @@ instances:
     - "id:ordered_list_item_level2_labeller"
     - "id:ordered_list_item_level3_labeller"
     - "id:ordered_list_item_level4_labeller"
+    - "id:footnote_labeller"
+    - "id:bibliography_item_labeller"
+    - "id:introduction_subclause_labeller"
     sequences:
     - ref: DecimalNumericSequence
     - ref: AlphaLowerNumericSequence
@@ -69,6 +75,14 @@ instances:
     - ref: NoteMultipleLabelTemplate
     - ref: NoteSingleGlobalLabelTemplate
     - ref: NoteMultipleGlobalLabelTemplate
+    - ref: NoteToEntryLabelTemplate
+    - ref: NoteToEntryGlobalLabelTemplate
+    - ref: FootnoteLabelTemplate
+    - ref: FootnoteGlobalLabelTemplate
+    - ref: BibliographyItemLabelTemplate
+    - ref: BibliographyItemGlobalLabelTemplate
+    - ref: IntroSubclauseLabelTemplate
+    - ref: IntroSubclauseGlobalLabelTemplate
     - ref: ExampleSingleLabelTemplate
     - ref: ExampleMultipleLabelTemplate
     - ref: ExampleSingleGlobalLabelTemplate
@@ -93,6 +107,11 @@ instances:
     - ref: AnnexContext
     - ref: AnnexClauseContext
     - ref: ListContext
+    - ref: FigureContext
+    - ref: TableContext
+    - ref: TermEntryContext
+    - ref: BibliographyContext
+    - ref: IntroductionContext
 
 # Define the document context
 - name: DocumentContext
@@ -726,3 +745,179 @@ instances:
     type: "list_item_ordered_level4"
     template: {ref: OrderedListItemLevel4LabelTemplate}
     definition: "Labeller for fourth level ordered list items"
+
+# Labeling categories required by the ISO/IEC Directives, Part 2 that
+# bind to their own element context rather than the text of a clause:
+# notes to figures (28.5.4), notes to tables (29.5.1), notes to
+# terminological entries (16.5.9), footnotes (26.3), numbered
+# bibliography entries (21.4) and Introduction subclauses (13.4).
+
+- name: FigureContext
+  type: LabelContext
+  properties:
+    name: "figure"
+    parent: {ref: DocumentContext}
+    definition: "Context for figures and the notes they carry"
+
+- name: TableContext
+  type: LabelContext
+  properties:
+    name: "table"
+    parent: {ref: DocumentContext}
+    definition: "Context for tables and the notes they carry"
+
+- name: TermEntryContext
+  type: LabelContext
+  properties:
+    name: "term_entry"
+    parent: {ref: ClauseContext}
+    definition: "Context for terminological entries within the terms clause"
+
+- name: BibliographyContext
+  type: LabelContext
+  properties:
+    name: "bibliography"
+    parent: {ref: DocumentContext}
+    definition: "Context for the bibliography and its numbered entries"
+
+- name: IntroductionContext
+  type: LabelContext
+  properties:
+    name: "introduction"
+    parent: {ref: DocumentContext}
+    definition: "Context for the unnumbered Introduction and its numbered subclauses"
+
+# Notes to figures number independently from the notes to the text and
+# restart for each new figure; a single note is unnumbered (28.5.4).
+- name: FigureNoteLabeller
+  type: Labeller
+  properties:
+    id: "figure_note_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: FigureContext}
+    type: "note"
+    template:
+    - ref: NoteSingleLabelTemplate
+    - ref: NoteMultipleLabelTemplate
+    global_template:
+    - ref: NoteSingleGlobalLabelTemplate
+    - ref: NoteMultipleGlobalLabelTemplate
+    definition: "Labeller for notes within figures (counter restarts per figure)"
+
+# Notes to tables follow the same rules as notes to figures (29.5.1).
+- name: TableNoteLabeller
+  type: Labeller
+  properties:
+    id: "table_note_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: TableContext}
+    type: "note"
+    template:
+    - ref: NoteSingleLabelTemplate
+    - ref: NoteMultipleLabelTemplate
+    global_template:
+    - ref: NoteSingleGlobalLabelTemplate
+    - ref: NoteMultipleGlobalLabelTemplate
+    definition: "Labeller for notes within tables (counter restarts per table)"
+
+# Notes to entry are always numbered, even when a single one, and
+# restart within each terminological entry (16.5.9). The term word is
+# its own vocabulary key: the Directives designation is "Note",
+# distinct from the text note "NOTE".
+- name: NoteToEntryLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "{note_to_entry} %n to entry"
+    definition: "Template for notes to terminological entries"
+
+- name: NoteToEntryGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%parent, {note_to_entry} %n to entry"
+    definition: "Template for global references to notes to terminological entries"
+
+- name: NoteToEntryLabeller
+  type: Labeller
+  properties:
+    id: "note_to_entry_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: TermEntryContext}
+    type: "note"
+    template: {ref: NoteToEntryLabelTemplate}
+    global_template: {ref: NoteToEntryGlobalLabelTemplate}
+    definition: "Labeller for notes to terminological entries (always numbered)"
+
+# Footnotes are numbered sequentially throughout the document; the
+# designation is the bare number (26.3, 26.4).
+- name: FootnoteLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: "Template for footnote designations"
+
+- name: FootnoteGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: "Template for global references to footnotes"
+
+- name: FootnoteLabeller
+  type: Labeller
+  properties:
+    id: "footnote_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: DocumentContext}
+    type: "footnote"
+    template: {ref: FootnoteLabelTemplate}
+    global_template: {ref: FootnoteGlobalLabelTemplate}
+    definition: "Labeller for footnotes (sequential throughout the document)"
+
+# Bibliography entries may be numbered to simplify cross-referencing;
+# the reference form is the bracketed number (21.4).
+- name: BibliographyItemLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "[%n]"
+    definition: "Template for numbered bibliography entries"
+
+- name: BibliographyItemGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "[%n]"
+    definition: "Template for global references to numbered bibliography entries"
+
+- name: BibliographyItemLabeller
+  type: Labeller
+  properties:
+    id: "bibliography_item_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: BibliographyContext}
+    type: "bibliography_item"
+    template: {ref: BibliographyItemLabelTemplate}
+    global_template: {ref: BibliographyItemGlobalLabelTemplate}
+    definition: "Labeller for numbered bibliography entries"
+
+# The Introduction itself carries no clause number; where it is
+# subdivided, its subclauses are numbered 0.1, 0.2 (13.4).
+- name: IntroSubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "0.%n"
+    definition: "Template for first level Introduction subclauses"
+
+- name: IntroSubclauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "0.%n"
+    definition: "Template for global references to Introduction subclauses"
+
+- name: IntroductionSubclauseLabeller
+  type: Labeller
+  properties:
+    id: "introduction_subclause_labeller"
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: IntroductionContext}
+    type: "subclause"
+    template: {ref: IntroSubclauseLabelTemplate}
+    global_template: {ref: IntroSubclauseGlobalLabelTemplate}
+    definition: "Labeller for Introduction subclauses (0.1, 0.2, ...)"

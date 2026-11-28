@@ -14,6 +14,8 @@ VECTOR_SETS = [
      "multi-annex-tree-labels.json", None),
     ("iso_iec_label_style.yaml", "list-levels-tree.json",
      "list-levels-tree-labels.json", None),
+    ("iso_iec_label_style.yaml", "directives-rules-tree.json",
+     "directives-rules-tree-labels.json", None),
     ("vocab-label-style.yaml", "vocab-tree.json",
      "vocab-tree-labels.json", None),
     ("vocab-label-style.yaml", "vocab-tree.json",

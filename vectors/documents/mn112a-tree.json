@@ -1,11 +1,20 @@
 {
   "name": "mn112a-tree",
-  "description": "The MN 112-A worked profile (mn112a-label-style.yaml, equivalent to the ISA-syntax LML fixture): vocabulary term words throughout; notes inside subclauses bind the subclause note labeller and restart per subclause; annex subclauses label A.1.1 through the annex subclause labeller; notes and examples inside annex clauses bind the annex labellers and restart per annex clause; two annexes restart independently.",
+  "description": "The MN 112-A worked profile (mn112a-label-style.yaml, equivalent to the ISA-syntax LML fixture): vocabulary term words throughout; notes inside subclauses bind the subclause note labeller and restart per subclause; annex subclauses label A.1.1 through the annex subclause labeller; notes and examples inside annex clauses bind the annex labellers and restart per annex clause; two annexes restart independently; notes to figures and tables number independently and restart per figure and table; notes to terminological entries are always numbered (Note 1 to entry) and restart per entry; footnotes run sequentially through the document; bibliography entries are numbered [n]; Introduction subclauses number 0.1, 0.2. Two runs (defaults + labels-fr.json).",
   "root": {
     "type": "document",
     "id": "doc",
     "context": "DocumentContext",
     "children": [
+      {
+        "type": "introduction",
+        "id": "intro",
+        "context": "IntroductionContext",
+        "children": [
+          { "type": "subclause", "id": "intro_s1" },
+          { "type": "subclause", "id": "intro_s2" }
+        ]
+      },
       {
         "type": "clause",
         "id": "c1",
@@ -28,8 +37,17 @@
               { "type": "note", "id": "c1_s2_n1" }
             ]
           },
+          {
+            "type": "subclause",
+            "id": "c1_e1",
+            "context": "TermEntryContext",
+            "children": [
+              { "type": "note", "id": "c1_e1_n1" }
+            ]
+          },
           { "type": "note", "id": "c1_n1" },
-          { "type": "note", "id": "c1_n2" }
+          { "type": "note", "id": "c1_n2" },
+          { "type": "footnote", "id": "c1_fn1" }
         ]
       },
       {
@@ -40,11 +58,32 @@
           {
             "type": "figure",
             "id": "f1",
+            "context": "FigureContext",
             "children": [
-              { "type": "subfigure", "id": "f1_a" }
+              { "type": "subfigure", "id": "f1_a" },
+              { "type": "note", "id": "f1_n1" },
+              { "type": "note", "id": "f1_n2" }
+            ]
+          },
+          {
+            "type": "figure",
+            "id": "f2",
+            "context": "FigureContext",
+            "children": [
+              { "type": "note", "id": "f2_n1" }
+            ]
+          },
+          {
+            "type": "table",
+            "id": "t1",
+            "context": "TableContext",
+            "children": [
+              { "type": "note", "id": "t1_n1" },
+              { "type": "note", "id": "t1_n2" }
             ]
           },
           { "type": "formula", "id": "eq1" },
+          { "type": "footnote", "id": "c2_fn1" },
           {
             "type": "list",
             "id": "L1",
@@ -98,6 +137,15 @@
               { "type": "note", "id": "ax_b_c1_n1" }
             ]
           }
+        ]
+      },
+      {
+        "type": "bibliography",
+        "id": "bib",
+        "context": "BibliographyContext",
+        "children": [
+          { "type": "bibliography_item", "id": "bib_1" },
+          { "type": "bibliography_item", "id": "bib_2" }
         ]
       }
     ]
