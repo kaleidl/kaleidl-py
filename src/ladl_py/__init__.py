@@ -263,6 +263,58 @@ LABEL_VOCABULARY = {
 PLACEHOLDER = re.compile(r"%pn|%parent|%self|%n|\{([A-Za-z][A-Za-z0-9_]*)\}")
 
 
+# Label catalog values are Fluent message patterns (metanorma/
+# fluent-min semantics): `{ $var }` placeables bind from the labeller
+# bindings, `{ message }` references resolve within the catalog
+# (default vocabulary + host labels), depth is bounded, and a missing
+# variable renders as its own literal `{ name }`.
+FLUENT_MAX_DEPTH = 5
+FLUENT_VARS = ("n", "pn", "parent", "self")
+
+
+def message_table(bindings: dict) -> dict:
+    table = dict(LABEL_VOCABULARY)
+    table.update(bindings.get("labels") or {})
+    return table
+
+
+def resolve_message(value: str, bindings: dict, depth: int = 0) -> str:
+    if depth > FLUENT_MAX_DEPTH:
+        raise ResolutionError("catalog message nesting too deep")
+    out: list[str] = []
+    i = 0
+    while i < len(value):
+        ch = value[i]
+        if ch == "\\" and i + 1 < len(value) and value[i + 1] in "{}\\\"":
+            out.append(value[i + 1])
+            i += 2
+            continue
+        if ch == "{":
+            end = value.find("}", i)
+            if end < 0:
+                out.append(ch)
+                i += 1
+                continue
+            inner = value[i + 1:end].strip()
+            if inner.startswith("$"):
+                name = inner[1:].strip()
+                v = bindings.get(name)
+                out.append("{" + name + "}" if v is None else str(v))
+            else:
+                ref = message_table(bindings).get(inner)
+                if ref is None:
+                    raise ResolutionError(
+                        "catalog message references unknown message "
+                        f"{inner!r}"
+                    )
+                out.append(resolve_message(ref, bindings, depth + 1))
+            i = end + 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def render(pattern: str, bindings: dict) -> str:
     def sub(match: re.Match) -> str:
         token = match.group(0)
@@ -280,14 +332,16 @@ def render(pattern: str, bindings: dict) -> str:
         key = match.group(1)
         labels = bindings.get("labels") or {}
         if key in labels:
-            return str(labels[key])
-        if key in LABEL_VOCABULARY:
-            return LABEL_VOCABULARY[key]
-        raise ResolutionError(
-            f"template {bindings.get('pattern')!r} uses {{{key}}} but the "
-            "key is in neither the labels dictionary nor the default "
-            "vocabulary"
-        )
+            value = str(labels[key])
+        elif key in LABEL_VOCABULARY:
+            value = LABEL_VOCABULARY[key]
+        else:
+            raise ResolutionError(
+                f"template {bindings.get('pattern')!r} uses {{{key}}} but the "
+                "key is in neither the labels dictionary nor the default "
+                "vocabulary"
+            )
+        return resolve_message(value, bindings)
 
     return PLACEHOLDER.sub(sub, pattern)
 
