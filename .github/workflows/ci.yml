@@ -8,6 +8,11 @@ name: CI
 #
 # Bump TESTSUITE_REF deliberately with each testsuite tranche; the tag
 # or SHA carries what changed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
 env:
   # TESTSUITE_REF pins the testsuite at the Directives Part 2 changeset
   # (the directives-rules-tree set + the note_to_entry vocabulary key).
