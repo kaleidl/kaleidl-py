@@ -72,7 +72,16 @@
             "context": "AnnexClauseContext",
             "children": [
               { "type": "figure", "id": "ax_b_f1" },
-              { "type": "table", "id": "ax_b_t1" }
+              { "type": "table", "id": "ax_b_t1" },
+              {
+                "type": "list",
+                "id": "ax_b_L1",
+                "context": "ListContext",
+                "children": [
+                  { "type": "list_item_ordered_level1", "id": "ax_b_li1" },
+                  { "type": "list_item_ordered_level1", "id": "ax_b_li2" }
+                ]
+              }
             ]
           },
           { "type": "clause", "id": "ax_b_second", "context": "AnnexClauseContext" }

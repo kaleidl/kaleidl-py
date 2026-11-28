@@ -91,6 +91,18 @@
     "assignment": "Table B.1",
     "reference": "Table B.1"
   },
+  "ax_b_L1": {
+    "assignment": "List B.1",
+    "reference": "List B.1"
+  },
+  "ax_b_li1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "ax_b_li2": {
+    "assignment": "b)",
+    "reference": "b)"
+  },
   "ax_b_second": {
     "assignment": "B.2",
     "reference": "Clause B.2"

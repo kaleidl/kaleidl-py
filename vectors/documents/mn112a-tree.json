@@ -16,7 +16,8 @@
             "id": "c1_s1",
             "context": "SubclauseContext",
             "children": [
-              { "type": "note", "id": "c1_s1_n1" }
+              { "type": "note", "id": "c1_s1_n1" },
+              { "type": "example", "id": "c1_s1_x1" }
             ]
           },
           {
@@ -71,7 +72,15 @@
               },
               { "type": "note", "id": "ax_a_c1_n1" },
               { "type": "example", "id": "ax_a_c1_x1" },
-              { "type": "figure", "id": "ax_a_f1" }
+              { "type": "figure", "id": "ax_a_f1" },
+              {
+                "type": "list",
+                "id": "ax_a_L1",
+                "context": "ListContext",
+                "children": [
+                  { "type": "list_item_ordered_level1", "id": "ax_a_li1" }
+                ]
+              }
             ]
           }
         ]

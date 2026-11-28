@@ -11,6 +11,10 @@
     "assignment": "NOTE",
     "reference": "1.1, NOTE"
   },
+  "c1_s1_x1": {
+    "assignment": "EXAMPLE",
+    "reference": "1.1, EXAMPLE"
+  },
   "c1_s2": {
     "assignment": "1.2",
     "reference": "1.2"
@@ -74,6 +78,14 @@
   "ax_a_f1": {
     "assignment": "Illustration A.1",
     "reference": "Illustration A.1"
+  },
+  "ax_a_L1": {
+    "assignment": "List A.1",
+    "reference": "List A.1"
+  },
+  "ax_a_li1": {
+    "assignment": "a)",
+    "reference": "a)"
   },
   "ax_b": {
     "assignment": "Annexe B",
