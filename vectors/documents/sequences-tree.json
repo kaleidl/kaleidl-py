@@ -1,6 +1,6 @@
 {
   "name": "sequences-tree",
-  "description": "Profile-declared sequence instances and the builtin registry over the MN 112 Labeling Sequences style: clauses number in arabic-indic digits, subclauses in Japanese numerals over the arabic-indic hierarchical path, notes count by three (MN 112 custom sequence), tables render the bijective two-digit cycle decomposition, and first-level list items use the Cyrillic upper character sequence.",
+  "description": "Profile-declared sequence instances and the builtin registry over the MN 112 Labeling Sequences style: clauses number in arabic-indic digits, subclauses in Japanese numerals over the arabic-indic hierarchical path, notes count by three (MN 112 custom sequence), tables render the bijective two-digit cycle decomposition, first-level list items use the Cyrillic upper character sequence, and the four expansion-rule character sequences exercise repeat_label, double_character, prepend_prefix and append_suffix past their two-character base lists.",
   "root": {
     "type": "document",
     "id": "doc",
@@ -32,6 +32,61 @@
               { "type": "list_item_ordered_level1", "id": "li1" },
               { "type": "list_item_ordered_level1", "id": "li2" },
               { "type": "list_item_ordered_level1", "id": "li3" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c3",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "list",
+            "id": "L2",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level2", "id": "r1" },
+              { "type": "list_item_ordered_level2", "id": "r2" },
+              { "type": "list_item_ordered_level2", "id": "r3" },
+              { "type": "list_item_ordered_level2", "id": "r4" }
+            ]
+          },
+          {
+            "type": "list",
+            "id": "L3",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level3", "id": "d1" },
+              { "type": "list_item_ordered_level3", "id": "d2" },
+              { "type": "list_item_ordered_level3", "id": "d3" },
+              { "type": "list_item_ordered_level3", "id": "d4" },
+              { "type": "list_item_ordered_level3", "id": "d5" }
+            ]
+          },
+          {
+            "type": "list",
+            "id": "L4",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level4", "id": "p1" },
+              { "type": "list_item_ordered_level4", "id": "p2" },
+              { "type": "list_item_ordered_level4", "id": "p3" },
+              { "type": "list_item_ordered_level4", "id": "p4" },
+              { "type": "list_item_ordered_level4", "id": "p5" },
+              { "type": "list_item_ordered_level4", "id": "p6" }
+            ]
+          },
+          {
+            "type": "list",
+            "id": "L5",
+            "context": "ListContext",
+            "children": [
+              { "type": "list_item_ordered_level5", "id": "s1" },
+              { "type": "list_item_ordered_level5", "id": "s2" },
+              { "type": "list_item_ordered_level5", "id": "s3" },
+              { "type": "list_item_ordered_level5", "id": "s4" },
+              { "type": "list_item_ordered_level5", "id": "s5" }
             ]
           }
         ]

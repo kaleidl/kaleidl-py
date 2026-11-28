@@ -13,7 +13,11 @@ LabelStyle "Mn112SequencesStyle" {
     "id:note_labeller",
     "id:table_labeller",
     "id:list_labeller",
-    "id:ordered_list_item_level1_labeller"
+    "id:ordered_list_item_level1_labeller",
+    "id:ordered_list_item_level2_labeller",
+    "id:ordered_list_item_level3_labeller",
+    "id:ordered_list_item_level4_labeller",
+    "id:ordered_list_item_level5_labeller"
   ]
 
   sequences = [
@@ -22,6 +26,10 @@ LabelStyle "Mn112SequencesStyle" {
     ref:(ArabicIndicNumericSequence),
     ref:(JapaneseNumericSequence),
     ref:(CyrillicUpperCharacterSequence),
+    ref:(Mn112RepeatCharacterSequence),
+    ref:(Mn112DoubleCharacterSequence),
+    ref:(Mn112PrefixCharacterSequence),
+    ref:(Mn112SuffixCharacterSequence),
     ref:(DecimalNumericSequence)
   ]
 
@@ -188,4 +196,69 @@ Labeller "OrderedListItemLevel1Labeller" {
   type = "list_item_ordered_level1"
   template = ref:(OrderedListItemLevel1LabelTemplate)
   definition "First level list items use the Cyrillic upper character sequence"
+}
+
+// CharacterSequence expansion rules (MN 112 CharacterSequence): each
+// sequence carries a two-character base list, so the fifth item and
+// beyond exercise the declared expansion rule.
+CharacterSequence "Mn112RepeatCharacterSequence" {
+  characters = ["F", "E"]
+  expansion_rule = "repeat_label"
+  definition "Repeats the base characters cyclically past the list end"
+}
+
+CharacterSequence "Mn112DoubleCharacterSequence" {
+  characters = ["A", "B"]
+  expansion_rule = "double_character"
+  definition "Doubles (then triples) the base character on each cycle past the list end"
+}
+
+CharacterSequence "Mn112PrefixCharacterSequence" {
+  characters = ["C", "D"]
+  expansion_rule = "prepend_prefix"
+  expansion_prefix = ["X", "Y"]
+  definition "Prepends the prefix characters cyclically past the list end"
+}
+
+CharacterSequence "Mn112SuffixCharacterSequence" {
+  characters = ["G", "H"]
+  expansion_rule = "append_suffix"
+  expansion_prefix = ["P", "Q"]
+  definition "Appends the suffix characters cyclically past the list end"
+}
+
+Labeller "OrderedListItemLevel2Labeller" {
+  id = "ordered_list_item_level2_labeller"
+  sequence = ref:(Mn112RepeatCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level2"
+  template = ref:(OrderedListItemLevel1LabelTemplate)
+  definition "Second level list items repeat their base characters past the list end"
+}
+
+Labeller "OrderedListItemLevel3Labeller" {
+  id = "ordered_list_item_level3_labeller"
+  sequence = ref:(Mn112DoubleCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level3"
+  template = ref:(OrderedListItemLevel1LabelTemplate)
+  definition "Third level list items double their base characters past the list end"
+}
+
+Labeller "OrderedListItemLevel4Labeller" {
+  id = "ordered_list_item_level4_labeller"
+  sequence = ref:(Mn112PrefixCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level4"
+  template = ref:(OrderedListItemLevel1LabelTemplate)
+  definition "Fourth level list items prepend prefix characters past the list end"
+}
+
+Labeller "OrderedListItemLevel5Labeller" {
+  id = "ordered_list_item_level5_labeller"
+  sequence = ref:(Mn112SuffixCharacterSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level5"
+  template = ref:(OrderedListItemLevel1LabelTemplate)
+  definition "Fifth level list items append suffix characters past the list end"
 }

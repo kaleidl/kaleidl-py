@@ -1,5 +1,9 @@
 {
   "clause": "Article",
+  "subclause": "Paragraphe",
   "annex": "Annexe",
-  "figure": "Illustration"
+  "figure": "Figure",
+  "table": "Tableau",
+  "formula": "Formule",
+  "example": "EXEMPLE"
 }
