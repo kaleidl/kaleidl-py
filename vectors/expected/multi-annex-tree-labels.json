@@ -71,6 +71,10 @@
     "assignment": "(A.1)",
     "reference": "Formula (A.1)"
   },
+  "ax_a_n1": {
+    "assignment": "NOTE",
+    "reference": "Clause A.1, NOTE"
+  },
   "ax_a_second": {
     "assignment": "A.2",
     "reference": "Clause A.2"

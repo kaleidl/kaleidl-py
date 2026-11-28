@@ -18,12 +18,20 @@ LabelStyle "ISOIECLabelStyle" {
     "id:subclause_labeller",
     "id:annex_labeller",
     "id:annex_clause_labeller",
+    "id:annex_subclause_labeller",
+    "id:annex_note_labeller",
+    "id:annex_example_labeller",
+    "id:subclause_note_labeller",
+    "id:subclause_example_labeller",
     "id:figure_labeller",
     "id:annex_figure_labeller",
     "id:subfigure_labeller",
     "id:table_labeller",
     "id:annex_table_labeller",
+    "id:figure_note_labeller",
+    "id:table_note_labeller",
     "id:note_labeller",
+    "id:note_to_entry_labeller",
     "id:example_labeller",
     "id:formula_labeller",
     "id:annex_formula_labeller",
@@ -33,7 +41,10 @@ LabelStyle "ISOIECLabelStyle" {
     "id:ordered_list_item_level1_labeller",
     "id:ordered_list_item_level2_labeller",
     "id:ordered_list_item_level3_labeller",
-    "id:ordered_list_item_level4_labeller"
+    "id:ordered_list_item_level4_labeller",
+    "id:footnote_labeller",
+    "id:bibliography_item_labeller",
+    "id:introduction_subclause_labeller"
   ]
 
   // References to all sequences used in this style
@@ -54,6 +65,8 @@ LabelStyle "ISOIECLabelStyle" {
     ref:(AnnexGlobalLabelTemplate),
     ref:(AnnexClauseLabelTemplate),
     ref:(AnnexClauseGlobalLabelTemplate),
+    ref:(AnnexSubclauseLabelTemplate),
+    ref:(AnnexSubclauseGlobalLabelTemplate),
     ref:(FigureLabelTemplate),
     ref:(FigureGlobalLabelTemplate),
     ref:(AnnexFigureLabelTemplate),
@@ -68,6 +81,14 @@ LabelStyle "ISOIECLabelStyle" {
     ref:(NoteMultipleLabelTemplate),
     ref:(NoteSingleGlobalLabelTemplate),
     ref:(NoteMultipleGlobalLabelTemplate),
+    ref:(NoteToEntryLabelTemplate),
+    ref:(NoteToEntryGlobalLabelTemplate),
+    ref:(FootnoteLabelTemplate),
+    ref:(FootnoteGlobalLabelTemplate),
+    ref:(BibliographyItemLabelTemplate),
+    ref:(BibliographyItemGlobalLabelTemplate),
+    ref:(IntroSubclauseLabelTemplate),
+    ref:(IntroSubclauseGlobalLabelTemplate),
     ref:(ExampleSingleLabelTemplate),
     ref:(ExampleMultipleLabelTemplate),
     ref:(ExampleSingleGlobalLabelTemplate),
@@ -94,7 +115,12 @@ LabelStyle "ISOIECLabelStyle" {
     ref:(SubclauseContext),
     ref:(AnnexContext),
     ref:(AnnexClauseContext),
-    ref:(ListContext)
+    ref:(ListContext),
+    ref:(FigureContext),
+    ref:(TableContext),
+    ref:(TermEntryContext),
+    ref:(BibliographyContext),
+    ref:(IntroductionContext)
   ]
 }
 
@@ -212,6 +238,52 @@ Labeller "AnnexClauseLabeller" {
   template = ref:(AnnexClauseLabelTemplate)
   global_template = ref:(AnnexClauseGlobalLabelTemplate)
   definition "Labeller for clauses within annexes"
+}
+
+// Annex subclauses: annex clause descendants label hierarchically
+// (A.1.1, A.1.1.1), per the ISO/IEC Directives Part 2.
+LabelTemplate "AnnexSubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "Template for local annex subclause references"
+}
+
+LabelTemplate "AnnexSubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "Template for global annex subclause references"
+}
+
+Labeller "AnnexSubclauseLabeller" {
+  id = "annex_subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexClauseContext)
+  parent = ref:(AnnexClauseLabeller)
+  type = "subclause"
+  template = ref:(AnnexSubclauseLabelTemplate)
+  global_template = ref:(AnnexSubclauseGlobalLabelTemplate)
+  definition "Labeller for subclauses within annex clauses"
+}
+
+// Notes and examples inside annexes: bound to the annex clause context
+// so they label (and restart per annex clause) instead of falling
+// through to the main-document labellers.
+Labeller "AnnexNoteLabeller" {
+  id = "annex_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexClauseContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within annex clauses"
+}
+
+Labeller "AnnexExampleLabeller" {
+  id = "annex_example_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexClauseContext)
+  type = "example"
+  template = [ref:(ExampleSingleLabelTemplate), ref:(ExampleMultipleLabelTemplate)]
+  global_template = [ref:(ExampleSingleGlobalLabelTemplate), ref:(ExampleMultipleGlobalLabelTemplate)]
+  definition "Labeller for examples within annex clauses"
 }
 
 // Figure labeling
@@ -359,6 +431,20 @@ Labeller "NoteLabeller" {
   definition "Labeller for notes in clauses with conditional templates based on note count"
 }
 
+// Notes count per subdivision: the numbering restarts for each new
+// clause or subclause (24.3, Table 8), so notes inside subclauses bind
+// to SubclauseContext rather than continuing the enclosing clause's
+// counter.
+Labeller "SubclauseNoteLabeller" {
+  id = "subclause_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(SubclauseContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within subclauses (counter restarts per subclause)"
+}
+
 // Example labeling
 LabelTemplate "ExampleSingleLabelTemplate" {
   pattern = "EXAMPLE"
@@ -396,6 +482,17 @@ Labeller "ExampleLabeller" {
   template = [ref:(ExampleSingleLabelTemplate), ref:(ExampleMultipleLabelTemplate)]
   global_template = [ref:(ExampleSingleGlobalLabelTemplate), ref:(ExampleMultipleGlobalLabelTemplate)]
   definition "Labeller for examples in clauses with conditional templates based on example count"
+}
+
+// Examples count per subdivision like notes (25.3).
+Labeller "SubclauseExampleLabeller" {
+  id = "subclause_example_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(SubclauseContext)
+  type = "example"
+  template = [ref:(ExampleSingleLabelTemplate), ref:(ExampleMultipleLabelTemplate)]
+  global_template = [ref:(ExampleSingleGlobalLabelTemplate), ref:(ExampleMultipleGlobalLabelTemplate)]
+  definition "Labeller for examples within subclauses (counter restarts per subclause)"
 }
 
 // Formula labeling
@@ -564,4 +661,151 @@ Labeller "OrderedListItemLevel4Labeller" {
   type = "list_item_ordered_level4"
   template = ref:(OrderedListItemLevel4LabelTemplate)
   definition "Labeller for fourth level ordered list items"
+}
+
+// Labeling categories required by the ISO/IEC Directives, Part 2 that
+// bind to their own element context rather than the text of a clause:
+// notes to figures (28.5.4), notes to tables (29.5.1), notes to
+// terminological entries (16.5.9), footnotes (26.3), numbered
+// bibliography entries (21.4) and Introduction subclauses (13.4).
+
+LabelContext "FigureContext" {
+  name = "figure"
+  parent = ref:(DocumentContext)
+  definition "Context for figures and the notes they carry"
+}
+
+LabelContext "TableContext" {
+  name = "table"
+  parent = ref:(DocumentContext)
+  definition "Context for tables and the notes they carry"
+}
+
+LabelContext "TermEntryContext" {
+  name = "term_entry"
+  parent = ref:(ClauseContext)
+  definition "Context for terminological entries within the terms clause"
+}
+
+LabelContext "BibliographyContext" {
+  name = "bibliography"
+  parent = ref:(DocumentContext)
+  definition "Context for the bibliography and its numbered entries"
+}
+
+LabelContext "IntroductionContext" {
+  name = "introduction"
+  parent = ref:(DocumentContext)
+  definition "Context for the unnumbered Introduction and its numbered subclauses"
+}
+
+// Notes to figures number independently from the notes to the text and
+// restart for each new figure; a single note is unnumbered (28.5.4).
+Labeller "FigureNoteLabeller" {
+  id = "figure_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(FigureContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within figures (counter restarts per figure)"
+}
+
+// Notes to tables follow the same rules as notes to figures (29.5.1).
+Labeller "TableNoteLabeller" {
+  id = "table_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(TableContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within tables (counter restarts per table)"
+}
+
+// Notes to entry are always numbered, even when a single one, and
+// restart within each terminological entry (16.5.9).
+LabelTemplate "NoteToEntryLabelTemplate" {
+  pattern = "Note %n to entry"
+  definition "Template for notes to terminological entries"
+}
+
+LabelTemplate "NoteToEntryGlobalLabelTemplate" {
+  pattern = "%parent, Note %n to entry"
+  definition "Template for global references to notes to terminological entries"
+}
+
+Labeller "NoteToEntryLabeller" {
+  id = "note_to_entry_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(TermEntryContext)
+  type = "note"
+  template = ref:(NoteToEntryLabelTemplate)
+  global_template = ref:(NoteToEntryGlobalLabelTemplate)
+  definition "Labeller for notes to terminological entries (always numbered)"
+}
+
+// Footnotes are numbered sequentially throughout the document; the
+// designation is the bare number (26.3, 26.4).
+LabelTemplate "FootnoteLabelTemplate" {
+  pattern = "%n"
+  definition "Template for footnote designations"
+}
+
+LabelTemplate "FootnoteGlobalLabelTemplate" {
+  pattern = "%n"
+  definition "Template for global references to footnotes"
+}
+
+Labeller "FootnoteLabeller" {
+  id = "footnote_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "footnote"
+  template = ref:(FootnoteLabelTemplate)
+  global_template = ref:(FootnoteGlobalLabelTemplate)
+  definition "Labeller for footnotes (sequential throughout the document)"
+}
+
+// Bibliography entries may be numbered to simplify cross-referencing;
+// the reference form is the bracketed number (21.4).
+LabelTemplate "BibliographyItemLabelTemplate" {
+  pattern = "[%n]"
+  definition "Template for numbered bibliography entries"
+}
+
+LabelTemplate "BibliographyItemGlobalLabelTemplate" {
+  pattern = "[%n]"
+  definition "Template for global references to numbered bibliography entries"
+}
+
+Labeller "BibliographyItemLabeller" {
+  id = "bibliography_item_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(BibliographyContext)
+  type = "bibliography_item"
+  template = ref:(BibliographyItemLabelTemplate)
+  global_template = ref:(BibliographyItemGlobalLabelTemplate)
+  definition "Labeller for numbered bibliography entries"
+}
+
+// The Introduction itself carries no clause number; where it is
+// subdivided, its subclauses are numbered 0.1, 0.2 (13.4).
+LabelTemplate "IntroSubclauseLabelTemplate" {
+  pattern = "0.%n"
+  definition "Template for first level Introduction subclauses"
+}
+
+LabelTemplate "IntroSubclauseGlobalLabelTemplate" {
+  pattern = "0.%n"
+  definition "Template for global references to Introduction subclauses"
+}
+
+Labeller "IntroductionSubclauseLabeller" {
+  id = "introduction_subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(IntroductionContext)
+  type = "subclause"
+  template = ref:(IntroSubclauseLabelTemplate)
+  global_template = ref:(IntroSubclauseGlobalLabelTemplate)
+  definition "Labeller for Introduction subclauses (0.1, 0.2, ...)"
 }

@@ -1,0 +1,149 @@
+{
+  "name": "directives-rules-tree",
+  "description": "The ISO/IEC Directives Part 2 labeling categories on the aligned ISO/IEC style: notes restart per subclause (24.3, Table 8); notes and examples inside annex clauses label through the annex labellers and restart per annex (20.4); notes to figures and tables number independently from the text notes and restart per figure and table (28.5.4, 29.5.1); notes to terminological entries are always numbered, even a single one, and restart per entry (16.5.9); footnotes run sequentially through the document (26.3); bibliography entries are numbered [n] (21.4); the unnumbered Introduction numbers its subclauses 0.1, 0.2 (13.4).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "introduction",
+        "id": "intro",
+        "context": "IntroductionContext",
+        "children": [
+          { "type": "subclause", "id": "intro_s1" },
+          { "type": "subclause", "id": "intro_s2" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c1_s1",
+            "context": "SubclauseContext",
+            "children": [
+              { "type": "note", "id": "c1_s1_n1" }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "c1_s2",
+            "context": "SubclauseContext",
+            "children": [
+              { "type": "note", "id": "c1_s2_n1" }
+            ]
+          },
+          { "type": "note", "id": "c1_n1" },
+          { "type": "example", "id": "c1_x1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c2_e1",
+            "context": "TermEntryContext",
+            "children": [
+              { "type": "note", "id": "c2_e1_n1" }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "c2_e2",
+            "context": "TermEntryContext",
+            "children": [
+              { "type": "note", "id": "c2_e2_n1" },
+              { "type": "note", "id": "c2_e2_n2" }
+            ]
+          },
+          {
+            "type": "figure",
+            "id": "c2_f1",
+            "context": "FigureContext",
+            "children": [
+              { "type": "note", "id": "c2_f1_n1" },
+              { "type": "note", "id": "c2_f1_n2" }
+            ]
+          },
+          {
+            "type": "figure",
+            "id": "c2_f2",
+            "context": "FigureContext",
+            "children": [
+              { "type": "note", "id": "c2_f2_n1" }
+            ]
+          },
+          {
+            "type": "table",
+            "id": "c2_t1",
+            "context": "TableContext",
+            "children": [
+              { "type": "note", "id": "c2_t1_n1" },
+              { "type": "note", "id": "c2_t1_n2" }
+            ]
+          },
+          { "type": "footnote", "id": "fn1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c3",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "footnote", "id": "fn2" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "ax_a",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "ax_a_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "ax_a_c1_s1",
+                "context": "AnnexClauseContext"
+              },
+              { "type": "note", "id": "ax_a_c1_n1" },
+              { "type": "example", "id": "ax_a_c1_x1" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "ax_b",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "ax_b_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              { "type": "note", "id": "ax_b_c1_n1" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "bibliography",
+        "id": "bib",
+        "context": "BibliographyContext",
+        "children": [
+          { "type": "bibliography_item", "id": "bib_1" },
+          { "type": "bibliography_item", "id": "bib_2" }
+        ]
+      }
+    ]
+  }
+}
