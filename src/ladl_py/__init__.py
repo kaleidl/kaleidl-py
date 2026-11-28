@@ -385,9 +385,12 @@ class Engine:
     """The LADL labeling evaluator (MN 112 "Algorithm to resolve the
     label for a content element") over a profile and a content tree."""
 
-    def __init__(self, profile: Profile, labels: dict | None = None):
+    def __init__(
+        self, profile: Profile, labels: dict | None = None, lang: str | None = None
+    ):
         self.resolved = Resolver(profile)
         self.labels_input = labels or {}
+        self.lang = lang
         self.plan: list[Entry] = []
         self.totals: dict[tuple, int] = {}
         self.labels: dict[str, Label] = {}
@@ -612,7 +615,7 @@ class Engine:
                 raise ResolutionError(
                     f"labeller {entry.labeller_name!r} has no label template"
                 )
-            pattern = local_template.properties.get("pattern")
+            pattern = self._pattern_for(local_template)
             bindings = {
                 "n": entry.raw_value,
                 "pn": entry.parent_hier,
@@ -629,14 +632,13 @@ class Engine:
                 entry.global_ = entry.local
             else:
                 global_template = self._select_template(globals_, total)
+                global_pattern = self._pattern_for(global_template)
                 bindings = dict(
                     bindings,
-                    pattern=global_template.properties.get("pattern"),
+                    pattern=global_pattern,
                     self=entry.local,
                 )
-                entry.global_ = render(
-                    global_template.properties.get("pattern"), bindings
-                )
+                entry.global_ = render(global_pattern, bindings)
             if entry.element.id:
                 self.labels[entry.element.id] = Label(
                     value=entry.local, reference=entry.global_
@@ -646,6 +648,16 @@ class Engine:
         names = labeller.refs(key)
         found = [self.resolved.profile.instance(n) for n in names]
         return [t for t in found if t is not None]
+
+    def _pattern_for(self, template: Instance) -> str:
+        base = template.properties.get("pattern")
+        if not self.lang:
+            return base
+        for ref in template.refs("variants"):
+            variant = self.resolved.profile.instance(ref)
+            if variant is not None and variant.properties.get("lang") == self.lang:
+                return variant.properties.get("pattern") or base
+        return base
 
     @staticmethod
     def _select_template(templates: list[Instance], total: int):
