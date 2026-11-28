@@ -11,7 +11,7 @@ name: CI
 env:
   # TESTSUITE_REF pins the testsuite at the Directives Part 2 changeset
   # (the directives-rules-tree set + the note_to_entry vocabulary key).
-  TESTSUITE_REF: "2c2409db04a464bede92e9e060ae06e38431053a"
+  TESTSUITE_REF: "7b559b0f76f7c261d591ef51935644c423fcc011"
 
 jobs:
   test:
