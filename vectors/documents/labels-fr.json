@@ -5,5 +5,7 @@
   "figure": "Figure",
   "table": "Tableau",
   "formula": "Formule",
-  "example": "EXEMPLE"
+  "example": "EXEMPLE",
+  "note_to_entry": "Note { $n } à l'article",
+  "note_to_entry_xref": "Note { $n } à l'article { $parent }"
 }
