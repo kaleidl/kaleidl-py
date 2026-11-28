@@ -16,7 +16,7 @@ on:
 env:
   # TESTSUITE_REF pins the testsuite at the Directives Part 2 changeset
   # (the directives-rules-tree set + the note_to_entry vocabulary key).
-  TESTSUITE_REF: "7b559b0f76f7c261d591ef51935644c423fcc011"
+  TESTSUITE_REF: "252a3535db08e0e8e52b800422eada4ef52e005f"
 
 jobs:
   test:
