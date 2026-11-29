@@ -1,6 +1,6 @@
-"""ladl: MN 112 labeling engine (Python port of the Ruby ladl reference).
+"""kaleidl: MN 112 labeling engine (Python port of the Ruby kaleidl reference).
 
-Conformance contract: metanorma/ladl-testsuite. Faithful port of
+Conformance contract: metanorma/kaleidl-testsuite. Faithful port of
 Ladl::Runtime::Engine: the element's label resolves through the
 association chain (declared context first, then ancestors nearest-first;
 contexts that bind no labeller for the type are skipped — they scope but

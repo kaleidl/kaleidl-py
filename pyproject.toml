@@ -1,7 +1,7 @@
 [project]
-name = "ladl"
-version = "0.1.0"
-description = "MN 112 labeling engine (Python port of ladl)"
+name = "kaleidl"
+version = "0.1.1"
+description = "MN 112 labeling engine (Python port of kaleidl)"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6"]
