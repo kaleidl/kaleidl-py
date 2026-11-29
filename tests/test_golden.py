@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ladl_py import Engine, load_profile, Element
+from ladl import Engine, load_profile, Element
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
 

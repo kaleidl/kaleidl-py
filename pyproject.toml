@@ -1,5 +1,5 @@
 [project]
-name = "ladl-py"
+name = "ladl"
 version = "0.1.0"
 description = "MN 112 labeling engine (Python port of ladl)"
 requires-python = ">=3.10"
