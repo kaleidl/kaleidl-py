@@ -1,7 +1,7 @@
 ---
 # MN 112-A worked profile instance — YAML realization.
 # Equivalent realization of the ISA-syntax LML fixture
-# (ladl spec/fixtures/iso_iec_label_style.lml). Label words are {key}
+# (kaleidl spec/fixtures/iso_iec_label_style.lml). Label words are {key}
 # tokens resolved through the host document i18n table at runtime; the
 # English default vocabulary reproduces the specification outputs.
 
@@ -825,7 +825,7 @@ instances:
 # designation is a Fluent catalog message: the English default
 # vocabulary carries "Note { $n } to entry", a French catalog carries
 # "Note { $n } à l'article" — the designation structure itself is
-# language data, resolved by the fluent-min engine.
+# language data, resolved by the rhoella engine.
 - name: NoteToEntryLabelTemplate
   type: LabelTemplate
   properties:

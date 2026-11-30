@@ -14,21 +14,21 @@ on:
   pull_request:
 
 env:
-  # TESTSUITE_REF pins the testsuite at the Directives Part 2 changeset
-  # (the directives-rules-tree set + the note_to_entry vocabulary key).
-  TESTSUITE_REF: "252a3535db08e0e8e52b800422eada4ef52e005f"
+  # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
+  # v0.1.0, engine-verified against kaleidl/kaleidl @ a4a60d7).
+  TESTSUITE_REF: "v0.1.0"
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Clone the conformance vectors (ladl-testsuite) at $TESTSUITE_REF
+      - name: Clone the testsuite (kaleidl/kaleidl-testsuite) at $TESTSUITE_REF
         run: |
-          git clone https://github.com/metanorma/ladl-testsuite.git ../ladl-testsuite
-          git -C ../ladl-testsuite checkout --detach "$TESTSUITE_REF"
+          git clone https://github.com/kaleidl/kaleidl-testsuite.git ../kaleidl-testsuite
+          git -C ../kaleidl-testsuite checkout --detach "$TESTSUITE_REF"
       - name: Verify the vendored vectors match the testsuite
-        run: diff -r vectors ../ladl-testsuite/vectors
+        run: diff -r vectors ../kaleidl-testsuite/vectors
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
