@@ -1,0 +1,131 @@
+"""LML loading: the textual MN 112 realization must land on the same
+engine semantics as the YAML path. The golden expectation is the same
+vector set the YAML profile passes (vectors/expected), so any drift
+between the two loaders fails here, not downstream."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from kaleidl import (
+    Engine,
+    Element,
+    LML_ARTIFACT_CHECKSUM,
+    LmlError,
+    load_lml,
+    load_lml_file,
+)
+
+VECTORS = Path(__file__).resolve().parent.parent / "vectors"
+
+LML_VECTORS = [
+    ("golden-tree.json", "golden-tree-labels.json"),
+    ("multi-annex-tree.json", "multi-annex-tree-labels.json"),
+    ("directives-rules-tree.json", "directives-rules-tree-labels.json"),
+]
+
+
+def build(node):
+    return Element(
+        type=node["type"],
+        id=node["id"],
+        context=node.get("context"),
+        children=[build(child) for child in node.get("children", [])],
+    )
+
+
+def run_lml_vector(document_name):
+    profile = load_lml_file(VECTORS / "profiles" / "iso_iec_label_style.lml")
+    doc = json.loads((VECTORS / "documents" / document_name).read_text())
+    tree = build(doc["root"])
+    return Engine(profile).label(tree).labels
+
+
+@pytest.mark.parametrize(
+    "document,expected",
+    LML_VECTORS,
+    ids=[expected for _, expected in LML_VECTORS],
+)
+def test_lml_vector_matches_the_yaml_vector(document, expected):
+    got = {
+        element_id: {"assignment": label.value, "reference": label.reference}
+        for element_id, label in run_lml_vector(document).items()
+    }
+    want = json.loads((VECTORS / "expected" / expected).read_text())
+    assert got == want
+
+
+def test_the_artifact_seal_matches_the_published_snapshot():
+    assert LML_ARTIFACT_CHECKSUM == (
+        "sha256:2be6267c036caef844bb7abb7dd4f3d38613a9126647a1eb8c4b8cca4cfe2d4e"
+    )
+
+
+def test_a_minimal_profile_maps_to_the_engine_model():
+    source = """
+        LabelContext "Doc" {
+          name = "document"
+        }
+        Labeller "ClauseLabeller" {
+          id = "clause_labeller"
+          sequence = ref:(DecimalNumericSequence)
+          context = ref:(Doc)
+          type = "clause"
+          template = ref:(T)
+          definition "one line"
+          count = 3
+        }
+        LabelTemplate "T" {
+          pattern = "%n"
+        }
+    """
+    profile = load_lml(source)
+    assert len(profile.instances) == 3
+    labeller = profile.instance("ClauseLabeller")
+    assert labeller.type == "Labeller"
+    assert labeller.ref("sequence") == "DecimalNumericSequence"
+    assert labeller.ref("context") == "Doc"
+    assert labeller.properties["type"] == "clause"
+    assert labeller.ref("definition") == "one line"
+    assert labeller.properties["count"] == 3
+
+
+def test_single_element_repetition_sites_normalize():
+    # A one-attribute block and a one-item explicit list both flatten
+    # to the bare node in the shaped tree.
+    source = """
+        LabelTemplate "T" {
+          pattern = "%n"
+        }
+        Labeller "L" {
+          template = [ref:(T)]
+        }
+    """
+    profile = load_lml(source)
+    assert profile.instance("T").properties["pattern"] == "%n"
+    assert profile.instance("L").refs("template") == ["T"]
+
+
+def test_prose_blocks_trim_the_braces():
+    source = '''LabelStyle "S" {
+      definition {
+        first line
+        * bullet
+      }
+    }'''
+    profile = load_lml(source)
+    assert profile.instance("S").properties["definition"] == (
+        "first line\n        * bullet"
+    )
+
+
+def test_an_empty_document_yields_an_empty_profile():
+    assert load_lml("").instances == {}
+
+
+def test_a_broken_document_raises_parse_failure():
+    from parsanol import ParseFailed
+
+    with pytest.raises(ParseFailed):
+        load_lml("NotALmlDocument")

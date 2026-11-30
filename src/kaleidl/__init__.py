@@ -13,6 +13,8 @@ labels dictionary and the English default vocabulary.
 
 from __future__ import annotations
 
+import functools
+import importlib.resources
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -413,9 +415,143 @@ class ProfileLoader:
     def load_file(cls, path: str | Path) -> Profile:
         return cls.load_yaml(Path(path).read_text(encoding="utf-8"))
 
+    @classmethod
+    def load_lml(cls, text: str) -> Profile:
+        """Parse LML source (the textual MN 112 realization) through
+        the sealed parsanol `lml` artifact."""
+        artifact = _lml_artifact()
+        return profile_from_lml_tree(artifact.parse(text, "main"))
+
+    @classmethod
+    def load_lml_file(cls, path: str | Path) -> Profile:
+        return cls.load_lml(Path(path).read_text(encoding="utf-8"))
+
 
 def load_profile(path: str | Path) -> Profile:
     return ProfileLoader.load_file(path)
+
+
+def load_lml(source: str) -> Profile:
+    return ProfileLoader.load_lml(source)
+
+
+def load_lml_file(path: str | Path) -> Profile:
+    return ProfileLoader.load_lml_file(path)
+
+
+class LmlError(ValueError):
+    """An LML (LutaML) profile failed to load: artifact verification,
+    parse rejection, or a tree without the instance shape."""
+
+
+# LML (LutaML) profile loading — the textual MN 112 realization —
+# through the sealed parsanol `lml` grammar artifact.
+#
+# Provenance: parsanol/grammars grammars/lml.parg, artifact
+# sha256:2be6267c036caef844bb7abb7dd4f3d38613a9126647a1eb8c4b8cca4cfe2d4e,
+# compiled with parsanol 1.5.26. The registry's corpus freezes the
+# kaleidl golden fixtures. Re-vendor the artifact from parsanol/grammars
+# when its seal changes — never hand-edit it here. The seal is a
+# raw-byte digest, so the artifact travels as a vendored data file and
+# PargArtifact re-verifies it on every load.
+LML_ARTIFACT_CHECKSUM = (
+    "sha256:2be6267c036caef844bb7abb7dd4f3d38613a9126647a1eb8c4b8cca4cfe2d4e"
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _lml_artifact():
+    from parsanol import PargArtifact
+
+    artifact_text = (
+        importlib.resources.files("kaleidl") / "lml_artifact.json"
+    ).read_text(encoding="utf-8")
+    return PargArtifact(artifact_text)
+
+
+def _unquote(raw: str) -> str:
+    """Strip one level of quoting and the escape backslashes: the raw
+    span text `"a \\"b\\""` yields `a "b"`."""
+    inner = raw
+    if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+        inner = raw[1:-1]
+    return re.sub(r"\\(.)", r"\1", inner)
+
+
+def _span(node, key: str) -> str:
+    try:
+        return node[key]["value"]
+    except (KeyError, TypeError):
+        raise LmlError(f"LML parse tree: missing span {key!r}") from None
+
+
+def _items(node):
+    """The items of a repetition site (`block`, `array`, the instance
+    spine). The parslet shape law flattens a single iteration to the
+    bare node, an empty repetition to null (or the empty string) —
+    normalize to a list."""
+    if not node:
+        return []
+    if isinstance(node, list):
+        return node
+    return [node]
+
+
+def _map_value(node):
+    """Map a parsanol `lml` value node to the property value the engine
+    consumes (the YAML property conventions)."""
+    if "string" in node:
+        return _unquote(_span(node, "string"))
+    if "integer" in node:
+        return int(_span(node, "integer"))
+    if "symbol" in node:
+        # A bare identifier is a reference: `{ref: Name}`.
+        return {"ref": _span(node, "symbol")}
+    if "ref" in node:
+        return {"ref": _span(node["ref"], "symbol")}
+    if "prose" in node:
+        # Free text inside braces: trim the braces and their padding.
+        raw = _span(node, "prose")
+        return re.sub(r"[}\s]+$", "", re.sub(r"^[{ \n\r\t]+", "", raw))
+    if "array" in node:
+        return [_map_value(item) for item in _items(node["array"])]
+    if "block" in node:
+        # Inline block: a nested attribute object.
+        out = {}
+        for entry in _items(node["block"]):
+            attr = entry.get("attr") if isinstance(entry, dict) else None
+            if not attr:
+                continue
+            out[_span(attr, "key")] = _map_value(attr)
+        return out
+    raise LmlError("unreachable LML value kind")
+
+
+def profile_from_lml_tree(tree) -> Profile:
+    """Map a parsanol `lml` parse tree to the Profile the engine
+    consumes."""
+    instances: dict[str, Instance] = {}
+    for node in _items(tree):
+        inst = node.get("instance") if isinstance(node, dict) else None
+        if not inst:
+            raise LmlError("LML parse tree: expected an instance node")
+        # The quoted-name header form (Type "Name") captures the name
+        # with its quotes; normalize to the bare identifier.
+        raw_name = (inst.get("name") or {}).get("value") or ""
+        name = _unquote(raw_name) if raw_name.startswith('"') else raw_name
+        instance_type = (inst.get("type") or {}).get("value")
+        if not name or not instance_type:
+            raise LmlError("LML parse tree: instance needs name and type")
+        properties = {}
+        for entry in _items(inst.get("block")):
+            attr = entry.get("attr") if isinstance(entry, dict) else None
+            if not attr:
+                continue
+            properties[_span(attr, "key")] = _map_value(attr)
+        instances[name] = Instance(
+            name=name, type=instance_type, properties=properties
+        )
+    return Profile(instances=instances)
 
 
 @dataclass
