@@ -1,6 +1,6 @@
 [project]
 name = "kaleidl"
-version = "0.1.1"
+version = "0.1.2"
 description = "MN 112 labeling engine (Python port of kaleidl)"
 license = "MIT"
 requires-python = ">=3.10"
