@@ -9,6 +9,13 @@ restart per hierarchical scope, %pn chains through the labeller parent
 tree with an element-type fallback, and templates render %n, %pn,
 %parent, %self with {key} vocabulary tokens resolved through the host
 labels dictionary and the English default vocabulary.
+
+Public surface mirroring the Ruby reference (testsuite audit,
+kaleidl#28 item 3): the full Label fields and the Runtime::Result
+accessors (engine.result), the Profile named tables (style, typed
+lookups and *_names listings), the public sequence evaluation
+(value_for + Registry over BUILTIN_SEQUENCE_SPECS) and the
+ContentElement completeness (definition, add_child, depth-first each).
 """
 
 from __future__ import annotations
@@ -221,24 +228,268 @@ class Instance:
 
 @dataclass
 class Profile:
+    """A loaded LADL profile: the instance table keyed by instance
+    name, with the gem's typed named tables over it — the LabelStyle
+    instance, per-base-class lookups and the four name listings."""
+
     instances: dict[str, Instance]
 
     def instance(self, name: str) -> Instance | None:
         return self.instances.get(name)
 
+    def _typed(self, name: str, *instance_types: str) -> Instance | None:
+        found = self.instances.get(name)
+        if found is not None and found.type in instance_types:
+            return found
+        return None
+
+    def _typed_names(self, *instance_types: str) -> list[str]:
+        return [
+            name for name, inst in self.instances.items()
+            if inst.type in instance_types
+        ]
+
+    @property
+    def style(self) -> Instance | None:
+        """The profile's LabelStyle instance (the gem's Profile#style)."""
+        for inst in self.instances.values():
+            if inst.type == "LabelStyle":
+                return inst
+        return None
+
+    def labeller(self, name: str) -> Instance | None:
+        return self._typed(name, "Labeller")
+
+    def labeller_by_id(self, labeller_id: str) -> Instance | None:
+        for inst in self.instances.values():
+            if inst.type == "Labeller" and inst.properties.get("id") == labeller_id:
+                return inst
+        return None
+
+    def context(self, name: str) -> Instance | None:
+        return self._typed(name, "LabelContext")
+
+    def template(self, name: str) -> Instance | None:
+        return self._typed(name, "LabelTemplate")
+
+    def sequence(self, name: str) -> Instance | None:
+        return self._typed(name, "NumericSequence", "CharacterSequence")
+
+    def labeller_names(self) -> list[str]:
+        return self._typed_names("Labeller")
+
+    def context_names(self) -> list[str]:
+        return self._typed_names("LabelContext")
+
+    def template_names(self) -> list[str]:
+        return self._typed_names("LabelTemplate")
+
+    def sequence_names(self) -> list[str]:
+        return self._typed_names("NumericSequence", "CharacterSequence")
+
 
 @dataclass
 class Element:
+    """MN 112 "ContentElement" — a content element in an information
+    container that can potentially hold a LabelContext object; elements
+    form the content tree, one of the three model trees of MN 112."""
+
     type: str
     id: str
     context: str | None = None
     children: list["Element"] = field(default_factory=list)
+    definition: str | None = None
+
+    def add_child(self, child: "Element") -> "Element":
+        self.children.append(child)
+        return child
+
+    def each(self):
+        """Depth-first enumeration of the subtree rooted at this
+        element (the gem's ContentElement#each)."""
+        yield self
+        for child in self.children:
+            yield from child.each()
 
 
 @dataclass
 class Label:
+    """MN 112 "Label" — a machine-readable label assigned to a content
+    element: the rendered local (`value`) and global (`reference`, the
+    gem's `global_value`) strings plus the intermediate values used to
+    build them. Conscious delta: no runtime element backref — the
+    Result carries the element association instead."""
+
     value: str
     reference: str
+    hierarchical: str | None = None
+    sequence_value: str | None = None
+    position: int | None = None
+    labeller_id: str | None = None
+    content_element: str | None = None
+
+    @property
+    def global_value(self) -> str:
+        """The gem's name for the rendered global label string."""
+        return self.reference
+
+
+class Result:
+    """The output of a labeling run: the Label assigned to each content
+    element, in document order, with lookup by element identity (the
+    gem's Runtime::Result). Elements are tracked by object identity —
+    two distinct elements sharing an id resolve separately."""
+
+    def __init__(self):
+        self._labels: list[Label] = []
+        self._by_element: dict[int, Label] = {}
+        self._elements: list[Element | None] = []
+
+    def add(self, label: Label, element: Element | None = None) -> Label:
+        self._labels.append(label)
+        self._elements.append(element)
+        if element is not None:
+            self._by_element[id(element)] = label
+        return label
+
+    def __iter__(self):
+        return iter(self._labels)
+
+    def __len__(self) -> int:
+        return len(self._labels)
+
+    def is_empty(self) -> bool:
+        return not self._labels
+
+    def label_for(self, element: Element) -> Label | None:
+        """The label for the given content element, or None."""
+        return self._by_element.get(id(element))
+
+    def local_for(self, element: Element) -> str | None:
+        """The rendered local label for the given content element, or None."""
+        label = self.label_for(element)
+        return label.value if label is not None else None
+
+    def global_for(self, element: Element) -> str | None:
+        """The rendered global label for the given content element, or None."""
+        label = self.label_for(element)
+        return label.reference if label is not None else None
+
+    def labels_by_element_id(self) -> dict[str, Label]:
+        """Labels keyed by the content element id (elements without an
+        id are omitted)."""
+        out: dict[str, Label] = {}
+        for element, label in zip(self._elements, self._labels):
+            if element is not None and element.id:
+                out[element.id] = label
+        return out
+
+
+class Registry:
+    """The default labeling sequences a LADL-compliant runtime must
+    provide (MN 112 "NumericSequence"), backed by
+    BUILTIN_SEQUENCE_SPECS — the Python shape of
+    Sequences::Registry."""
+
+    @classmethod
+    def defaults(cls) -> dict[str, Instance]:
+        """The built-in sequences by instance name. The sequence
+        objects are pure position→string formatters (value_for carries
+        no internal counter), so sharing them across labellers is safe;
+        a fresh mapping is built per call to protect the registry."""
+        return {
+            name: Instance(
+                name=name, type=spec[0], properties=dict(spec[1])
+            )
+            for name, spec in BUILTIN_SEQUENCE_SPECS.items()
+        }
+
+    @classmethod
+    def lookup(cls, name: str) -> Instance | None:
+        """Looks up a sequence by instance name in the default registry."""
+        spec = BUILTIN_SEQUENCE_SPECS.get(name)
+        if spec is None:
+            return None
+        return Instance(name=name, type=spec[0], properties=dict(spec[1]))
+
+
+def value_for(sequence: Instance, position: int, lookup=None) -> str:
+    """MN 112 Sequence#value_for_position: the rendered value of a
+    sequence model at a 1-based position. `lookup` resolves
+    NumericSequence#base_sequence references; when omitted, base
+    sequences resolve against the default registry only."""
+    sequence_type = getattr(sequence, "type", type(sequence).__name__)
+    if sequence_type == "NumericSequence":
+        return _numeric_value(sequence, position, lookup)
+    if sequence_type == "CharacterSequence":
+        return _character_value(sequence, position)
+    raise KaleidlError(f"unsupported sequence: {sequence_type!r}")
+
+
+def _numeric_value(sequence: Instance, position: int, lookup) -> str:
+    initial = sequence.properties.get("initial_value") or 1
+    increment = sequence.properties.get("increment") or 1
+    raw = initial + (position - 1) * increment
+    base_name = sequence.ref("base_sequence")
+    if base_name:
+        base = (
+            lookup(base_name) if lookup is not None
+            else Registry.lookup(base_name)
+        )
+        if base is None:
+            raise ResolutionError(
+                "sequence references undefined base sequence "
+                f"{base_name!r}"
+            )
+        return value_for(base, raw, lookup=lookup)
+    fmt = sequence.properties.get("format") or "decimal"
+    cycle_length = sequence.properties.get("cycle_length")
+    if isinstance(cycle_length, int) and cycle_length > 0:
+        return "".join(
+            Formatters.format(fmt, digit)
+            for digit in Formatters.digits(raw, cycle_length)
+        )
+    return Formatters.format(fmt, raw)
+
+
+def _character_value(sequence: Instance, position: int) -> str:
+    chars = list(sequence.properties.get("characters") or [])
+    if not chars:
+        raise SequenceExhaustedError("sequence has no characters")
+    pos = position - 1
+    if 0 <= pos < len(chars):
+        return chars[pos]
+    return _expand(chars, pos, sequence)
+
+
+def _expand(chars: list[str], pos: int, sequence: Instance) -> str:
+    size = len(chars)
+    cycle = pos // size
+    rule = sequence.properties.get("expansion_rule")
+    if rule == "repeat_label":
+        return chars[pos % size]
+    if rule == "prepend_prefix":
+        prefixes = _prefixes_for(sequence, chars)
+        return prefixes[(cycle - 1) % len(prefixes)] + chars[pos % size]
+    if rule == "double_character":
+        return chars[pos % size] * (cycle + 1)
+    if rule == "append_suffix":
+        suffixes = _prefixes_for(sequence, chars)
+        return chars[pos % size] + suffixes[(cycle - 1) % len(suffixes)]
+    if rule in ("none", None):
+        raise SequenceExhaustedError(
+            f"sequence exhausted at position {pos + 1} "
+            "(expansion_rule none)"
+        )
+    raise ResolutionError(f"unknown expansion_rule: {rule!r}")
+
+
+def _prefixes_for(sequence: Instance, chars: list[str]) -> list[str]:
+    prefixes = sequence.properties.get("expansion_prefix") or []
+    if isinstance(prefixes, str):
+        prefixes = [prefixes]
+    prefixes = [p for p in prefixes if p]
+    return prefixes if prefixes else chars
 
 
 # The English label vocabulary backing {key} tokens in template
@@ -597,11 +848,13 @@ class Engine:
         self.plan: list[Entry] = []
         self.totals: dict[tuple, int] = {}
         self.labels: dict[str, Label] = {}
+        self.result = Result()
 
     def label(self, root: Element) -> "Engine":
         self.plan = []
         self.totals = {}
         self.labels = {}
+        self.result = Result()
         self._walk(root, [])
         self._render()
         return self
@@ -725,74 +978,27 @@ class Engine:
         sequence = labeller.ref("sequence")
         if not sequence:
             return None
-        return self._sequence_value(self._lookup_sequence(sequence), position)
+        return value_for(
+            self._lookup_sequence(sequence), position,
+            lookup=self._sequence_instance,
+        )
 
-    def _lookup_sequence(self, name: str) -> Instance:
+    def _sequence_instance(self, name: str) -> Instance | None:
+        """Sequence reference resolution (the gem's
+        Resolver#lookup_sequence): a declared sequence instance, else
+        the default registry; None when neither resolves."""
         instance = self.resolved.profile.instance(name)
         if instance is not None and instance.type in (
             "NumericSequence", "CharacterSequence",
         ):
             return instance
-        spec = BUILTIN_SEQUENCE_SPECS.get(name)
-        if spec is None:
+        return Registry.lookup(name)
+
+    def _lookup_sequence(self, name: str) -> Instance:
+        instance = self._sequence_instance(name)
+        if instance is None:
             raise ResolutionError(f"undefined sequence: {name!r}")
-        return Instance(name=name, type=spec[0], properties=dict(spec[1]))
-
-    def _sequence_value(self, sequence: Instance, position: int) -> str:
-        if sequence.type == "NumericSequence":
-            return self._numeric_value(sequence, position)
-        return self._character_value(sequence, position)
-
-    def _numeric_value(self, sequence: Instance, position: int) -> str:
-        initial = sequence.properties.get("initial_value") or 1
-        increment = sequence.properties.get("increment") or 1
-        raw = initial + (position - 1) * increment
-        base_name = sequence.ref("base_sequence")
-        if base_name:
-            return self._sequence_value(self._lookup_sequence(base_name), raw)
-        fmt = sequence.properties.get("format") or "decimal"
-        cycle_length = sequence.properties.get("cycle_length")
-        if isinstance(cycle_length, int) and cycle_length > 0:
-            return "".join(
-                Formatters.format(fmt, digit)
-                for digit in Formatters.digits(raw, cycle_length)
-            )
-        return Formatters.format(fmt, raw)
-
-    def _character_value(self, sequence: Instance, position: int) -> str:
-        chars = list(sequence.properties.get("characters") or [])
-        if not chars:
-            raise SequenceExhaustedError("sequence has no characters")
-        pos = position - 1
-        if 0 <= pos < len(chars):
-            return chars[pos]
-        size = len(chars)
-        cycle = pos // size
-        rule = sequence.properties.get("expansion_rule")
-        if rule == "repeat_label":
-            return chars[pos % size]
-        if rule == "prepend_prefix":
-            prefixes = self._prefixes_for(sequence, chars)
-            return prefixes[(cycle - 1) % len(prefixes)] + chars[pos % size]
-        if rule == "double_character":
-            return chars[pos % size] * (cycle + 1)
-        if rule == "append_suffix":
-            suffixes = self._prefixes_for(sequence, chars)
-            return chars[pos % size] + suffixes[(cycle - 1) % len(suffixes)]
-        if rule in ("none", None):
-            raise SequenceExhaustedError(
-                f"sequence exhausted at position {pos + 1} "
-                "(expansion_rule none)"
-            )
-        raise ResolutionError(f"unknown expansion_rule: {rule!r}")
-
-    @staticmethod
-    def _prefixes_for(sequence: Instance, chars: list[str]) -> list[str]:
-        prefixes = sequence.properties.get("expansion_prefix") or []
-        if isinstance(prefixes, str):
-            prefixes = [prefixes]
-        prefixes = [p for p in prefixes if p]
-        return prefixes if prefixes else chars
+        return instance
 
     @staticmethod
     def _join_hierarchical(parent_hier: str | None, raw: str | None):
@@ -843,10 +1049,18 @@ class Engine:
                 entry.global_ = render(
                     global_template.properties.get("pattern"), bindings
                 )
+            label = Label(
+                value=entry.local,
+                reference=entry.global_,
+                hierarchical=entry.hierarchical,
+                sequence_value=entry.raw_value,
+                position=entry.position,
+                labeller_id=labeller.properties.get("id"),
+                content_element=entry.element.id,
+            )
+            self.result.add(label, entry.element)
             if entry.element.id:
-                self.labels[entry.element.id] = Label(
-                    value=entry.local, reference=entry.global_
-                )
+                self.labels[entry.element.id] = label
 
     def _templates(self, labeller: Instance, key: str) -> list[Instance]:
         names = labeller.refs(key)
