@@ -20,6 +20,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install build
-      - run: python -m build
+      # Maturin builds the PyO3 extension: the release wheel ships the
+      # native kaleidl._native alongside the pure-Python engine, under
+      # the same kaleidl project. The sdist rebuilds the crate from
+      # source (the pinned kaleidl-rs rev in Cargo.toml).
+      - run: python -m pip install maturin
+      - run: maturin build --release -o dist
+      - run: maturin sdist -o dist
       - uses: pypa/gh-action-pypi-publish@release/v1

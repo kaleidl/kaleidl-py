@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.4] - 2026-12-09
+
+- The in-repo PyO3 extension: this repository now owns its native binding — a Rust crate at the repo root (`kaleidl_py`, the `kaleidl._native` module) built into the wheel by maturin, depending on the Rust kaleidl engine pinned to the kaleidl/kaleidl-rs main rev. The `kaleidl` distribution is wheel-native: `pip install kaleidl` compiles and ships the extension through the same PyPI project.
+- The package moves to the maturin mixed layout (`python/kaleidl/` + `src/lib.rs`); the import surface is unchanged (`import kaleidl`, `from kaleidl import Engine, load_profile, ...`), the delegation and its plain-data conversion logic are the merged #10 code paths, now sourced from the in-repo extension.
+- Pure-Python fallback: an unbuilt source checkout serves everything from the port as before, and `KALEIDL_PURE=1` opts an environment out of the delegation at import time; CI runs the suite twice (native default, pure with the env).
+- The external `kaleidl-native` experiment (kaleidl/kaleidl-rs bindings/python, published as a separate distribution) is superseded by this in-repo build.
+- Release workflow builds with maturin (`maturin build --release` + `maturin sdist`, Trusted Publishing unchanged); CI grows the stable Rust toolchain and `pip install .` so the conformance suite exercises the native path.
+
 ## [0.1.3] - 2026-12-09
 
 - Parity fixes: unknown label-context condition types raise, the complete `element_count_*` condition family (gt/eq/lt), and `load_profile` dispatching on the file extension (#8).
@@ -23,6 +31,7 @@ This project does not tag releases; versions are anchored on the version-bump co
 - Label catalog values are Fluent message patterns; Fluent message resolution.
 - First PyPI release as `kaleidl` (dist and import package) under the MIT license.
 
+[0.1.4]: https://pypi.org/project/kaleidl/0.1.4/
 [0.1.3]: https://pypi.org/project/kaleidl/0.1.3/
 [0.1.2]: https://pypi.org/project/kaleidl/0.1.2/
 [0.1.1]: https://pypi.org/project/kaleidl/0.1.1/

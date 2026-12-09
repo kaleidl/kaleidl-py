@@ -33,5 +33,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e . pytest
+      - uses: dtolnay/rust-toolchain@stable
+      # pip install . builds the PyO3 extension through maturin, so the
+      # suite below exercises the NATIVE path: the delegation is live.
+      - run: pip install . pytest
       - run: pytest
+      # Pure mode: the same suite with the delegation switched off at
+      # import time (KALEIDL_PURE=1), so both backends stay green.
+      - name: The pure-mode suite (KALEIDL_PURE=1, the extension skipped)
+        run: pytest
+        env:
+          KALEIDL_PURE: "1"

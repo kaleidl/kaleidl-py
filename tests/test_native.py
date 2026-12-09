@@ -1,9 +1,9 @@
-"""Native backend parity: when the optional `kaleidl-native` PyO3
-wheel (kaleidl/kaleidl-rs bindings/python) is installed, the file-level
-loaders and the engine delegate to it, rebuilding this port's own
-Label/Result surface from the module's plain-data maps. This suite
-pins the delegation to the pure-Python engine and the testsuite
-vectors:
+"""Native backend parity: when this distribution's own PyO3 extension
+(`kaleidl._native` — the Rust kaleidl engine built into the kaleidl
+wheel) is present, the file-level loaders and the engine delegate to
+it, rebuilding this port's own Label/Result surface from the module's
+plain-data maps. This suite pins the delegation to the pure-Python
+engine and the testsuite vectors:
 
 * both native realization loaders return the same instance data as the
   pure loaders, across every vendored profile;
@@ -12,9 +12,9 @@ vectors:
 * the delegated Engine surface resolves by element identity exactly
   like the pure walk.
 
-The whole module skips when the wheel is absent (pure mode: the rest
-of the suite already covers the pure engine, and CI runs without the
-wheel) — the delegation must never be a hard dependency.
+The whole module skips when the extension is absent (an unbuilt source
+checkout: the rest of the suite already covers the pure engine) — the
+delegation must never be a hard dependency.
 """
 
 import json
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-kaleidl_native = pytest.importorskip("kaleidl_native")
+native = pytest.importorskip("kaleidl._native")
 
 import kaleidl  # noqa: E402
 from kaleidl import (  # noqa: E402
@@ -31,6 +31,13 @@ from kaleidl import (  # noqa: E402
     Element,
     ProfileLoader,
 )
+
+if not kaleidl.NATIVE:
+    pytest.skip(
+        "the engine serves pure (KALEIDL_PURE=1): the delegation suite "
+        "is moot — the pure engine is covered by the rest of the suite",
+        allow_module_level=True,
+    )
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
 
@@ -106,7 +113,7 @@ def test_the_native_flag_is_set_when_the_module_imports():
 )
 def test_native_load_yaml_returns_the_pure_instance_data(profile_path):
     source = profile_path.read_text(encoding="utf-8")
-    assert native_instances(kaleidl_native.load_yaml(source)) == (
+    assert native_instances(native.load_yaml(source)) == (
         pure_instances(ProfileLoader.load_yaml(source))
     )
 
@@ -118,7 +125,7 @@ def test_native_load_yaml_returns_the_pure_instance_data(profile_path):
 )
 def test_native_load_lml_returns_the_pure_instance_data(profile_path):
     source = profile_path.read_text(encoding="utf-8")
-    assert native_instances(kaleidl_native.load_lml(source)) == (
+    assert native_instances(native.load_lml(source)) == (
         pure_instances(ProfileLoader.load_lml(source))
     )
 
@@ -142,8 +149,8 @@ def test_the_native_label_map_matches_the_pure_map_and_the_vector(
         element_id: plain(label)
         for element_id, label in run_pure(profile, tree).labels.items()
     }
-    native_map = kaleidl_native.label(
-        kaleidl_native.load_yaml(source), doc["root"]
+    native_map = native.label(
+        native.load_yaml(source), doc["root"]
     )
     delegated_map = {
         element_id: plain(label)
