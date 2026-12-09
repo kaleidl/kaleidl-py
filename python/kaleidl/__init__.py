@@ -11,13 +11,15 @@ tree with an element-type fallback, and templates render %n, %pn,
 labels dictionary and the English default vocabulary.
 
 Backends: the pure-Python engine below is the reference implementation
-and the always-available fallback. When the optional `kaleidl-native`
-PyO3 wheel is installed (the Rust engine's bindings,
-kaleidl/kaleidl-rs bindings/python), the file-level profile loaders and
-the engine delegate to it and rebuild this port's own Label/Result
-objects from the returned plain-data maps — the public surface is
-identical either way, guarded by tests/test_native.py. The NATIVE flag
-records which backend served the run.
+and the always-available fallback. When this distribution's own PyO3
+extension is built (kaleidl._native — the Rust kaleidl engine of
+kaleidl/kaleidl-rs, compiled by maturin when the kaleidl wheel is
+built), the file-level profile loaders and the engine delegate to it
+and rebuild this port's own Label/Result objects from the returned
+plain-data maps — the public surface is identical either way, guarded
+by tests/test_native.py. The NATIVE flag records which backend served
+the run; an unbuilt source checkout or KALEIDL_PURE=1 forces the
+pure-Python engine.
 
 Public surface mirroring the Ruby reference (testsuite audit,
 kaleidl#28 item 3): the full Label fields and the Runtime::Result
@@ -31,25 +33,12 @@ from __future__ import annotations
 
 import functools
 import importlib.resources
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
-
-
-# The native backend: the `kaleidl-native` distribution installs the
-# `kaleidl_native` import package (kaleidl/kaleidl-rs bindings/python).
-# It is an optional accelerator — never a dependency; when the wheel is
-# absent the pure-Python engine serves everything with zero behavior
-# change.
-try:
-    import kaleidl_native as _native
-
-    NATIVE = True
-except ImportError:
-    _native = None
-    NATIVE = False
 
 
 class KaleidlError(Exception):
@@ -1305,3 +1294,26 @@ class Engine:
         raise KaleidlError(
             f"unknown label context condition type: {kind!r}"
         )
+
+
+# --- the native backend ---------------------------------------------------
+#
+# The extension lives inside this very distribution: the crate at the
+# repository root builds `kaleidl._native` (the Rust kaleidl engine
+# over PyO3, compiled by maturin when the kaleidl wheel is built). It
+# is an optional accelerator — never a dependency; when the extension
+# is absent (an unbuilt source checkout) the pure-Python engine above
+# serves everything with zero behavior change, and KALEIDL_PURE=1 opts
+# the environment out of the delegation entirely. Only ImportError is
+# swallowed — a broken extension must surface, never hide.
+if os.environ.get("KALEIDL_PURE"):
+    _native = None
+    NATIVE = False
+else:
+    try:
+        from . import _native
+
+        NATIVE = True
+    except ImportError:
+        _native = None
+        NATIVE = False
