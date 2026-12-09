@@ -1,0 +1,358 @@
+// The JIS Z 8301:2019 document style as an MN 112 labeling profile
+// instance: the jis-2019 DocumentStyle profile (metanorma/standoc-models,
+// document-style/jis-2019.yml @ eb307b2) realized in the LML instance
+// syntax. The YAML realization beside it (jis_2019_label_style.yaml)
+// derives the same instance data.
+//
+// Realization choices recorded on kaleidl#34 (the source profile
+// declares no rule for these):
+// - the note and example labellers bind to the clause context, the
+//   restart scope issue #34 prescribes for 注記 (restart per clause);
+// - clause depth is treated as five per issue #34, though jis-2019
+//   declares no max_depth — depth is a host-side constraint, not label
+//   emission;
+// - annex figures carry the declared 図 word with the annex %1.%2
+//   pattern (図A.1); the issue's 附図 wording awaits the JDT 2026
+//   extraction (jis-2019 provenance: authored_default).
+
+// Main label style instance for JIS
+instance JIS2019LabelStyle < LabelStyle {
+  name = "JIS Z 8301:2019 Label Style"
+  definition "The JIS document style realized from the jis-2019 DocumentStyle profile (JIS Z 8301:2019, 規格の構造及び作成方法)."
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:annex_labeller",
+    "id:annex_clause_labeller",
+    "id:annex_subclause_labeller",
+    "id:figure_labeller",
+    "id:annex_figure_labeller",
+    "id:table_labeller",
+    "id:annex_table_labeller",
+    "id:formula_labeller",
+    "id:annex_formula_labeller",
+    "id:note_labeller",
+    "id:example_labeller",
+    "id:footnote_labeller"
+  ]
+  sequences = [DecimalNumericSequence, AlphaUpperNumericSequence]
+  templates = [
+    ClauseLabelTemplate,
+    ClauseGlobalLabelTemplate,
+    SubclauseLabelTemplate,
+    SubclauseGlobalLabelTemplate,
+    AnnexLabelTemplate,
+    AnnexGlobalLabelTemplate,
+    AnnexClauseLabelTemplate,
+    AnnexClauseGlobalLabelTemplate,
+    AnnexSubclauseLabelTemplate,
+    AnnexSubclauseGlobalLabelTemplate,
+    FigureLabelTemplate,
+    FigureGlobalLabelTemplate,
+    AnnexFigureLabelTemplate,
+    AnnexFigureGlobalLabelTemplate,
+    TableLabelTemplate,
+    TableGlobalLabelTemplate,
+    AnnexTableLabelTemplate,
+    AnnexTableGlobalLabelTemplate,
+    FormulaLabelTemplate,
+    AnnexFormulaLabelTemplate,
+    NoteLabelTemplate,
+    ExampleLabelTemplate,
+    FootnoteLabelTemplate
+  ]
+  contexts = [DocumentContext, ClauseContext, AnnexContext, AnnexClauseContext]
+}
+
+// Contexts
+instance DocumentContext < LabelContext {
+  name = "document"
+  definition "Top-level document context for JIS documents"
+}
+
+instance ClauseContext < LabelContext {
+  name = "clause"
+  parent = DocumentContext
+  definition "Context for clauses within a JIS document; notes and examples bound here restart per clause"
+}
+
+instance AnnexContext < LabelContext {
+  name = "annex"
+  parent = DocumentContext
+  definition "Context for 附属書 within a JIS document"
+}
+
+instance AnnexClauseContext < LabelContext {
+  name = "annex_clause"
+  parent = AnnexContext
+  definition "Context for clauses within annexes"
+}
+
+// Clause labeling: arabic, restarting per clause
+instance ClauseLabelTemplate < LabelTemplate {
+  pattern = "%n"
+  definition "Local clause designation"
+}
+
+instance ClauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%n"
+  definition "Cross-reference form of a clause (jis-2019 xrefs: clause %1)"
+}
+
+instance ClauseLabeller < Labeller {
+  id = "clause_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "clause"
+  template = ClauseLabelTemplate
+  global_template = ClauseGlobalLabelTemplate
+  definition "Labeller for clauses in the document body"
+}
+
+instance SubclauseLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Local subclause designation (6.1, 6.1.1)"
+}
+
+instance SubclauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Cross-reference form of a subclause"
+}
+
+instance SubclauseLabeller < Labeller {
+  id = "subclause_labeller"
+  sequence = DecimalNumericSequence
+  context = ClauseContext
+  parent = ClauseLabeller
+  type = "subclause"
+  template = SubclauseLabelTemplate
+  global_template = SubclauseGlobalLabelTemplate
+  definition "Labeller for subclauses within clauses"
+}
+
+// Annex labeling: upperalpha, restarting per document
+instance AnnexLabelTemplate < LabelTemplate {
+  pattern = "附属書%n"
+  definition "Local annex designation (附属書A)"
+}
+
+instance AnnexGlobalLabelTemplate < LabelTemplate {
+  pattern = "附属書%n"
+  definition "Cross-reference form of an annex (jis-2019 xrefs: annex 附属書%1)"
+}
+
+instance AnnexLabeller < Labeller {
+  id = "annex_labeller"
+  sequence = AlphaUpperNumericSequence
+  context = DocumentContext
+  type = "annex"
+  template = AnnexLabelTemplate
+  global_template = AnnexGlobalLabelTemplate
+  definition "Labeller for annexes (附属書A, 附属書B)"
+}
+
+instance AnnexClauseLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Local annex clause designation (附属書A.1)"
+}
+
+instance AnnexClauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Cross-reference form of an annex clause"
+}
+
+instance AnnexClauseLabeller < Labeller {
+  id = "annex_clause_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "clause"
+  template = AnnexClauseLabelTemplate
+  global_template = AnnexClauseGlobalLabelTemplate
+  definition "Labeller for clauses within annexes"
+}
+
+instance AnnexSubclauseLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Local annex subclause designation (附属書A.1.1)"
+}
+
+instance AnnexSubclauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Cross-reference form of an annex subclause"
+}
+
+instance AnnexSubclauseLabeller < Labeller {
+  id = "annex_subclause_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexClauseContext
+  parent = AnnexClauseLabeller
+  type = "subclause"
+  template = AnnexSubclauseLabelTemplate
+  global_template = AnnexSubclauseGlobalLabelTemplate
+  definition "Labeller for subclauses within annex clauses"
+}
+
+// Figure labeling: arabic continuous over the body, renumbered per annex
+instance FigureLabelTemplate < LabelTemplate {
+  pattern = "図%n"
+  definition "Local figure designation in the body (図1, continuous)"
+}
+
+instance FigureGlobalLabelTemplate < LabelTemplate {
+  pattern = "図%n"
+  definition "Cross-reference form of a body figure (jis-2019 xrefs: figure 図%1)"
+}
+
+instance FigureLabeller < Labeller {
+  id = "figure_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "figure"
+  template = FigureLabelTemplate
+  global_template = FigureGlobalLabelTemplate
+  definition "Labeller for figures in the document body (continuous across clauses)"
+}
+
+instance AnnexFigureLabelTemplate < LabelTemplate {
+  pattern = "図%pn.%n"
+  definition "Local figure designation in annexes (図A.1, restarting per annex)"
+}
+
+instance AnnexFigureGlobalLabelTemplate < LabelTemplate {
+  pattern = "図%pn.%n"
+  definition "Cross-reference form of an annex figure"
+}
+
+instance AnnexFigureLabeller < Labeller {
+  id = "annex_figure_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "figure"
+  template = AnnexFigureLabelTemplate
+  global_template = AnnexFigureGlobalLabelTemplate
+  definition "Labeller for figures in annexes"
+}
+
+// Table labeling: arabic continuous over the body, renumbered per annex
+instance TableLabelTemplate < LabelTemplate {
+  pattern = "表%n"
+  definition "Local table designation in the body (表1, continuous)"
+}
+
+instance TableGlobalLabelTemplate < LabelTemplate {
+  pattern = "表%n"
+  definition "Cross-reference form of a body table (jis-2019 xrefs: table 表%1)"
+}
+
+instance TableLabeller < Labeller {
+  id = "table_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "table"
+  template = TableLabelTemplate
+  global_template = TableGlobalLabelTemplate
+  definition "Labeller for tables in the document body (continuous across clauses)"
+}
+
+instance AnnexTableLabelTemplate < LabelTemplate {
+  pattern = "表%pn.%n"
+  definition "Local table designation in annexes (表A.1, restarting per annex)"
+}
+
+instance AnnexTableGlobalLabelTemplate < LabelTemplate {
+  pattern = "表%pn.%n"
+  definition "Cross-reference form of an annex table"
+}
+
+instance AnnexTableLabeller < Labeller {
+  id = "annex_table_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "table"
+  template = AnnexTableLabelTemplate
+  global_template = AnnexTableGlobalLabelTemplate
+  definition "Labeller for tables in annexes"
+}
+
+// Formula labeling: (%1) in the body, (%1.%2) per annex
+instance FormulaLabelTemplate < LabelTemplate {
+  pattern = "(%n)"
+  definition "Local formula designation in the body ((1), continuous)"
+}
+
+instance FormulaLabeller < Labeller {
+  id = "formula_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "formula"
+  template = FormulaLabelTemplate
+  definition "Labeller for formulas in the document body; jis-2019 declares no formula xref form"
+}
+
+instance AnnexFormulaLabelTemplate < LabelTemplate {
+  pattern = "(%pn.%n)"
+  definition "Local formula designation in annexes ((A.1), restarting per annex)"
+}
+
+instance AnnexFormulaLabeller < Labeller {
+  id = "annex_formula_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "formula"
+  template = AnnexFormulaLabelTemplate
+  definition "Labeller for formulas in annexes"
+}
+
+// Note labeling: 注記 restarting per clause. jis-2019 declares the
+// 注記 word (provenance authored_default) but no note NumberingRule;
+// the clause scope is the restart the issue prescribes (kaleidl#34).
+instance NoteLabelTemplate < LabelTemplate {
+  pattern = "注記%n"
+  definition "Local note designation (注記1); jis-2019 declares no note xref form"
+}
+
+instance NoteLabeller < Labeller {
+  id = "note_labeller"
+  sequence = DecimalNumericSequence
+  context = ClauseContext
+  type = "note"
+  template = NoteLabelTemplate
+  definition "Labeller for notes, restarting per clause"
+}
+
+// Example labeling: 例. jis-2019 declares the 例 word but no numbering
+// rule; bound like notes, to the clause context (kaleidl#34).
+instance ExampleLabelTemplate < LabelTemplate {
+  pattern = "例%n"
+  definition "Local example designation (例1)"
+}
+
+instance ExampleLabeller < Labeller {
+  id = "example_labeller"
+  sequence = DecimalNumericSequence
+  context = ClauseContext
+  type = "example"
+  template = ExampleLabelTemplate
+  definition "Labeller for examples, restarting per clause"
+}
+
+// Footnote labeling: arabic continuous across the document.
+// jis-2019 flags the marker style for verification against JDT 2026;
+// the designation is the bare arabic number per the numbering rule.
+instance FootnoteLabelTemplate < LabelTemplate {
+  pattern = "%n"
+  definition "Footnote designation (continuous document-wide)"
+}
+
+instance FootnoteLabeller < Labeller {
+  id = "footnote_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "footnote"
+  template = FootnoteLabelTemplate
+  definition "Labeller for footnotes (sequential throughout the document)"
+}

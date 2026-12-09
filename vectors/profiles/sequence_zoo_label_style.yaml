@@ -1,0 +1,168 @@
+---
+# The sequence zoo coverage profile in YAML (mn112/1)
+# Equivalent realization of sequence_zoo_label_style.lml (the SSOT).
+# Eight built-in registry sequences and the `base_sequence` knob with
+# no other vector coverage; templates render the bare "%n" value.
+schema: mn112/1
+instances:
+- name: ZooLabelStyle
+  type: LabelStyle
+  properties:
+    name: Sequence Zoo Label Style
+    definition: |-
+      The sequence zoo coverage style: one labeller per uncovered built-in
+          sequence, plus a profile-declared NumericSequence built on the
+          `base_sequence` knob.
+    labellers:
+    - id:clause_labeller
+    - id:annex_labeller
+    - id:figure_labeller
+    - id:table_labeller
+    - id:formula_labeller
+    - id:note_labeller
+    - id:example_labeller
+    - id:footnote_labeller
+    - id:bibliography_item_labeller
+    sequences:
+    - ref: Stepped
+    - ref: RomanUpperNumericSequence
+    - ref: ArabicNumericSequence
+    - ref: ChineseNumericSequence
+    - ref: KoreanNumericSequence
+    - ref: CyrillicLowerCharacterSequence
+    - ref: GreekUpperCharacterSequence
+    - ref: GreekLowerCharacterSequence
+    - ref: HebrewNumericSequence
+    templates:
+    - ref: ZooValueTemplate
+    contexts:
+    - ref: DocumentContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for the sequence zoo
+- name: ZooValueTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    direction: ltr
+    definition: Template rendering the bare sequence value
+- name: Stepped
+  type: NumericSequence
+  properties:
+    char_direction: ltr
+    initial_value: 2
+    increment: 2
+    base_sequence:
+      ref: DecimalNumericSequence
+    definition: Counts by two from two through the decimal base sequence
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence:
+      ref: Stepped
+    context:
+      ref: DocumentContext
+    type: clause
+    template:
+    - ref: ZooValueTemplate
+    definition: 'Labeller for clauses (the base_sequence knob: 2, 4, 6 ...)'
+- name: AnnexLabeller
+  type: Labeller
+  properties:
+    id: annex_labeller
+    sequence:
+      ref: RomanUpperNumericSequence
+    context:
+      ref: DocumentContext
+    type: annex
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for annexes in Roman upper numerals
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: ArabicNumericSequence
+    context:
+      ref: DocumentContext
+    type: figure
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for figures in Arabic (LTR arabic-indic) digits
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: ChineseNumericSequence
+    context:
+      ref: DocumentContext
+    type: table
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for tables in Chinese numerals
+- name: FormulaLabeller
+  type: Labeller
+  properties:
+    id: formula_labeller
+    sequence:
+      ref: KoreanNumericSequence
+    context:
+      ref: DocumentContext
+    type: formula
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for formulas in Korean numerals
+- name: NoteLabeller
+  type: Labeller
+  properties:
+    id: note_labeller
+    sequence:
+      ref: CyrillicLowerCharacterSequence
+    context:
+      ref: DocumentContext
+    type: note
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for notes in the lower Cyrillic character sequence
+- name: ExampleLabeller
+  type: Labeller
+  properties:
+    id: example_labeller
+    sequence:
+      ref: GreekUpperCharacterSequence
+    context:
+      ref: DocumentContext
+    type: example
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for examples in the upper Greek character sequence
+- name: FootnoteLabeller
+  type: Labeller
+  properties:
+    id: footnote_labeller
+    sequence:
+      ref: GreekLowerCharacterSequence
+    context:
+      ref: DocumentContext
+    type: footnote
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for footnotes in the lower Greek character sequence
+- name: BibliographyItemLabeller
+  type: Labeller
+  properties:
+    id: bibliography_item_labeller
+    sequence:
+      ref: HebrewNumericSequence
+    context:
+      ref: DocumentContext
+    type: bibliography_item
+    template:
+    - ref: ZooValueTemplate
+    definition: Labeller for numbered bibliography entries in the Hebrew character
+      sequence

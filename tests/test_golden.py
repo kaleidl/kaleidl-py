@@ -26,6 +26,14 @@ VECTOR_SETS = [
      "mn112a-tree-labels-fr.json", "labels-fr.json"),
     ("mn112-sequences.yaml", "sequences-tree.json",
      "sequences-tree-labels.json", None),
+    ("sequence_zoo_label_style.yaml", "zoo-tree.json",
+     "zoo-tree-labels.json", None),
+    ("gb_2020_label_style.yaml", "gb-tree.json",
+     "gb-tree-labels.json", None),
+    ("gb_2020_label_style.yaml", "gb-terms-tree.json",
+     "gb-terms-tree-labels.json", None),
+    ("jis_2019_label_style.yaml", "jis-tree.json",
+     "jis-tree-labels.json", None),
 ]
 
 

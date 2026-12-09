@@ -1,0 +1,74 @@
+{
+  "c1": {
+    "assignment": "2",
+    "reference": "2"
+  },
+  "c2": {
+    "assignment": "4",
+    "reference": "4"
+  },
+  "a1": {
+    "assignment": "I",
+    "reference": "I"
+  },
+  "a2": {
+    "assignment": "II",
+    "reference": "II"
+  },
+  "f1": {
+    "assignment": "١",
+    "reference": "١"
+  },
+  "f2": {
+    "assignment": "٢",
+    "reference": "٢"
+  },
+  "t1": {
+    "assignment": "一",
+    "reference": "一"
+  },
+  "t2": {
+    "assignment": "二",
+    "reference": "二"
+  },
+  "fm1": {
+    "assignment": "일",
+    "reference": "일"
+  },
+  "fm2": {
+    "assignment": "이",
+    "reference": "이"
+  },
+  "n1": {
+    "assignment": "а",
+    "reference": "а"
+  },
+  "n2": {
+    "assignment": "б",
+    "reference": "б"
+  },
+  "ex1": {
+    "assignment": "Α",
+    "reference": "Α"
+  },
+  "ex2": {
+    "assignment": "Β",
+    "reference": "Β"
+  },
+  "fn1": {
+    "assignment": "α",
+    "reference": "α"
+  },
+  "fn2": {
+    "assignment": "β",
+    "reference": "β"
+  },
+  "b1": {
+    "assignment": "א",
+    "reference": "א"
+  },
+  "b2": {
+    "assignment": "ב",
+    "reference": "ב"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "gb-terms-tree",
+  "description": "The GB/T 1.1—2020 terminological-entries walk (8.7.3.1: 条目编号不是条编号): the terms clause is clause 3; its entries take the clause's own position in the hierarchy (3.1, 3.2), and an entry nested in an entry takes that entry's path (3.1.1), restarting per clause. Mirrors the terms tree in the gem's spec/gb_jis_labeling_spec.rb byte-exactly; covers the gb term-entry labeller for tools/coverage.rb.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      { "type": "clause", "id": "c1", "context": "ClauseContext" },
+      { "type": "clause", "id": "c2", "context": "ClauseContext" },
+      {
+        "type": "clause",
+        "id": "terms",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "term_entry",
+            "id": "te1",
+            "children": [
+              { "type": "term_entry", "id": "te1_1" }
+            ]
+          },
+          { "type": "term_entry", "id": "te2" }
+        ]
+      }
+    ]
+  }
+}

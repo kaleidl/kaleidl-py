@@ -1,0 +1,26 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "第1章"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "第2章"
+  },
+  "terms": {
+    "assignment": "3",
+    "reference": "第3章"
+  },
+  "te1": {
+    "assignment": "3.1",
+    "reference": "3.1"
+  },
+  "te1_1": {
+    "assignment": "3.1.1",
+    "reference": "3.1.1"
+  },
+  "te2": {
+    "assignment": "3.2",
+    "reference": "3.2"
+  }
+}

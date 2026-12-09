@@ -1,0 +1,467 @@
+// The GB/T 1.1—2020 document style as an MN 112 labeling profile
+// instance: the gb-2020 DocumentStyle profile (metanorma/standoc-models,
+// document-style/gb-2020.yml @ eb307b2) realized in the LML instance
+// syntax. The YAML realization beside it (gb_2020_label_style.yaml)
+// derives the same instance data.
+//
+// Rules not carried here (recorded on kaleidl#34):
+// - clause max_depth: 5 is a host-side tree constraint, not label
+//   emission; the models carry no depth attribute;
+// - annex_obligation (（规范性）/（资料性）) needs a content-based
+//   choice between two static words, which the element-count template
+//   conditions cannot express;
+// - the lists section (markers, separators, indents) and the part
+//   designation are list/page layout data, outside label assignment;
+// - example/note scope is body, so no annex note/example labellers.
+
+// Main label style instance for GB
+instance GB2020LabelStyle < LabelStyle {
+  name = "GB/T 1.1—2020 Label Style"
+  definition "The GB document style realized from the gb-2020 DocumentStyle profile (GB/T 1.1—2020, 标准化文件的结构和起草)."
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:annex_labeller",
+    "id:annex_clause_labeller",
+    "id:annex_subclause_labeller",
+    "id:figure_labeller",
+    "id:annex_figure_labeller",
+    "id:subfigure_labeller",
+    "id:table_labeller",
+    "id:annex_table_labeller",
+    "id:formula_labeller",
+    "id:annex_formula_labeller",
+    "id:example_labeller",
+    "id:note_labeller",
+    "id:term_entry_labeller",
+    "id:footnote_labeller",
+    "id:figure_footnote_labeller",
+    "id:table_footnote_labeller"
+  ]
+  sequences = [DecimalNumericSequence, AlphaUpperNumericSequence, AlphaLowerNumericSequence]
+  templates = [
+    ClauseLabelTemplate,
+    ClauseGlobalLabelTemplate,
+    SubclauseLabelTemplate,
+    SubclauseGlobalLabelTemplate,
+    AnnexLabelTemplate,
+    AnnexGlobalLabelTemplate,
+    AnnexClauseLabelTemplate,
+    AnnexClauseGlobalLabelTemplate,
+    AnnexSubclauseLabelTemplate,
+    AnnexSubclauseGlobalLabelTemplate,
+    FigureLabelTemplate,
+    FigureGlobalLabelTemplate,
+    AnnexFigureLabelTemplate,
+    AnnexFigureGlobalLabelTemplate,
+    SubfigureLabelTemplate,
+    TableLabelTemplate,
+    TableGlobalLabelTemplate,
+    AnnexTableLabelTemplate,
+    AnnexTableGlobalLabelTemplate,
+    FormulaLabelTemplate,
+    FormulaGlobalLabelTemplate,
+    AnnexFormulaLabelTemplate,
+    AnnexFormulaGlobalLabelTemplate,
+    ExampleLabelTemplate,
+    NoteLabelTemplate,
+    TermEntryLabelTemplate,
+    TermEntryGlobalLabelTemplate,
+    FootnoteLabelTemplate,
+    FigureFootnoteLabelTemplate,
+    TableFootnoteLabelTemplate
+  ]
+  contexts = [
+    DocumentContext,
+    ClauseContext,
+    AnnexContext,
+    AnnexClauseContext,
+    FigureContext,
+    TableContext
+  ]
+}
+
+// Contexts
+instance DocumentContext < LabelContext {
+  name = "document"
+  definition "Top-level document context for GB documents"
+}
+
+instance ClauseContext < LabelContext {
+  name = "clause"
+  parent = DocumentContext
+  definition "Context for clauses within a GB document; notes and examples bound here restart per enclosing clause (9.10.2, 9.11.2)"
+}
+
+instance AnnexContext < LabelContext {
+  name = "annex"
+  parent = DocumentContext
+  definition "Context for 附录 within a GB document"
+}
+
+instance AnnexClauseContext < LabelContext {
+  name = "annex_clause"
+  parent = AnnexContext
+  definition "Context for clauses within annexes"
+}
+
+// Scopes the notes and footnotes carried by a figure (9.12.2)
+instance FigureContext < LabelContext {
+  name = "figure"
+  parent = DocumentContext
+  definition "Context for figures and the footnotes they carry"
+}
+
+// Scopes the notes and footnotes carried by a table (9.12.2)
+instance TableContext < LabelContext {
+  name = "table"
+  parent = DocumentContext
+  definition "Context for tables and the footnotes they carry"
+}
+
+// Clause labeling: arabic, restarting per clause, at most five levels
+instance ClauseLabelTemplate < LabelTemplate {
+  pattern = "%n"
+  definition "Local clause designation (章 heading number)"
+}
+
+instance ClauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "第%n章"
+  definition "Cross-reference form of a chapter (gb-2020 xrefs: chapter 第%1章)"
+}
+
+instance ClauseLabeller < Labeller {
+  id = "clause_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "clause"
+  template = ClauseLabelTemplate
+  global_template = ClauseGlobalLabelTemplate
+  definition "Labeller for clauses in the document body"
+}
+
+instance SubclauseLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Local subclause designation (5.1, 5.1.1)"
+}
+
+instance SubclauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Cross-reference form of a clause (gb-2020 xrefs: clause %1)"
+}
+
+instance SubclauseLabeller < Labeller {
+  id = "subclause_labeller"
+  sequence = DecimalNumericSequence
+  context = ClauseContext
+  parent = ClauseLabeller
+  type = "subclause"
+  template = SubclauseLabelTemplate
+  global_template = SubclauseGlobalLabelTemplate
+  definition "Labeller for subclauses within clauses"
+}
+
+// Annex labeling: upperalpha, restarting per document
+instance AnnexLabelTemplate < LabelTemplate {
+  pattern = "附录%n"
+  definition "Local annex designation (附录A, 9.6.2)"
+}
+
+instance AnnexGlobalLabelTemplate < LabelTemplate {
+  pattern = "附录%n"
+  definition "Cross-reference form of an annex (gb-2020 xrefs: annex 附录%1)"
+}
+
+instance AnnexLabeller < Labeller {
+  id = "annex_labeller"
+  sequence = AlphaUpperNumericSequence
+  context = DocumentContext
+  type = "annex"
+  template = AnnexLabelTemplate
+  global_template = AnnexGlobalLabelTemplate
+  definition "Labeller for annexes (附录A, 附录B)"
+}
+
+instance AnnexClauseLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Local annex clause designation (A.1, A.1.1, 9.6.3.1)"
+}
+
+instance AnnexClauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Cross-reference form of an annex clause"
+}
+
+instance AnnexClauseLabeller < Labeller {
+  id = "annex_clause_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "clause"
+  template = AnnexClauseLabelTemplate
+  global_template = AnnexClauseGlobalLabelTemplate
+  definition "Labeller for clauses within annexes"
+}
+
+instance AnnexSubclauseLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Local annex subclause designation (A.1.1)"
+}
+
+instance AnnexSubclauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Cross-reference form of an annex subclause"
+}
+
+instance AnnexSubclauseLabeller < Labeller {
+  id = "annex_subclause_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexClauseContext
+  parent = AnnexClauseLabeller
+  type = "subclause"
+  template = AnnexSubclauseLabelTemplate
+  global_template = AnnexSubclauseGlobalLabelTemplate
+  definition "Labeller for subclauses within annex clauses"
+}
+
+// Figure labeling: arabic continuous over the body (9.7.2.1),
+// re-prefixed with the annex letter per annex (图A.1)
+instance FigureLabelTemplate < LabelTemplate {
+  pattern = "图%n"
+  definition "Local figure designation in the body (图1, continuous to the annexes)"
+}
+
+instance FigureGlobalLabelTemplate < LabelTemplate {
+  pattern = "图%n"
+  definition "Cross-reference form of a body figure (gb-2020 xrefs: figure 图%1)"
+}
+
+instance FigureLabeller < Labeller {
+  id = "figure_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "figure"
+  template = FigureLabelTemplate
+  global_template = FigureGlobalLabelTemplate
+  definition "Labeller for figures in the document body (continuous across clauses)"
+}
+
+instance AnnexFigureLabelTemplate < LabelTemplate {
+  pattern = "图%pn.%n"
+  definition "Local figure designation in annexes (图A.1, restarting per annex)"
+}
+
+instance AnnexFigureGlobalLabelTemplate < LabelTemplate {
+  pattern = "图%pn.%n"
+  definition "Cross-reference form of an annex figure"
+}
+
+instance AnnexFigureLabeller < Labeller {
+  id = "annex_figure_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "figure"
+  template = AnnexFigureLabelTemplate
+  global_template = AnnexFigureGlobalLabelTemplate
+  definition "Labeller for figures in annexes"
+}
+
+// Subfigure labeling: loweralpha, one level, restarting per figure (9.7.6.2)
+instance SubfigureLabelTemplate < LabelTemplate {
+  pattern = "%n)"
+  definition "Local subfigure designation (a), b))"
+}
+
+instance SubfigureLabeller < Labeller {
+  id = "subfigure_labeller"
+  sequence = AlphaLowerNumericSequence
+  context = DocumentContext
+  parent = FigureLabeller
+  type = "subfigure"
+  template = SubfigureLabelTemplate
+  definition "Labeller for subfigures, restarting per figure; gb-2020 declares no subfigure xref form"
+}
+
+// Table labeling: arabic continuous over the body (9.8.2.1), no
+// subtables (9.8.1.3), re-prefixed with the annex letter per annex
+instance TableLabelTemplate < LabelTemplate {
+  pattern = "表%n"
+  definition "Local table designation in the body (表1, continuous to the annexes)"
+}
+
+instance TableGlobalLabelTemplate < LabelTemplate {
+  pattern = "表%n"
+  definition "Cross-reference form of a body table (gb-2020 xrefs: table 表%1)"
+}
+
+instance TableLabeller < Labeller {
+  id = "table_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "table"
+  template = TableLabelTemplate
+  global_template = TableGlobalLabelTemplate
+  definition "Labeller for tables in the document body (continuous across clauses)"
+}
+
+instance AnnexTableLabelTemplate < LabelTemplate {
+  pattern = "表%pn.%n"
+  definition "Local table designation in annexes (表A.1, restarting per annex)"
+}
+
+instance AnnexTableGlobalLabelTemplate < LabelTemplate {
+  pattern = "表%pn.%n"
+  definition "Cross-reference form of an annex table"
+}
+
+instance AnnexTableLabeller < Labeller {
+  id = "annex_table_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "table"
+  template = AnnexTableLabelTemplate
+  global_template = AnnexTableGlobalLabelTemplate
+  definition "Labeller for tables in annexes"
+}
+
+// Formula labeling: (%1) in the body, (%1.%2) per annex (9.9.2)
+instance FormulaLabelTemplate < LabelTemplate {
+  pattern = "(%n)"
+  definition "Local formula designation in the body ((1), continuous)"
+}
+
+instance FormulaGlobalLabelTemplate < LabelTemplate {
+  pattern = "公式(%n)"
+  definition "Cross-reference form of a body formula (gb-2020 xrefs: formula 公式(%1))"
+}
+
+instance FormulaLabeller < Labeller {
+  id = "formula_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "formula"
+  template = FormulaLabelTemplate
+  global_template = FormulaGlobalLabelTemplate
+  definition "Labeller for formulas in the document body (continuous)"
+}
+
+instance AnnexFormulaLabelTemplate < LabelTemplate {
+  pattern = "(%pn.%n)"
+  definition "Local formula designation in annexes ((A.1), restarting per annex)"
+}
+
+instance AnnexFormulaGlobalLabelTemplate < LabelTemplate {
+  pattern = "公式(%pn.%n)"
+  definition "Cross-reference form of an annex formula"
+}
+
+instance AnnexFormulaLabeller < Labeller {
+  id = "annex_formula_labeller"
+  sequence = DecimalNumericSequence
+  context = AnnexContext
+  parent = AnnexLabeller
+  type = "formula"
+  template = AnnexFormulaLabelTemplate
+  global_template = AnnexFormulaGlobalLabelTemplate
+  definition "Labeller for formulas in annexes"
+}
+
+// Example labeling: 示例 restarting per enclosing clause (9.10.2)
+instance ExampleLabelTemplate < LabelTemplate {
+  pattern = "示例%n："
+  definition "Local example designation (示例1：); gb-2020 declares no example xref form"
+}
+
+instance ExampleLabeller < Labeller {
+  id = "example_labeller"
+  sequence = DecimalNumericSequence
+  context = ClauseContext
+  type = "example"
+  template = ExampleLabelTemplate
+  definition "Labeller for examples, continuing across subclauses within one clause and restarting in the next"
+}
+
+// Note labeling: 注 restarting per enclosing clause (9.11.2)
+instance NoteLabelTemplate < LabelTemplate {
+  pattern = "注%n："
+  definition "Local note designation (注1：); gb-2020 declares no note xref form"
+}
+
+instance NoteLabeller < Labeller {
+  id = "note_labeller"
+  sequence = DecimalNumericSequence
+  context = ClauseContext
+  type = "note"
+  template = NoteLabelTemplate
+  definition "Labeller for notes, continuing across subclauses within one clause and restarting in the next"
+}
+
+// Terminological entry labeling: the entry number follows its position
+// in the clause hierarchy (3.1, 3.1.1), restarting per clause (8.7.3.1)
+instance TermEntryLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Local term entry designation (3.1.1)"
+}
+
+instance TermEntryGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+  definition "Cross-reference form of a term entry (gb-2020 xrefs: clause %1)"
+}
+
+instance TermEntryLabeller < Labeller {
+  id = "term_entry_labeller"
+  sequence = DecimalNumericSequence
+  context = ClauseContext
+  parent = SubclauseLabeller
+  type = "term_entry"
+  template = TermEntryLabelTemplate
+  global_template = TermEntryGlobalLabelTemplate
+  definition "Labeller for terminological entries (条目编号不是条编号)"
+}
+
+// Footnote labeling: arabic continuous from the foreword (9.12.1)
+instance FootnoteLabelTemplate < LabelTemplate {
+  pattern = "%n)"
+  definition "Footnote designation (1), 2), continuous document-wide)"
+}
+
+instance FootnoteLabeller < Labeller {
+  id = "footnote_labeller"
+  sequence = DecimalNumericSequence
+  context = DocumentContext
+  type = "footnote"
+  template = FootnoteLabelTemplate
+  definition "Labeller for footnotes (sequential throughout the document)"
+}
+
+// Figure footnotes: loweralpha, restarting per figure (9.12.2)
+instance FigureFootnoteLabelTemplate < LabelTemplate {
+  pattern = "%n)"
+  definition "Figure footnote designation (a), b))"
+}
+
+instance FigureFootnoteLabeller < Labeller {
+  id = "figure_footnote_labeller"
+  sequence = AlphaLowerNumericSequence
+  context = FigureContext
+  type = "figure_footnote"
+  template = FigureFootnoteLabelTemplate
+  definition "Labeller for figure footnotes, restarting per figure"
+}
+
+// Table footnotes: loweralpha, restarting per table (9.12.2)
+instance TableFootnoteLabelTemplate < LabelTemplate {
+  pattern = "%n)"
+  definition "Table footnote designation (a), b))"
+}
+
+instance TableFootnoteLabeller < Labeller {
+  id = "table_footnote_labeller"
+  sequence = AlphaLowerNumericSequence
+  context = TableContext
+  type = "table_footnote"
+  template = TableFootnoteLabelTemplate
+  definition "Labeller for table footnotes, restarting per table"
+}

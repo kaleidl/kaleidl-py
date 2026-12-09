@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.3] - 2026-12-09
+
+- Parity fixes: unknown label-context condition types raise, the complete `element_count_*` condition family (gt/eq/lt), and `load_profile` dispatching on the file extension (#8).
+- Deep additive API: the full `Label` fields and the `Result` accessors (`engine.result`, `label_for`/`local_for`/`global_for`, `labels_by_element_id`), the Profile named tables, the public sequences surface and the ContentElement completeness (#9).
+- The native backend: when the optional `kaleidl-native` PyO3 wheel (the Rust engine's bindings, kaleidl/kaleidl-rs bindings/python) is installed, the file-level profile loaders and the engine delegate to it and rebuild this port's own `Label`/`Result` surface from the returned maps — the pure-Python engine stays intact as the fallback, with zero behavior change when the wheel is absent (`NATIVE` records the backend; pinned by `tests/test_native.py`).
+- New conformance sets vendored from kaleidl/kaleidl-testsuite v0.1.1 (sequence-zoo, GB/T 1.1—2020 walks, JIS Z 8301:2019) with `TESTSUITE_REF` re-pinned to v0.1.1.
+
 ## [0.1.2] - 2026-11-30
 
 - Load LML profiles through the sealed parsanol artifact (`src/kaleidl/lml_artifact.json`), covered by `tests/test_lml.py`.
@@ -16,5 +23,6 @@ This project does not tag releases; versions are anchored on the version-bump co
 - Label catalog values are Fluent message patterns; Fluent message resolution.
 - First PyPI release as `kaleidl` (dist and import package) under the MIT license.
 
+[0.1.3]: https://pypi.org/project/kaleidl/0.1.3/
 [0.1.2]: https://pypi.org/project/kaleidl/0.1.2/
 [0.1.1]: https://pypi.org/project/kaleidl/0.1.1/
