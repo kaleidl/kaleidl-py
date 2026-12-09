@@ -1,0 +1,55 @@
+{
+  "name": "jis-tree",
+  "description": "The JIS Z 8301:2019 walk: two body clauses (each carrying a figure, a table, a formula, a note and a footnote; 図 and 表 run continuously across the body, 注記 restarts per clause, footnotes run continuously) and one annex with a clause, figure, table and formula (附属書A, A.1, 図A.1). Mirrors the tree in the gem's spec/gb_jis_labeling_spec.rb byte-exactly — every mirrored id labels exactly as the spec asserts — and adds a subclause and an example to the body plus a subclause, table and formula to the annex clause, so every declared jis labeller is exercised for tools/coverage.rb.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "c1s1" },
+          { "type": "figure", "id": "f1" },
+          { "type": "table", "id": "t1" },
+          { "type": "formula", "id": "fm1" },
+          { "type": "note", "id": "n1" },
+          { "type": "footnote", "id": "fn1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "figure", "id": "f2" },
+          { "type": "table", "id": "t2" },
+          { "type": "formula", "id": "fm2" },
+          { "type": "example", "id": "ex1" },
+          { "type": "note", "id": "n2" },
+          { "type": "footnote", "id": "fn2" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "ax",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "axc1",
+            "context": "AnnexClauseContext",
+            "children": [
+              { "type": "subclause", "id": "axc1s1" },
+              { "type": "table", "id": "at1" },
+              { "type": "formula", "id": "afm1" }
+            ]
+          },
+          { "type": "figure", "id": "af1" }
+        ]
+      }
+    ]
+  }
+}

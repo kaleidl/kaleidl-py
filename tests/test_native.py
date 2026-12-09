@@ -1,0 +1,203 @@
+"""Native backend parity: when the optional `kaleidl-native` PyO3
+wheel (kaleidl/kaleidl-rs bindings/python) is installed, the file-level
+loaders and the engine delegate to it, rebuilding this port's own
+Label/Result surface from the module's plain-data maps. This suite
+pins the delegation to the pure-Python engine and the testsuite
+vectors:
+
+* both native realization loaders return the same instance data as the
+  pure loaders, across every vendored profile;
+* on the ISO/IEC golden tree and the sequence-zoo tree, the native
+  label map equals the pure label map AND the golden expected map;
+* the delegated Engine surface resolves by element identity exactly
+  like the pure walk.
+
+The whole module skips when the wheel is absent (pure mode: the rest
+of the suite already covers the pure engine, and CI runs without the
+wheel) — the delegation must never be a hard dependency.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+kaleidl_native = pytest.importorskip("kaleidl_native")
+
+import kaleidl  # noqa: E402
+from kaleidl import (  # noqa: E402
+    NATIVE,
+    Engine,
+    Element,
+    ProfileLoader,
+)
+
+VECTORS = Path(__file__).resolve().parent.parent / "vectors"
+
+# The ISO/IEC golden set plus one of the v0.1.1 sets: the native map
+# must equal the pure map and the published vector on both.
+PARITY_SETS = [
+    ("iso_iec_label_style.yaml", "golden-tree.json",
+     "golden-tree-labels.json"),
+    ("sequence_zoo_label_style.yaml", "zoo-tree.json",
+     "zoo-tree-labels.json"),
+]
+
+
+def build(node):
+    return Element(
+        type=node["type"],
+        id=node["id"],
+        context=node.get("context"),
+        children=[build(child) for child in node.get("children", [])],
+    )
+
+
+def plain(label):
+    """The port's Label as the module's plain-data entry shape."""
+    return {
+        "value": label.value,
+        "reference": label.reference,
+        "hierarchical": label.hierarchical,
+        "sequence_value": label.sequence_value,
+        "position": label.position,
+        "labeller_id": label.labeller_id,
+    }
+
+
+def run_pure(profile, tree):
+    """The pure walk even in native mode: the delegation is opt-out
+    through the NATIVE flag, so flip it off for the reference run."""
+    restored = kaleidl.NATIVE
+    kaleidl.NATIVE = False
+    try:
+        return Engine(profile).label(tree)
+    finally:
+        kaleidl.NATIVE = restored
+
+
+def native_instances(data):
+    return {
+        entry.get("name") or "": {
+            "name": entry.get("name") or "",
+            "type": entry["type"],
+            "properties": entry.get("properties") or {},
+        }
+        for entry in data["instances"]
+    }
+
+
+def pure_instances(profile):
+    return {
+        name: {"name": inst.name, "type": inst.type,
+               "properties": inst.properties}
+        for name, inst in profile.instances.items()
+    }
+
+
+def test_the_native_flag_is_set_when_the_module_imports():
+    assert NATIVE is True
+
+
+@pytest.mark.parametrize(
+    "profile_path",
+    sorted((VECTORS / "profiles").glob("*.yaml")),
+    ids=lambda path: path.name,
+)
+def test_native_load_yaml_returns_the_pure_instance_data(profile_path):
+    source = profile_path.read_text(encoding="utf-8")
+    assert native_instances(kaleidl_native.load_yaml(source)) == (
+        pure_instances(ProfileLoader.load_yaml(source))
+    )
+
+
+@pytest.mark.parametrize(
+    "profile_path",
+    sorted((VECTORS / "profiles").glob("*.lml")),
+    ids=lambda path: path.name,
+)
+def test_native_load_lml_returns_the_pure_instance_data(profile_path):
+    source = profile_path.read_text(encoding="utf-8")
+    assert native_instances(kaleidl_native.load_lml(source)) == (
+        pure_instances(ProfileLoader.load_lml(source))
+    )
+
+
+@pytest.mark.parametrize(
+    "profile_name,document_name,expected_name",
+    PARITY_SETS,
+    ids=[expected for _, _, expected in PARITY_SETS],
+)
+def test_the_native_label_map_matches_the_pure_map_and_the_vector(
+    profile_name, document_name, expected_name
+):
+    source = (VECTORS / "profiles" / profile_name).read_text(
+        encoding="utf-8"
+    )
+    doc = json.loads((VECTORS / "documents" / document_name).read_text())
+    tree = build(doc["root"])
+    profile = ProfileLoader.load_yaml(source)
+
+    pure_map = {
+        element_id: plain(label)
+        for element_id, label in run_pure(profile, tree).labels.items()
+    }
+    native_map = kaleidl_native.label(
+        kaleidl_native.load_yaml(source), doc["root"]
+    )
+    delegated_map = {
+        element_id: plain(label)
+        for element_id, label in Engine(profile).label(tree).labels.items()
+    }
+
+    assert native_map == pure_map
+    assert delegated_map == pure_map
+
+    want = json.loads((VECTORS / "expected" / expected_name).read_text())
+    assert {
+        element_id: {"assignment": entry["value"],
+                     "reference": entry["reference"]}
+        for element_id, entry in native_map.items()
+    } == want
+
+
+def test_the_delegated_result_resolves_by_element_identity():
+    doc = json.loads(
+        (VECTORS / "documents" / "golden-tree.json").read_text()
+    )
+    index = {}
+
+    def build_and_index(node):
+        element = Element(
+            type=node["type"],
+            id=node["id"],
+            context=node.get("context"),
+            children=[build_and_index(child) for child in
+                      node.get("children", [])],
+        )
+        index[element.id] = element
+        return element
+
+    tree = build_and_index(doc["root"])
+    profile = kaleidl.load_profile(
+        VECTORS / "profiles" / "iso_iec_label_style.yaml"
+    )
+    engine = Engine(profile).label(tree)
+
+    # Document-order enumeration with identity lookup, mirroring the
+    # module's own py_parity spot checks.
+    assert engine.result.local_for(index["scope"]) == "1"
+    assert engine.result.global_for(index["scope"]) == "Clause 1"
+    scope = engine.result.label_for(index["scope"])
+    assert scope.hierarchical == "1"
+    assert scope.sequence_value == "1"
+    assert scope.position == 1
+    assert scope.labeller_id == "clause_labeller"
+    impostor = Element(type="clause", id="scope", context="ClauseContext")
+    assert engine.result.label_for(impostor) is None
+    labeled_ids = [
+        element.id for element in tree.each()
+        if engine.result.label_for(element) is not None
+    ]
+    assert [label.content_element for label in engine.result] == labeled_ids
+    assert set(engine.result.labels_by_element_id()) == set(labeled_ids)

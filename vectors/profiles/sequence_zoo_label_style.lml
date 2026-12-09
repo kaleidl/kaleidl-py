@@ -1,0 +1,156 @@
+// The sequence zoo coverage profile in LutaML (the MN 112 profile
+// instance for the suite's sequence-coverage gaps). Eight built-in
+// sequences of the registry (lib/kaleidl/sequences/registry.rb) and the
+// `base_sequence` knob are exercised by no other published vector:
+// RomanUpper, Arabic (LTR), Chinese, Korean, CyrillicLower, GreekUpper,
+// GreekLower and Hebrew. Templates are the bare "%n" — this set is
+// about the sequence output, so every template renders the pure value.
+
+// Main label style instance for the sequence zoo
+instance ZooLabelStyle < LabelStyle {
+  name = "Sequence Zoo Label Style"
+  definition {
+    The sequence zoo coverage style: one labeller per uncovered built-in
+    sequence, plus a profile-declared NumericSequence built on the
+    `base_sequence` knob.
+  }
+
+  // References to all labellers defined in this style
+  labellers = [
+    "id:clause_labeller",
+    "id:annex_labeller",
+    "id:figure_labeller",
+    "id:table_labeller",
+    "id:formula_labeller",
+    "id:note_labeller",
+    "id:example_labeller",
+    "id:footnote_labeller",
+    "id:bibliography_item_labeller"
+  ]
+
+  // References to all sequences used in this style
+  sequences = [
+    Stepped,
+    RomanUpperNumericSequence,
+    ArabicNumericSequence,
+    ChineseNumericSequence,
+    KoreanNumericSequence,
+    CyrillicLowerCharacterSequence,
+    GreekUpperCharacterSequence,
+    GreekLowerCharacterSequence,
+    HebrewNumericSequence
+  ]
+
+  // References to all templates used in this style
+  templates = [
+    ZooValueTemplate
+  ]
+
+  // References to all contexts used in this style
+  contexts = [
+    DocumentContext
+  ]
+}
+
+// Define the document context
+instance DocumentContext < LabelContext {
+  name = "document"
+  definition "Top-level document context for the sequence zoo"
+}
+
+// The shared value template: every designation is the bare sequence
+// value, so the vector set isolates the sequence output.
+instance ZooValueTemplate < LabelTemplate {
+  pattern = "%n"
+  definition "Template rendering the bare sequence value"
+}
+
+// The `base_sequence` knob (MN 112 NumericSequence): counts by two from
+// two through the decimal base sequence — 2, 4, 6 ...
+instance Stepped < NumericSequence {
+  base_sequence = DecimalNumericSequence
+  initial_value = 2
+  increment = 2
+  definition "Counts by two from two through the decimal base sequence"
+}
+
+instance ClauseLabeller < Labeller {
+  id = "clause_labeller"
+  sequence = Stepped
+  context = DocumentContext
+  type = "clause"
+  template = ZooValueTemplate
+  definition "Labeller for clauses (the base_sequence knob: 2, 4, 6 ...)"
+}
+
+instance AnnexLabeller < Labeller {
+  id = "annex_labeller"
+  sequence = RomanUpperNumericSequence
+  context = DocumentContext
+  type = "annex"
+  template = ZooValueTemplate
+  definition "Labeller for annexes in Roman upper numerals"
+}
+
+instance FigureLabeller < Labeller {
+  id = "figure_labeller"
+  sequence = ArabicNumericSequence
+  context = DocumentContext
+  type = "figure"
+  template = ZooValueTemplate
+  definition "Labeller for figures in Arabic (LTR arabic-indic) digits"
+}
+
+instance TableLabeller < Labeller {
+  id = "table_labeller"
+  sequence = ChineseNumericSequence
+  context = DocumentContext
+  type = "table"
+  template = ZooValueTemplate
+  definition "Labeller for tables in Chinese numerals"
+}
+
+instance FormulaLabeller < Labeller {
+  id = "formula_labeller"
+  sequence = KoreanNumericSequence
+  context = DocumentContext
+  type = "formula"
+  template = ZooValueTemplate
+  definition "Labeller for formulas in Korean numerals"
+}
+
+instance NoteLabeller < Labeller {
+  id = "note_labeller"
+  sequence = CyrillicLowerCharacterSequence
+  context = DocumentContext
+  type = "note"
+  template = ZooValueTemplate
+  definition "Labeller for notes in the lower Cyrillic character sequence"
+}
+
+instance ExampleLabeller < Labeller {
+  id = "example_labeller"
+  sequence = GreekUpperCharacterSequence
+  context = DocumentContext
+  type = "example"
+  template = ZooValueTemplate
+  definition "Labeller for examples in the upper Greek character sequence"
+}
+
+instance FootnoteLabeller < Labeller {
+  id = "footnote_labeller"
+  sequence = GreekLowerCharacterSequence
+  context = DocumentContext
+  type = "footnote"
+  template = ZooValueTemplate
+  definition "Labeller for footnotes in the lower Greek character sequence"
+}
+
+instance BibliographyItemLabeller < Labeller {
+  id = "bibliography_item_labeller"
+  sequence = HebrewNumericSequence
+  context = DocumentContext
+  type = "bibliography_item"
+  template = ZooValueTemplate
+  definition "Labeller for numbered bibliography entries in the Hebrew character sequence"
+}

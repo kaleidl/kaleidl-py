@@ -1,0 +1,82 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "1"
+  },
+  "c1s1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "f1": {
+    "assignment": "図1",
+    "reference": "図1"
+  },
+  "t1": {
+    "assignment": "表1",
+    "reference": "表1"
+  },
+  "fm1": {
+    "assignment": "(1)",
+    "reference": "(1)"
+  },
+  "n1": {
+    "assignment": "注記1",
+    "reference": "注記1"
+  },
+  "fn1": {
+    "assignment": "1",
+    "reference": "1"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "2"
+  },
+  "f2": {
+    "assignment": "図2",
+    "reference": "図2"
+  },
+  "t2": {
+    "assignment": "表2",
+    "reference": "表2"
+  },
+  "fm2": {
+    "assignment": "(2)",
+    "reference": "(2)"
+  },
+  "ex1": {
+    "assignment": "例1",
+    "reference": "例1"
+  },
+  "n2": {
+    "assignment": "注記1",
+    "reference": "注記1"
+  },
+  "fn2": {
+    "assignment": "2",
+    "reference": "2"
+  },
+  "ax": {
+    "assignment": "附属書A",
+    "reference": "附属書A"
+  },
+  "axc1": {
+    "assignment": "A.1",
+    "reference": "A.1"
+  },
+  "axc1s1": {
+    "assignment": "A.1.1",
+    "reference": "A.1.1"
+  },
+  "at1": {
+    "assignment": "表A.1",
+    "reference": "表A.1"
+  },
+  "afm1": {
+    "assignment": "(A.1)",
+    "reference": "(A.1)"
+  },
+  "af1": {
+    "assignment": "図A.1",
+    "reference": "図A.1"
+  }
+}

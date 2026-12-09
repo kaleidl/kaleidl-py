@@ -1,0 +1,105 @@
+{
+  "name": "gb-tree",
+  "description": "The GB/T 1.1—2020 walk: clauses 1 and 2 with subclauses each carrying notes and examples that continue across subclauses within one clause and restart in the next (9.10.2, 9.11.2); figures and tables run continuously across the body (9.7.2.1, 9.8.2.1) and re-prefix with the annex letter in annexes; subfigures and figure/table footnotes restart per figure and table (9.7.6.2, 9.12.2); formulas designate (1), (2) and (A.1) (9.9.2); footnotes run continuously from the foreword (9.12.1). Mirrors the tree in the gem's spec/gb_jis_labeling_spec.rb byte-exactly.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "foreword",
+        "id": "fw",
+        "children": [
+          { "type": "footnote", "id": "fn1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c1s1",
+            "children": [
+              { "type": "note", "id": "n1" },
+              { "type": "example", "id": "ex1" }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "c1s2",
+            "children": [
+              { "type": "note", "id": "n2" },
+              { "type": "example", "id": "ex2" }
+            ]
+          },
+          {
+            "type": "figure",
+            "id": "f1",
+            "context": "FigureContext",
+            "children": [
+              { "type": "subfigure", "id": "f1a" },
+              { "type": "figure_footnote", "id": "ffn1" }
+            ]
+          },
+          { "type": "formula", "id": "form1" },
+          { "type": "footnote", "id": "fn2" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c2s1",
+            "children": [
+              { "type": "note", "id": "n3" },
+              { "type": "example", "id": "ex3" }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "c2s2",
+            "children": [
+              { "type": "note", "id": "n4" },
+              { "type": "example", "id": "ex4" }
+            ]
+          },
+          { "type": "figure", "id": "f2" },
+          {
+            "type": "table",
+            "id": "t1",
+            "context": "TableContext",
+            "children": [
+              { "type": "table_footnote", "id": "tfn1" }
+            ]
+          },
+          { "type": "formula", "id": "form2" },
+          { "type": "footnote", "id": "fn3" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "ax",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "axc1",
+            "context": "AnnexClauseContext",
+            "children": [
+              { "type": "subclause", "id": "axc1s1" },
+              { "type": "figure", "id": "af1" },
+              { "type": "table", "id": "at1" },
+              { "type": "formula", "id": "afm1" }
+            ]
+          },
+          { "type": "footnote", "id": "fn4" }
+        ]
+      }
+    ]
+  }
+}

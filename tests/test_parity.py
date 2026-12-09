@@ -85,7 +85,9 @@ def test_an_unknown_condition_type_raises_through_the_engine():
     tree = Element(type="note", id="n1", context="Doc")
     with pytest.raises(
         KaleidlError,
-        match="unknown label context condition type: 'element_count_gte'",
+        # The pure engine reprs the type ('element_count_gte'); the
+        # native backend debug-formats it ("element_count_gte").
+        match="unknown label context condition type: ['\"]element_count_gte['\"]",
     ):
         Engine(profile).label(tree)
 
@@ -95,7 +97,9 @@ def test_a_condition_without_a_type_raises_through_the_engine():
     tree = Element(type="note", id="n1", context="Doc")
     with pytest.raises(
         KaleidlError,
-        match="unknown label context condition type: None",
+        # The pure engine reprs the missing type as None; the native
+        # backend reads the JSON null as the empty string ('' vs "").
+        match="unknown label context condition type: (None|['\"]{2})",
     ):
         Engine(profile).label(tree)
 

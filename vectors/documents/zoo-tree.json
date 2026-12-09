@@ -1,0 +1,29 @@
+{
+  "name": "zoo-tree",
+  "description": "The sequence zoo profile over one flat document: each of the nine labellers fires twice under the document context, so positions 1 and 2 of every sequence are asserted — the stepped base_sequence clause (2, 4), Roman upper annexes (I, II), LTR arabic-indic figures (١, ٢), Chinese tables (一, 二), Korean formulas (일, 이), lower Cyrillic notes (а, б), upper Greek examples (Α, Β), lower Greek footnotes (α, β) and Hebrew bibliography entries (א, ב). Mirrors the tree in the gem's spec/sequence_zoo_spec.rb.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      { "type": "clause", "id": "c1" },
+      { "type": "clause", "id": "c2" },
+      { "type": "annex", "id": "a1" },
+      { "type": "annex", "id": "a2" },
+      { "type": "figure", "id": "f1" },
+      { "type": "figure", "id": "f2" },
+      { "type": "table", "id": "t1" },
+      { "type": "table", "id": "t2" },
+      { "type": "formula", "id": "fm1" },
+      { "type": "formula", "id": "fm2" },
+      { "type": "note", "id": "n1" },
+      { "type": "note", "id": "n2" },
+      { "type": "example", "id": "ex1" },
+      { "type": "example", "id": "ex2" },
+      { "type": "footnote", "id": "fn1" },
+      { "type": "footnote", "id": "fn2" },
+      { "type": "bibliography_item", "id": "b1" },
+      { "type": "bibliography_item", "id": "b2" }
+    ]
+  }
+}

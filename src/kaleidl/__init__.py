@@ -10,6 +10,15 @@ tree with an element-type fallback, and templates render %n, %pn,
 %parent, %self with {key} vocabulary tokens resolved through the host
 labels dictionary and the English default vocabulary.
 
+Backends: the pure-Python engine below is the reference implementation
+and the always-available fallback. When the optional `kaleidl-native`
+PyO3 wheel is installed (the Rust engine's bindings,
+kaleidl/kaleidl-rs bindings/python), the file-level profile loaders and
+the engine delegate to it and rebuild this port's own Label/Result
+objects from the returned plain-data maps — the public surface is
+identical either way, guarded by tests/test_native.py. The NATIVE flag
+records which backend served the run.
+
 Public surface mirroring the Ruby reference (testsuite audit,
 kaleidl#28 item 3): the full Label fields and the Runtime::Result
 accessors (engine.result), the Profile named tables (style, typed
@@ -27,6 +36,20 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+
+
+# The native backend: the `kaleidl-native` distribution installs the
+# `kaleidl_native` import package (kaleidl/kaleidl-rs bindings/python).
+# It is an optional accelerator — never a dependency; when the wheel is
+# absent the pure-Python engine serves everything with zero behavior
+# change.
+try:
+    import kaleidl_native as _native
+
+    NATIVE = True
+except ImportError:
+    _native = None
+    NATIVE = False
 
 
 class KaleidlError(Exception):
@@ -604,6 +627,102 @@ def render(pattern: str, bindings: dict) -> str:
     return PLACEHOLDER.sub(sub, pattern)
 
 
+# --- native delegation ---------------------------------------------------
+#
+# The `kaleidl_native` module speaks plain data: a profile is
+# `{"instances": [{"name":, "type":, "properties":}, ...]}` and a
+# content element is `{"id":, "type":, "context":, "children":
+# [...]}`. The port converts its model objects to those shapes (and
+# the returned label maps back) so both backends serve the same public
+# surface. The module raises every core failure as
+# `RuntimeError("kaleidl: <message>")` — the messages quote the shared
+# engine text, mapped back onto this port's KaleidlError taxonomy.
+
+# The module's rejection of data outside its JSON-representable shape;
+# delegation falls back to the pure walk instead of surfacing it.
+_NATIVE_SHAPE_MESSAGE = "value is not representable as JSON profile data"
+
+# Known core error fragments → the port exception carrying the same
+# meaning (the fragments quote the port's own messages; anything else
+# lands on the KaleidlError base).
+_NATIVE_ERROR_MAP = (
+    ("sequence exhausted", SequenceExhaustedError),
+    ("sequence references undefined base sequence", ResolutionError),
+    ("undefined sequence", ResolutionError),
+    ("unknown labeling format", ResolutionError),
+    ("catalog message nesting too deep", ResolutionError),
+    ("references undefined parent labeller", ResolutionError),
+    ("has no label template", ResolutionError),
+    ("but the labeller has no parent labeller bound", ResolutionError),
+    ("but the key is in neither the labels dictionary", ResolutionError),
+)
+
+
+def _native_error(exc: Exception) -> KaleidlError:
+    """Map a native RuntimeError onto the port's KaleidlError
+    taxonomy, stripping the module's `kaleidl: ` prefix so the message
+    is the engine's own text."""
+    message = str(exc)
+    prefix = "kaleidl: "
+    if message.startswith(prefix):
+        message = message[len(prefix):]
+    for fragment, error_class in _NATIVE_ERROR_MAP:
+        if fragment in message:
+            return error_class(message)
+    return KaleidlError(message)
+
+
+def _profile_to_native(profile: Profile) -> dict:
+    """The Profile as the module's plain-data shape."""
+    return {
+        "instances": [
+            {
+                "name": instance.name,
+                "type": instance.type,
+                "properties": instance.properties,
+            }
+            for instance in profile.instances.values()
+        ]
+    }
+
+
+def _element_to_native(element: Element) -> dict:
+    """The content element subtree as the module's plain-data shape."""
+    return {
+        "id": element.id,
+        "type": element.type,
+        "context": element.context,
+        "definition": element.definition,
+        "children": [
+            _element_to_native(child) for child in element.children
+        ],
+    }
+
+
+def _profile_from_native(data: dict) -> Profile:
+    """The module's plain-data profile shape back onto the Profile
+    model — the same instance data the pure loaders derive."""
+    instances: dict[str, Instance] = {}
+    for entry in data.get("instances") or []:
+        name = entry.get("name") or ""
+        instances[name] = Instance(
+            name=name,
+            type=entry["type"],
+            properties=entry.get("properties") or {},
+        )
+    return Profile(instances=instances)
+
+
+def _native_profile_load(load, source: str, error_class) -> Profile:
+    """Run a native realization loader and map its failure onto the
+    port's taxonomy (`error_class` is ParseError for the YAML
+    realization, LmlError for LML)."""
+    try:
+        return _profile_from_native(load(source))
+    except RuntimeError as exc:
+        raise error_class(_native_error(exc)) from exc
+
+
 class Resolver:
     """Indexes a loaded profile: labellers by (context, element type),
     instance names, and the labeller-tree ancestor chains used for %pn."""
@@ -671,11 +790,20 @@ class ProfileLoader:
         """Dispatches on the file extension: `.yaml`/`.yml` load through
         the YAML realization, anything else (`.lml`) through the LML
         realization — equivalent realizations derive the same instance
-        data (MN 112 "Label style realizations")."""
+        data (MN 112 "Label style realizations"). When the native
+        module is installed the realization loaders delegate to it
+        (the optional accelerator); otherwise — and for any other
+        suffix — the pure loaders serve."""
         suffix = Path(path).suffix.lower()
         text = Path(path).read_text(encoding="utf-8")
         if suffix in (".yaml", ".yml"):
+            if NATIVE:
+                return _native_profile_load(
+                    _native.load_yaml, text, ParseError
+                )
             return cls.load_yaml(text)
+        if NATIVE and suffix == ".lml":
+            return _native_profile_load(_native.load_lml, text, LmlError)
         return cls.load_lml(text)
 
     @classmethod
@@ -840,7 +968,14 @@ class Entry:
 
 class Engine:
     """The LADL labeling evaluator (MN 112 "Algorithm to resolve the
-    label for a content element") over a profile and a content tree."""
+    label for a content element") over a profile and a content tree.
+
+    When the native module is installed the run delegates to it and
+    the labels/Result surface is rebuilt from the returned map (see
+    _native_label); the walk bookkeeping (`plan`, `totals`) then stays
+    empty — it is the pure walk's intermediate state. Construction
+    always validates through the pure Resolver, so profile errors
+    raise the same canonical messages on both backends."""
 
     def __init__(self, profile: Profile, labels: dict | None = None):
         self.resolved = Resolver(profile)
@@ -851,6 +986,11 @@ class Engine:
         self.result = Result()
 
     def label(self, root: Element) -> "Engine":
+        # The native backend serves the run when the module is
+        # installed and the inputs fit its shapes; the pure walk is
+        # the reference and the fallback.
+        if NATIVE and self._native_label(root):
+            return self
         self.plan = []
         self.totals = {}
         self.labels = {}
@@ -858,6 +998,76 @@ class Engine:
         self._walk(root, [])
         self._render()
         return self
+
+    def _native_shaped(self, root: Element) -> bool:
+        """True when the delegation is faithful. The module's label
+        map is keyed by element id, so every element must carry a
+        unique non-empty id for the rebuilt Result to keep the
+        identity association the pure Result tracks (idless and
+        duplicated-id trees fall back to the pure walk); the host
+        labels must be plain strings."""
+        if self.labels_input and not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in self.labels_input.items()
+        ):
+            return False
+        seen: set[str] = set()
+        stack = [root]
+        while stack:
+            element = stack.pop()
+            if not element.id or element.id in seen:
+                return False
+            seen.add(element.id)
+            stack.extend(element.children)
+        return True
+
+    def _native_label(self, root: Element) -> bool:
+        """Run kaleidl_native.label over the converted profile and
+        tree and rebuild this engine's `labels` dict and `Result` from
+        the returned element-id → label map, in the tree's document
+        walk order (the same order the pure plan renders in). Returns
+        False — leaving the engine untouched — when the inputs are not
+        in the module's shape, so the pure walk serves the run and
+        raises its own canonical errors."""
+        if not self._native_shaped(root):
+            return False
+        try:
+            native_map = _native.label(
+                _profile_to_native(self.resolved.profile),
+                _element_to_native(root),
+                self.labels_input or None,
+            )
+        except RuntimeError as exc:
+            if _NATIVE_SHAPE_MESSAGE in str(exc):
+                return False
+            raise _native_error(exc) from exc
+        rendered = {
+            element_id: Label(
+                value=entry["value"],
+                reference=entry["reference"],
+                hierarchical=entry.get("hierarchical"),
+                sequence_value=entry.get("sequence_value"),
+                position=entry.get("position"),
+                labeller_id=entry.get("labeller_id"),
+                content_element=element_id,
+            )
+            for element_id, entry in native_map.items()
+        }
+        self.plan = []
+        self.totals = {}
+        self.labels = {}
+        self.result = Result()
+
+        def attach(element: Element):
+            label = rendered.get(element.id)
+            if label is not None:
+                self.result.add(label, element)
+                self.labels[element.id] = label
+            for child in element.children:
+                attach(child)
+
+        attach(root)
+        return True
 
     def _walk(self, element: Element, ancestors: list[dict]):
         labeller, context_name, label_carrier = self._resolve_own_label(
