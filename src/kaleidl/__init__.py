@@ -22,16 +22,20 @@ from pathlib import Path
 import yaml
 
 
-class ParseError(ValueError):
-    pass
+class KaleidlError(Exception):
+    """Base error class for all LADL failures (the gem's Kaleidl::Error)."""
 
 
-class ResolutionError(ValueError):
-    pass
+class ParseError(KaleidlError):
+    """A profile document cannot be parsed."""
 
 
-class SequenceExhaustedError(ValueError):
-    pass
+class ResolutionError(KaleidlError):
+    """A profile references an instance that does not exist."""
+
+
+class SequenceExhaustedError(KaleidlError):
+    """A sequence is asked for a position it cannot produce."""
 
 
 CYRILLIC_UPPER = [
@@ -413,7 +417,15 @@ class ProfileLoader:
 
     @classmethod
     def load_file(cls, path: str | Path) -> Profile:
-        return cls.load_yaml(Path(path).read_text(encoding="utf-8"))
+        """Dispatches on the file extension: `.yaml`/`.yml` load through
+        the YAML realization, anything else (`.lml`) through the LML
+        realization — equivalent realizations derive the same instance
+        data (MN 112 "Label style realizations")."""
+        suffix = Path(path).suffix.lower()
+        text = Path(path).read_text(encoding="utf-8")
+        if suffix in (".yaml", ".yml"):
+            return cls.load_yaml(text)
+        return cls.load_lml(text)
 
     @classmethod
     def load_lml(cls, text: str) -> Profile:
@@ -428,6 +440,9 @@ class ProfileLoader:
 
 
 def load_profile(path: str | Path) -> Profile:
+    """Load a LADL profile from a file path, dispatching on the
+    realization: `.lml` (the LML realization) or `.yaml`/`.yml` (the
+    YAML realization)."""
     return ProfileLoader.load_file(path)
 
 
@@ -439,7 +454,7 @@ def load_lml_file(path: str | Path) -> Profile:
     return ProfileLoader.load_lml_file(path)
 
 
-class LmlError(ValueError):
+class LmlError(KaleidlError):
     """An LML (LutaML) profile failed to load: artifact verification,
     parse rejection, or a tree without the instance shape."""
 
@@ -851,10 +866,18 @@ class Engine:
 
     @staticmethod
     def _condition_holds(condition: dict, total: int) -> bool:
+        """The MN 112 label context condition: compares the count of
+        similar elements in the same label context against the
+        condition threshold. An unknown condition type raises — a
+        typo'd condition must never silently mislabel."""
         kind = condition.get("type", "")
         threshold = condition.get("threshold")
         if kind == "element_count_gt":
             return total > threshold
+        if kind == "element_count_eq":
+            return total == threshold
         if kind == "element_count_lt":
             return total < threshold
-        return False
+        raise KaleidlError(
+            f"unknown label context condition type: {kind!r}"
+        )
