@@ -141,7 +141,9 @@ def test_the_native_label_map_matches_the_pure_map_and_the_vector(
     source = (VECTORS / "profiles" / profile_name).read_text(
         encoding="utf-8"
     )
-    doc = json.loads((VECTORS / "documents" / document_name).read_text())
+    doc = json.loads(
+        (VECTORS / "documents" / document_name).read_text(encoding="utf-8")
+    )
     tree = build(doc["root"])
     profile = ProfileLoader.load_yaml(source)
 
@@ -160,7 +162,9 @@ def test_the_native_label_map_matches_the_pure_map_and_the_vector(
     assert native_map == pure_map
     assert delegated_map == pure_map
 
-    want = json.loads((VECTORS / "expected" / expected_name).read_text())
+    want = json.loads(
+        (VECTORS / "expected" / expected_name).read_text(encoding="utf-8")
+    )
     assert {
         element_id: {"assignment": entry["value"],
                      "reference": entry["reference"]}
@@ -170,7 +174,9 @@ def test_the_native_label_map_matches_the_pure_map_and_the_vector(
 
 def test_the_delegated_result_resolves_by_element_identity():
     doc = json.loads(
-        (VECTORS / "documents" / "golden-tree.json").read_text()
+        (VECTORS / "documents" / "golden-tree.json").read_text(
+            encoding="utf-8"
+        )
     )
     index = {}
 

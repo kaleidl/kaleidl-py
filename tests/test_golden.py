@@ -48,11 +48,15 @@ def build(node):
 
 def run_vectors(profile_name, document_name, labels_name):
     profile = load_profile(VECTORS / "profiles" / profile_name)
-    doc = json.loads((VECTORS / "documents" / document_name).read_text())
+    doc = json.loads(
+        (VECTORS / "documents" / document_name).read_text(encoding="utf-8")
+    )
     tree = build(doc["root"])
     labels = None
     if labels_name:
-        labels = json.loads((VECTORS / "documents" / labels_name).read_text())
+        labels = json.loads(
+            (VECTORS / "documents" / labels_name).read_text(encoding="utf-8")
+        )
     return Engine(profile, labels=labels).label(tree).labels
 
 
@@ -68,7 +72,9 @@ def vector_run(request):
             profile_name, document_name, labels_name
         ).items()
     }
-    want = json.loads((VECTORS / "expected" / expected_name).read_text())
+    want = json.loads(
+        (VECTORS / "expected" / expected_name).read_text(encoding="utf-8")
+    )
     return got, want
 
 
