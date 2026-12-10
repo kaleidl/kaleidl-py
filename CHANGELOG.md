@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.9] - 2026-12-10
+
+- Changed: version aligned to the fleet-wide 0.1.9 line.
+
 ## [0.1.4] - 2026-12-09
 
 - The in-repo PyO3 extension: this repository now owns its native binding — a Rust crate at the repo root (`kaleidl_py`, the `kaleidl._native` module) built into the wheel by maturin, depending on the Rust kaleidl engine pinned to the kaleidl/kaleidl-rs main rev. The `kaleidl` distribution is wheel-native: `pip install kaleidl` compiles and ships the extension through the same PyPI project.
@@ -31,6 +35,7 @@ This project does not tag releases; versions are anchored on the version-bump co
 - Label catalog values are Fluent message patterns; Fluent message resolution.
 - First PyPI release as `kaleidl` (dist and import package) under the MIT license.
 
+[0.1.9]: https://pypi.org/project/kaleidl/0.1.9/
 [0.1.4]: https://pypi.org/project/kaleidl/0.1.4/
 [0.1.3]: https://pypi.org/project/kaleidl/0.1.3/
 [0.1.2]: https://pypi.org/project/kaleidl/0.1.2/
