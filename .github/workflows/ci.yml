@@ -21,7 +21,13 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # The ubuntu leg is the fast primary gate; the macos leg exists
+        # only to prove the extension builds and the suite passes there
+        # (the release matrix ships macOS wheels).
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - name: Clone the testsuite (kaleidl/kaleidl-testsuite) at $TESTSUITE_REF
