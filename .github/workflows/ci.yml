@@ -29,6 +29,13 @@ jobs:
         # wheels).
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        # bash on all legs: the windows default shell (pwsh) would read
+        # $TESTSUITE_REF as an unset PowerShell variable and resolve
+        # `diff` to the Compare-Object cmdlet, so the steps below are
+        # pinned to a POSIX shell everywhere.
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - name: Clone the testsuite (kaleidl/kaleidl-testsuite) at $TESTSUITE_REF
