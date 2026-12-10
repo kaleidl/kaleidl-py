@@ -51,7 +51,9 @@ def build_tree(node):
 
 def run_vector(profile_name, document_name):
     profile = load_profile(VECTORS / "profiles" / profile_name)
-    doc = json.loads((VECTORS / "documents" / document_name).read_text())
+    doc = json.loads(
+        (VECTORS / "documents" / document_name).read_text(encoding="utf-8")
+    )
     tree, index = build_tree(doc["root"])
     engine = Engine(profile).label(tree)
     return profile, tree, index, engine
@@ -101,7 +103,9 @@ def test_labels_by_element_id_matches_the_golden_vector_map():
         for element_id, label in engine.result.labels_by_element_id().items()
     }
     want = json.loads(
-        (VECTORS / "expected" / "golden-tree-labels.json").read_text()
+        (VECTORS / "expected" / "golden-tree-labels.json").read_text(
+            encoding="utf-8"
+        )
     )
     assert got == want
 

@@ -37,7 +37,9 @@ def build(node):
 
 def run_lml_vector(document_name):
     profile = load_lml_file(VECTORS / "profiles" / "iso_iec_label_style.lml")
-    doc = json.loads((VECTORS / "documents" / document_name).read_text())
+    doc = json.loads(
+        (VECTORS / "documents" / document_name).read_text(encoding="utf-8")
+    )
     tree = build(doc["root"])
     return Engine(profile).label(tree).labels
 
@@ -52,7 +54,9 @@ def test_lml_vector_matches_the_yaml_vector(document, expected):
         element_id: {"assignment": label.value, "reference": label.reference}
         for element_id, label in run_lml_vector(document).items()
     }
-    want = json.loads((VECTORS / "expected" / expected).read_text())
+    want = json.loads(
+        (VECTORS / "expected" / expected).read_text(encoding="utf-8")
+    )
     assert got == want
 
 
