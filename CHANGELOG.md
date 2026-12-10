@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.10] - 2026-12-10
+
+- Added: native wheels for macOS (Intel + Apple silicon) and Windows, plus linux aarch64 — the release workflow builds the multi-platform wheel matrix and one final job publishes everything to PyPI (Trusted Publishing unchanged).
+- The PyO3 extension builds with abi3 (`abi3-py310`, matching the `requires-python >= 3.10` floor): one wheel per platform covers the whole supported CPython range instead of per-version wheels; the full suite stays green in both native and pure mode.
+
 ## [0.1.9] - 2026-12-10
 
 - Changed: version aligned to the fleet-wide 0.1.9 line.
@@ -35,6 +40,7 @@ This project does not tag releases; versions are anchored on the version-bump co
 - Label catalog values are Fluent message patterns; Fluent message resolution.
 - First PyPI release as `kaleidl` (dist and import package) under the MIT license.
 
+[0.1.10]: https://pypi.org/project/kaleidl/0.1.10/
 [0.1.9]: https://pypi.org/project/kaleidl/0.1.9/
 [0.1.4]: https://pypi.org/project/kaleidl/0.1.4/
 [0.1.3]: https://pypi.org/project/kaleidl/0.1.3/
