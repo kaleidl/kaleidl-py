@@ -16,6 +16,8 @@ VECTOR_SETS = [
      "list-levels-tree-labels.json", None),
     ("iso_iec_label_style.yaml", "directives-rules-tree.json",
      "directives-rules-tree-labels.json", None),
+    ("iso_iec_label_style.yaml", "explicit-number-tree.json",
+     "explicit-number-tree-labels.json", None),
     ("vocab-label-style.yaml", "vocab-tree.json",
      "vocab-tree-labels.json", None),
     ("vocab-label-style.yaml", "vocab-tree.json",
@@ -42,6 +44,7 @@ def build(node):
         type=node["type"],
         id=node["id"],
         context=node.get("context"),
+        number=node.get("number"),
         children=[build(child) for child in node.get("children", [])],
     )
 

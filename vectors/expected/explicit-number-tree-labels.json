@@ -1,0 +1,30 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "c2": {
+    "assignment": "3bis",
+    "reference": "Clause 3bis"
+  },
+  "c2s1": {
+    "assignment": "3bis.1",
+    "reference": "3bis.1"
+  },
+  "c3": {
+    "assignment": "0",
+    "reference": "Clause 0"
+  },
+  "c4": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "c5": {
+    "assignment": "10",
+    "reference": "Clause 10"
+  },
+  "c6": {
+    "assignment": "11",
+    "reference": "Clause 11"
+  }
+}

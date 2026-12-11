@@ -1,0 +1,51 @@
+{
+  "name": "explicit-number-tree",
+  "description": "Explicit element numbers: a clause numbered 3bis labels 3bis with its subclause 3bis.1; all-digit numbers move the counter (0 then 1; 10 then 11). Profile: ISO/IEC label style.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext"
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "number": "3bis",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c2s1",
+            "context": "ClauseContext"
+          }
+        ],
+        "context": "ClauseContext"
+      },
+      {
+        "type": "clause",
+        "id": "c3",
+        "number": "0",
+        "context": "ClauseContext"
+      },
+      {
+        "type": "clause",
+        "id": "c4",
+        "context": "ClauseContext"
+      },
+      {
+        "type": "clause",
+        "id": "c5",
+        "number": "10",
+        "context": "ClauseContext"
+      },
+      {
+        "type": "clause",
+        "id": "c6",
+        "context": "ClauseContext"
+      }
+    ]
+  }
+}
