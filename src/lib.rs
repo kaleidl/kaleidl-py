@@ -18,7 +18,8 @@
 //!   mapping element id → `{"value":, "reference":, "hierarchical":,
 //!   "sequence_value":, "position":, "labeller_id":}` (nilable fields
 //!   → None), where the tree is `{"id":, "type":, "context":,
-//!   "children": [...]}`.
+//!   "number":, "children": [...]}` — an element's `number` is the
+//!   explicit number the core consumes verbatim as its sequence value.
 //! - `kaleidl._native.sequence_value(sequence_name_or_spec, position,
 //!   lookup=None)` → the rendered sequence value; a str names a
 //!   sequence (resolved through `lookup` — the profile-declared
@@ -192,6 +193,7 @@ fn element_from_py(value: &Bound<'_, PyAny>) -> PyResult<Element> {
         etype: field("type")?.unwrap_or_default(),
         context: field("context")?,
         definition: field("definition")?,
+        number: field("number")?,
         children,
     })
 }
