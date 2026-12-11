@@ -311,6 +311,15 @@ class Element:
     context: str | None = None
     children: list["Element"] = field(default_factory=list)
     definition: str | None = None
+    # An explicit number the host sets on the element (an author's
+    # `number="3bis"` or `number="0"`). When present the engine uses
+    # it verbatim as the element's sequence value instead of the next
+    # value of its sequence and chains it into the descendants'
+    # hierarchical labels. An all-digit number also moves the counter,
+    # so the next sibling follows on from it ("0" then 1, "10" then
+    # 11); any other ("3bis") leaves the counter alone. No other
+    # counter changes.
+    number: str | None = None
 
     def add_child(self, child: "Element") -> "Element":
         self.children.append(child)
@@ -682,6 +691,7 @@ def _element_to_native(element: Element) -> dict:
         "type": element.type,
         "context": element.context,
         "definition": element.definition,
+        "number": element.number,
         "children": [
             _element_to_native(child) for child in element.children
         ],
@@ -946,7 +956,7 @@ class Entry:
     context_name: str
     carrier_object_id: int
     carrier_entry: "Entry | None"
-    position: int
+    position: int | None
     raw_value: str | None
     parent_hier: str | None
     parent_entry: "Entry | None"
@@ -971,6 +981,7 @@ class Engine:
         self.labels_input = labels or {}
         self.plan: list[Entry] = []
         self.totals: dict[tuple, int] = {}
+        self.counts: dict[tuple, int] = {}
         self.labels: dict[str, Label] = {}
         self.result = Result()
 
@@ -982,6 +993,7 @@ class Engine:
             return self
         self.plan = []
         self.totals = {}
+        self.counts = {}
         self.labels = {}
         self.result = Result()
         self._walk(root, [])
@@ -1044,6 +1056,7 @@ class Engine:
         }
         self.plan = []
         self.totals = {}
+        self.counts = {}
         self.labels = {}
         self.result = Result()
 
@@ -1114,8 +1127,22 @@ class Engine:
                       scope_association, ancestors) -> Entry:
         parent = self._find_parent_entry(labeller, ancestors)
         parent_hier = parent.hierarchical if parent is not None else None
-        position = self._increment_counter(label_carrier, labeller, parent_hier)
-        raw = self._sequence_raw(labeller, position)
+        if element.number is not None:
+            # An explicit number takes no sequence position: it is the
+            # element's sequence value verbatim, and an all-digit
+            # number moves the counter so the next sibling follows on
+            # from it (an author numbering by hand expects that); any
+            # other number leaves the counter where it was.
+            self._take_explicit(
+                label_carrier, labeller, parent_hier, element.number
+            )
+            position = None
+            raw = element.number
+        else:
+            position = self._increment_counter(
+                label_carrier, labeller, parent_hier
+            )
+            raw = self._sequence_raw(labeller, position)
         entry = Entry(
             element=element,
             etype=element.type,
@@ -1170,8 +1197,22 @@ class Engine:
             self.resolved.instance_name_of(labeller),
             parent_hier or "",
         )
+        # Elements labeled per counter key, explicit numbers included:
+        # what the template conditions count.
+        self.counts[key] = self.counts.get(key, 0) + 1
         self.totals[key] = self.totals.get(key, 0) + 1
         return self.totals[key]
+
+    def _take_explicit(self, carrier: dict, labeller: Instance,
+                       parent_hier: str | None, number: str) -> None:
+        key = (
+            id(carrier["element"]),
+            self.resolved.instance_name_of(labeller),
+            parent_hier or "",
+        )
+        self.counts[key] = self.counts.get(key, 0) + 1
+        if number and number.isascii() and number.isdigit():
+            self.totals[key] = int(number)
 
     def _sequence_raw(self, labeller: Instance, position: int) -> str | None:
         sequence = labeller.ref("sequence")
@@ -1215,7 +1256,7 @@ class Engine:
                 entry.labeller_name,
                 entry.parent_hier or "",
             )
-            total = self.totals.get(key, 1)
+            total = self.counts.get(key, 1)
             local_template = self._select_template(
                 self._templates(labeller, "template"), total
             )
