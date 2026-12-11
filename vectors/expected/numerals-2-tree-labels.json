@@ -1,0 +1,190 @@
+{
+  "cir1": {
+    "assignment": "①",
+    "reference": "①"
+  },
+  "cir2": {
+    "assignment": "②",
+    "reference": "②"
+  },
+  "cir3": {
+    "assignment": "③",
+    "reference": "③"
+  },
+  "par1": {
+    "assignment": "⑴",
+    "reference": "⑴"
+  },
+  "par2": {
+    "assignment": "⑵",
+    "reference": "⑵"
+  },
+  "par3": {
+    "assignment": "⑶",
+    "reference": "⑶"
+  },
+  "cjc1": {
+    "assignment": "㊀",
+    "reference": "㊀"
+  },
+  "cjc2": {
+    "assignment": "㊁",
+    "reference": "㊁"
+  },
+  "cjc3": {
+    "assignment": "㊂",
+    "reference": "㊂"
+  },
+  "tha1": {
+    "assignment": "๑",
+    "reference": "๑"
+  },
+  "tha2": {
+    "assignment": "๒",
+    "reference": "๒"
+  },
+  "tha3": {
+    "assignment": "๓",
+    "reference": "๓"
+  },
+  "dev1": {
+    "assignment": "१",
+    "reference": "१"
+  },
+  "dev2": {
+    "assignment": "२",
+    "reference": "२"
+  },
+  "dev3": {
+    "assignment": "३",
+    "reference": "३"
+  },
+  "ben1": {
+    "assignment": "১",
+    "reference": "১"
+  },
+  "ben2": {
+    "assignment": "২",
+    "reference": "২"
+  },
+  "ben3": {
+    "assignment": "৩",
+    "reference": "৩"
+  },
+  "khm1": {
+    "assignment": "១",
+    "reference": "១"
+  },
+  "khm2": {
+    "assignment": "២",
+    "reference": "២"
+  },
+  "khm3": {
+    "assignment": "៣",
+    "reference": "៣"
+  },
+  "lao1": {
+    "assignment": "໑",
+    "reference": "໑"
+  },
+  "lao2": {
+    "assignment": "໒",
+    "reference": "໒"
+  },
+  "lao3": {
+    "assignment": "໓",
+    "reference": "໓"
+  },
+  "mym1": {
+    "assignment": "၁",
+    "reference": "၁"
+  },
+  "mym2": {
+    "assignment": "၂",
+    "reference": "၂"
+  },
+  "mym3": {
+    "assignment": "၃",
+    "reference": "၃"
+  },
+  "eax1": {
+    "assignment": "۱",
+    "reference": "۱"
+  },
+  "eax2": {
+    "assignment": "۲",
+    "reference": "۲"
+  },
+  "eax3": {
+    "assignment": "۳",
+    "reference": "۳"
+  },
+  "arm1": {
+    "assignment": "Ա",
+    "reference": "Ա"
+  },
+  "arm2": {
+    "assignment": "Բ",
+    "reference": "Բ"
+  },
+  "arm3": {
+    "assignment": "Գ",
+    "reference": "Գ"
+  },
+  "geo1": {
+    "assignment": "ა",
+    "reference": "ა"
+  },
+  "geo2": {
+    "assignment": "ბ",
+    "reference": "ბ"
+  },
+  "geo3": {
+    "assignment": "გ",
+    "reference": "გ"
+  },
+  "eth1": {
+    "assignment": "፩",
+    "reference": "፩"
+  },
+  "eth2": {
+    "assignment": "፪",
+    "reference": "፪"
+  },
+  "eth3": {
+    "assignment": "፫",
+    "reference": "፫"
+  },
+  "led1": {
+    "assignment": "壹",
+    "reference": "壹"
+  },
+  "led2": {
+    "assignment": "贰",
+    "reference": "贰"
+  },
+  "led3": {
+    "assignment": "叁",
+    "reference": "叁"
+  },
+  "cjc_compound": {
+    "assignment": "十一",
+    "reference": "十一"
+  },
+  "arm_compound": {
+    "assignment": "ԺԱ",
+    "reference": "ԺԱ"
+  },
+  "geo_compound": {
+    "assignment": "ია",
+    "reference": "ია"
+  },
+  "eth_compound": {
+    "assignment": "፲፩",
+    "reference": "፲፩"
+  },
+  "led_compound": {
+    "assignment": "拾壹",
+    "reference": "拾壹"
+  }
+}

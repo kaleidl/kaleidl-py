@@ -20,9 +20,16 @@ from kaleidl import (
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
 
 LML_VECTORS = [
-    ("golden-tree.json", "golden-tree-labels.json"),
-    ("multi-annex-tree.json", "multi-annex-tree-labels.json"),
-    ("directives-rules-tree.json", "directives-rules-tree-labels.json"),
+    ("iso_iec_label_style.lml", "golden-tree.json", "golden-tree-labels.json"),
+    ("iso_iec_label_style.lml", "multi-annex-tree.json",
+     "multi-annex-tree-labels.json"),
+    ("iso_iec_label_style.lml", "directives-rules-tree.json",
+     "directives-rules-tree-labels.json"),
+    # The amended-numerals profile is the SSOT of its vector set; its
+    # YAML realization passes the same expected map in the golden parity
+    # suite, so the two realizations agree on the labels too.
+    ("numerals_2_label_style.lml", "numerals-2-tree.json",
+     "numerals-2-tree-labels.json"),
 ]
 
 
@@ -35,8 +42,8 @@ def build(node):
     )
 
 
-def run_lml_vector(document_name):
-    profile = load_lml_file(VECTORS / "profiles" / "iso_iec_label_style.lml")
+def run_lml_vector(profile_name, document_name):
+    profile = load_lml_file(VECTORS / "profiles" / profile_name)
     doc = json.loads(
         (VECTORS / "documents" / document_name).read_text(encoding="utf-8")
     )
@@ -45,14 +52,14 @@ def run_lml_vector(document_name):
 
 
 @pytest.mark.parametrize(
-    "document,expected",
+    "profile,document,expected",
     LML_VECTORS,
-    ids=[expected for _, expected in LML_VECTORS],
+    ids=[expected for _, _, expected in LML_VECTORS],
 )
-def test_lml_vector_matches_the_yaml_vector(document, expected):
+def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
     got = {
         element_id: {"assignment": label.value, "reference": label.reference}
-        for element_id, label in run_lml_vector(document).items()
+        for element_id, label in run_lml_vector(profile, document).items()
     }
     want = json.loads(
         (VECTORS / "expected" / expected).read_text(encoding="utf-8")

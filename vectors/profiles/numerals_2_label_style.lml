@@ -1,0 +1,296 @@
+// The amended-numerals coverage profile in LutaML (the MN 112 profile
+// instance for the sequences amendment's fourteen built-ins:
+// metanorma/docs#16, the enclosed numeral sequences, and #17, the
+// extended built-in numeral systems — positional, letter-numeral and
+// ledger). One labeller per family
+// fires three times under the document context, so positions 1, 2 and 3
+// of every new sequence are asserted; each composition family — the
+// circled CJK forms past their enclosed range, the three letter-numeral
+// traditions and the Chinese ledger numerals — carries a second labeller
+// counting from 11 through the `base_sequence` knob, so one composed
+// value per family is asserted too. Templates are the bare "%n": this
+// set is about the sequence output, so every template renders the pure
+// value.
+
+// Main label style instance for the amended numerals
+instance Numerals2LabelStyle < LabelStyle {
+  name = "Amended Numerals Label Style"
+  definition {
+    The sequences-amendment coverage style: one labeller per amended
+    built-in sequence, plus one compound-value labeller per composition
+    family counting from 11 through the `base_sequence` knob.
+  }
+
+  // References to all labellers defined in this style
+  labellers = [
+    "id:circled_labeller",
+    "id:parenthesized_labeller",
+    "id:cjk_circled_labeller",
+    "id:thai_labeller",
+    "id:devanagari_labeller",
+    "id:bengali_labeller",
+    "id:khmer_labeller",
+    "id:lao_labeller",
+    "id:myanmar_labeller",
+    "id:extended_arabic_labeller",
+    "id:armenian_labeller",
+    "id:georgian_labeller",
+    "id:ethiopic_labeller",
+    "id:chinese_ledger_labeller",
+    "id:cjk_circled_compound_labeller",
+    "id:armenian_compound_labeller",
+    "id:georgian_compound_labeller",
+    "id:ethiopic_compound_labeller",
+    "id:chinese_ledger_compound_labeller"
+  ]
+
+  // References to all sequences used in this style
+  sequences = [
+    CircledNumericSequence,
+    ParenthesizedNumericSequence,
+    CJKCircledNumericSequence,
+    ThaiNumericSequence,
+    DevanagariNumericSequence,
+    BengaliNumericSequence,
+    KhmerNumericSequence,
+    LaoNumericSequence,
+    MyanmarNumericSequence,
+    ExtendedArabicNumericSequence,
+    ArmenianNumericSequence,
+    GeorgianNumericSequence,
+    EthiopicNumericSequence,
+    ChineseLedgerNumericSequence,
+    CJKCircledCompoundSequence,
+    ArmenianCompoundSequence,
+    GeorgianCompoundSequence,
+    EthiopicCompoundSequence,
+    ChineseLedgerCompoundSequence
+  ]
+
+  // References to all templates used in this style
+  templates = [
+    NumeralsValueTemplate
+  ]
+
+  // References to all contexts used in this style
+  contexts = [
+    DocumentContext
+  ]
+}
+
+// Define the document context
+instance DocumentContext < LabelContext {
+  name = "document"
+  definition "Top-level document context for the amended numerals"
+}
+
+// The shared value template: every designation is the bare sequence
+// value, so the vector set isolates the sequence output.
+instance NumeralsValueTemplate < LabelTemplate {
+  pattern = "%n"
+  definition "Template rendering the bare sequence value"
+}
+
+instance CircledLabeller < Labeller {
+  id = "circled_labeller"
+  sequence = CircledNumericSequence
+  context = DocumentContext
+  type = "circled_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for circled items in circled decimal numbers"
+}
+
+instance ParenthesizedLabeller < Labeller {
+  id = "parenthesized_labeller"
+  sequence = ParenthesizedNumericSequence
+  context = DocumentContext
+  type = "parenthesized_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for parenthesized items in parenthesized decimal numbers"
+}
+
+instance CJKCircledLabeller < Labeller {
+  id = "cjk_circled_labeller"
+  sequence = CJKCircledNumericSequence
+  context = DocumentContext
+  type = "cjk_circled_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for circled CJK items in circled CJK numerals"
+}
+
+instance ThaiLabeller < Labeller {
+  id = "thai_labeller"
+  sequence = ThaiNumericSequence
+  context = DocumentContext
+  type = "thai_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Thai digits"
+}
+
+instance DevanagariLabeller < Labeller {
+  id = "devanagari_labeller"
+  sequence = DevanagariNumericSequence
+  context = DocumentContext
+  type = "devanagari_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Devanagari digits"
+}
+
+instance BengaliLabeller < Labeller {
+  id = "bengali_labeller"
+  sequence = BengaliNumericSequence
+  context = DocumentContext
+  type = "bengali_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Bengali digits"
+}
+
+instance KhmerLabeller < Labeller {
+  id = "khmer_labeller"
+  sequence = KhmerNumericSequence
+  context = DocumentContext
+  type = "khmer_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Khmer digits"
+}
+
+instance LaoLabeller < Labeller {
+  id = "lao_labeller"
+  sequence = LaoNumericSequence
+  context = DocumentContext
+  type = "lao_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Lao digits"
+}
+
+instance MyanmarLabeller < Labeller {
+  id = "myanmar_labeller"
+  sequence = MyanmarNumericSequence
+  context = DocumentContext
+  type = "myanmar_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Myanmar digits"
+}
+
+instance ExtendedArabicLabeller < Labeller {
+  id = "extended_arabic_labeller"
+  sequence = ExtendedArabicNumericSequence
+  context = DocumentContext
+  type = "extended_arabic_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in extended Arabic-Indic digits"
+}
+
+instance ArmenianLabeller < Labeller {
+  id = "armenian_labeller"
+  sequence = ArmenianNumericSequence
+  context = DocumentContext
+  type = "armenian_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Armenian letter numerals"
+}
+
+instance GeorgianLabeller < Labeller {
+  id = "georgian_labeller"
+  sequence = GeorgianNumericSequence
+  context = DocumentContext
+  type = "georgian_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Georgian letter numerals"
+}
+
+instance EthiopicLabeller < Labeller {
+  id = "ethiopic_labeller"
+  sequence = EthiopicNumericSequence
+  context = DocumentContext
+  type = "ethiopic_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in Ethiopic numerals"
+}
+
+instance ChineseLedgerLabeller < Labeller {
+  id = "chinese_ledger_labeller"
+  sequence = ChineseLedgerNumericSequence
+  context = DocumentContext
+  type = "chinese_ledger_item"
+  template = NumeralsValueTemplate
+  definition "Labeller for items in the Chinese ledger numerals"
+}
+
+// The compound-value labellers: each `base_sequence` knob counts from
+// 11, so the first element of its type renders the composed form for 11
+// of the family's sequence.
+instance CJKCircledCompoundSequence < NumericSequence {
+  base_sequence = CJKCircledNumericSequence
+  initial_value = 11
+  definition "Counts from 11 through the circled CJK sequence"
+}
+
+instance CJKCircledCompoundLabeller < Labeller {
+  id = "cjk_circled_compound_labeller"
+  sequence = CJKCircledCompoundSequence
+  context = DocumentContext
+  type = "cjk_circled_compound"
+  template = NumeralsValueTemplate
+  definition "Labeller for the circled CJK compound numerals (十一, ...)"
+}
+
+instance ArmenianCompoundSequence < NumericSequence {
+  base_sequence = ArmenianNumericSequence
+  initial_value = 11
+  definition "Counts from 11 through the Armenian letter numerals"
+}
+
+instance ArmenianCompoundLabeller < Labeller {
+  id = "armenian_compound_labeller"
+  sequence = ArmenianCompoundSequence
+  context = DocumentContext
+  type = "armenian_compound"
+  template = NumeralsValueTemplate
+  definition "Labeller for the composed Armenian letter numerals (ԺԱ, ...)"
+}
+
+instance GeorgianCompoundSequence < NumericSequence {
+  base_sequence = GeorgianNumericSequence
+  initial_value = 11
+  definition "Counts from 11 through the Georgian letter numerals"
+}
+
+instance GeorgianCompoundLabeller < Labeller {
+  id = "georgian_compound_labeller"
+  sequence = GeorgianCompoundSequence
+  context = DocumentContext
+  type = "georgian_compound"
+  template = NumeralsValueTemplate
+  definition "Labeller for the composed Georgian letter numerals (ია, ...)"
+}
+
+instance EthiopicCompoundSequence < NumericSequence {
+  base_sequence = EthiopicNumericSequence
+  initial_value = 11
+  definition "Counts from 11 through the Ethiopic numerals"
+}
+
+instance EthiopicCompoundLabeller < Labeller {
+  id = "ethiopic_compound_labeller"
+  sequence = EthiopicCompoundSequence
+  context = DocumentContext
+  type = "ethiopic_compound"
+  template = NumeralsValueTemplate
+  definition "Labeller for the composed Ethiopic numerals (፲፩, ...)"
+}
+
+instance ChineseLedgerCompoundSequence < NumericSequence {
+  base_sequence = ChineseLedgerNumericSequence
+  initial_value = 11
+  definition "Counts from 11 through the Chinese ledger numerals"
+}
+
+instance ChineseLedgerCompoundLabeller < Labeller {
+  id = "chinese_ledger_compound_labeller"
+  sequence = ChineseLedgerCompoundSequence
+  context = DocumentContext
+  type = "chinese_ledger_compound"
+  template = NumeralsValueTemplate
+  definition "Labeller for the compound Chinese ledger numerals (拾壹, ...)"
+}
