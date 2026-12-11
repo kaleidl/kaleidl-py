@@ -1,8 +1,67 @@
-# kaleidl-py
+# kaleidl (Python)
 
-MN 112 labeling engine — Python port of the Ruby
-[kaleidl](https://github.com/kaleidl/kaleidl) reference.
+Kaleidl computes every clause, annex, figure, table, note and list label
+of your document from one declarative profile: describe once how your
+document family counts, walk your content tree through the engine, and
+read back every label and cross-reference string. The same profile gives
+the same labels in Ruby, Python, Rust and TypeScript.
 
-Conformance contract: [kaleidl/kaleidl-testsuite](https://github.com/kaleidl/kaleidl-testsuite) —
-the golden-tree vectors (profile, document, expected labels) run in
-`tests/test_golden.py` and must match the Ruby reference exactly.
+This package implements MN 112, the published specification for document
+labeling (LADL). It ships native wheels (a PyO3 extension over the Rust
+core in [kaleidl-rs](https://github.com/kaleidl/kaleidl-rs)) and always
+includes a pure-Python engine as the fallback — the labels are identical
+either way.
+
+## Installation
+
+```sh
+pip install kaleidl
+```
+
+Set `KALEIDL_PURE=1` to force the pure-Python engine.
+
+## Usage
+
+```python
+from kaleidl import load_profile, Engine, Element
+
+# A profile says how your documents count (write your own — see the
+# guide — or start from one in the examples).
+profile = load_profile("iso_iec_label_style.yaml")
+
+# Your content tree: an element carrying a `context` declares where a
+# labeling scope starts; descendants inherit the nearest one.
+tree = Element(
+    type="document", id="doc", context="DocumentContext",
+    children=[
+        Element(
+            type="clause", id="scope", context="ClauseContext",
+            children=[
+                Element(type="subclause", id="general", context="ClauseContext"),
+            ],
+        ),
+    ],
+)
+
+labels = Engine(profile).label(tree).result.labels_by_element_id()
+labels["scope"].value       # "1"
+labels["scope"].reference   # "Clause 1"
+labels["general"].value     # "1.1"
+```
+
+`value` is the label on the element; `reference` is how other elements
+cite it. Nested sections chain through their parents (`1.1`, `A.1.2`, …),
+and the label words switch language with a dictionary you pass to `Engine`.
+
+The same worked documents are run against every runtime on every change —
+the labels are identical across platforms.
+
+## Links
+
+- [Playground](https://www.kaleidl.org/playground) — try a profile in the browser
+- [Guide](https://www.kaleidl.org/guide) — write your first profile
+- [Examples](https://github.com/kaleidl/kaleidl-testsuite) — shared profiles and worked documents
+
+## License
+
+MIT.
