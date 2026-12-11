@@ -15,9 +15,9 @@ on:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.1 @ 49bfcd4 — the sequence-zoo, gb and jis tranches,
-  # engine-verified against kaleidl @ 49bfcd4).
-  TESTSUITE_REF: "v0.1.1"
+  # v0.1.2 @ d588c3c — the explicit-number tranche,
+  # engine-verified against kaleidl-rs b1fb5d8).
+  TESTSUITE_REF: "v0.1.2"
 
 jobs:
   test:
