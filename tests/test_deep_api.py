@@ -322,11 +322,12 @@ def test_profile_sequence_table_holds_only_declared_sequences():
 # --- the public sequences surface ---
 
 
-def test_registry_defaults_back_the_twenty_nine_builtins():
+def test_registry_defaults_back_the_thirty_builtins():
     # Fifteen from the published spec plus the sequences amendment's
-    # fourteen (enclosed, positional, letter-numeral and ledger).
+    # fifteen (enclosed, positional, letter-numeral and the two ledger
+    # conventions).
     defaults = Registry.defaults()
-    assert len(defaults) == 29
+    assert len(defaults) == 30
     assert set(defaults) == set(BUILTIN_SEQUENCE_SPECS)
     assert defaults["RomanUpperNumericSequence"].type == "NumericSequence"
     assert (
