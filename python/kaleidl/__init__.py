@@ -81,7 +81,7 @@ def _numeric_spec(fmt):
 
 
 # The default sequences required of a LADL-compliant runtime (MN 112
-# "NumericSequence"); built fresh on each lookup — the twenty-nine MN 112
+# "NumericSequence"); built fresh on each lookup — the thirty MN 112
 # default sequences by instance name. Fifteen come from the published
 # spec; the enclosed, positional, letter-numeral and ledger families from
 # its sequences amendment.
@@ -121,8 +121,12 @@ BUILTIN_SEQUENCE_SPECS = {
     "ArmenianNumericSequence": _numeric_spec("armenian"),
     "GeorgianNumericSequence": _numeric_spec("georgian"),
     "EthiopicNumericSequence": _numeric_spec("ethiopic"),
-    # MN 112 "Ledger numerals".
+    # MN 112 "Ledger numerals": the counter form, then the
+    # financial-instrument form of the same numerals.
     "ChineseLedgerNumericSequence": _numeric_spec("chinese_ledger"),
+    "ChineseLedgerFinancialNumericSequence": (
+        _numeric_spec("chinese_ledger_financial")
+    ),
     "CyrillicUpperCharacterSequence": (
         "CharacterSequence",
         {"characters": list(CYRILLIC_UPPER), "expansion_rule": "prepend_prefix"},
@@ -147,15 +151,33 @@ BUILTIN_SEQUENCE_SPECS = {
 
 @dataclass(frozen=True)
 class CjkGrammar:
-    """One East-Asian compound-numeral grammar: the digit table and the
-    three magnitude markers. The Chinese, Japanese and Korean systems and
-    the amendment's Chinese ledger variant all compound identically —
-    they differ only in this table."""
+    """One East-Asian compound-numeral grammar: the digit table, the three
+    magnitude markers inside a four-digit group and the markers of the
+    groups beyond it. The Chinese, Japanese and Korean systems and the
+    amendment's two Chinese ledger conventions all compound alike — they
+    differ only in this table."""
 
     units: tuple[str, ...]
     ten: str
     hundred: str
     thousand: str
+    # The 10^4 group markers, least significant first — 万, 亿. Above the
+    # last of them the grammar repeats it, as the additive traditions
+    # repeat their largest letter above their tables.
+    groups: tuple[str, ...]
+    # The financial-instrument rule: the tens position always carries its
+    # unit, so 10 reads 壹拾 and 110 壹佰壹拾, where the common numerals
+    # drop a lone unit before the tens marker (十, 一百十).
+    mandatory_unit_on_tens: bool
+    # An empty position inside a compound reads 零 — 105 = 壹佰零伍 —
+    # where the common numerals leave it unmarked (一百五).
+    zero_on_empty_position: bool
+
+
+# The alteration-resistant "ledger" digits (壹, 贰, 叁 …), shared by the
+# two ledger conventions; the common numerals spell the same values
+# 一, 二, 三 ….
+LEDGER_UNITS = ("零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖")
 
 
 class Formatters:
@@ -205,21 +227,44 @@ class Formatters:
         "chinese": CjkGrammar(
             units=("零", "一", "二", "三", "四", "五", "六", "七", "八", "九"),
             ten="十", hundred="百", thousand="千",
+            groups=("万", "亿"),
+            mandatory_unit_on_tens=False, zero_on_empty_position=False,
         ),
         "japanese": CjkGrammar(
             units=("零", "一", "二", "三", "四", "五", "六", "七", "八", "九"),
             ten="十", hundred="百", thousand="千",
+            groups=("万", "億"),
+            mandatory_unit_on_tens=False, zero_on_empty_position=False,
         ),
         "korean": CjkGrammar(
             units=("영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"),
             ten="십", hundred="백", thousand="천",
+            groups=("만", "억"),
+            mandatory_unit_on_tens=False, zero_on_empty_position=False,
         ),
         # The alteration-resistant "ledger" numerals (壹, 贰, 叁...) over
         # the same grammar, with the ledger markers 拾, 佰, 仟 (MN 112
         # "Ledger numerals": compounds follow the Chinese numeral grammar).
+        # This is the counter form: the tens position drops its lone unit,
+        # so 10 reads 拾 and 11 拾壹, as CLDR's zh
+        # `%spellout-cardinal-financial` rules it (`10: 拾[>>]`).
         "chinese_ledger": CjkGrammar(
-            units=("零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"),
+            units=LEDGER_UNITS,
             ten="拾", hundred="佰", thousand="仟",
+            groups=("万", "亿"),
+            mandatory_unit_on_tens=False, zero_on_empty_position=False,
+        ),
+        # The financial-instrument form of the same numerals: the tens
+        # position carries its unit — 10 壹拾, 11 壹拾壹, 110 壹佰壹拾 — and
+        # an empty position reads 零 (105 壹佰零伍), the composition CLDR's
+        # zh `%spellout-cardinal` gives the common numerals. The hundreds
+        # and thousands never drop their unit, so they take no extra one
+        # (100 壹佰, 1000 壹仟).
+        "chinese_ledger_financial": CjkGrammar(
+            units=LEDGER_UNITS,
+            ten="拾", hundred="佰", thousand="仟",
+            groups=("万", "亿"),
+            mandatory_unit_on_tens=True, zero_on_empty_position=True,
         ),
     }
 
@@ -307,21 +352,63 @@ class Formatters:
     def _east_asian(cls, fmt: str, number: int) -> str:
         grammar = cls.CJK[fmt]
         units = grammar.units
-        thousands, rest_thousands = divmod(number, 1000)
-        hundreds, rest_hundreds = divmod(rest_thousands, 100)
-        tens, ones = divmod(rest_hundreds, 10)
+        markers = (grammar.thousand, grammar.hundred, grammar.ten)
+        groups = cls._cjk_groups(number)
         out = ""
-        if thousands > 0:
-            out += cls._compound(units, thousands, grammar.thousand,
-                                 drop_single_unit=False)
-        if hundreds > 0:
-            out += cls._compound(units, hundreds, grammar.hundred,
-                                 drop_single_unit=False)
-        if tens > 0:
-            out += cls._compound(units, tens, grammar.ten)
-        if ones > 0:
-            out += units[ones]
+        # An empty position passed inside the compound: the financial
+        # ledger form marks it 零 before the next digit, the common
+        # numerals do not.
+        empty_position = False
+        for index, group in enumerate(groups):
+            # An entire group left empty is skipped — 壹亿, not 壹亿万.
+            if group == 0:
+                continue
+            digits = (
+                group // 1000, group // 100 % 10, group // 10 % 10, group % 10,
+            )
+            for position, digit in enumerate(digits):
+                if digit == 0:
+                    if out:
+                        empty_position = True
+                    continue
+                if empty_position and grammar.zero_on_empty_position:
+                    out += units[0]
+                empty_position = False
+                if position < 3:
+                    # The hundreds and thousands always carry their unit;
+                    # the tens position drops a lone one in the common
+                    # numerals.
+                    out += cls._compound(
+                        units, digit, markers[position],
+                        drop_single_unit=(
+                            position == 2 and not grammar.mandatory_unit_on_tens
+                        ),
+                    )
+                else:
+                    out += units[digit]
+            out += cls._cjk_group_marker(grammar, len(groups) - index - 1)
         return out
+
+    @staticmethod
+    def _cjk_groups(number: int) -> list[int]:
+        """The number as four-digit groups, most significant first —
+        12,345,678 reads as the groups 1234 and 5678 — the unit the CJK
+        grammars compose."""
+        groups = []
+        rest = number
+        while rest > 0:
+            groups.insert(0, rest % 10_000)
+            rest //= 10_000
+        return groups
+
+    @staticmethod
+    def _cjk_group_marker(grammar: CjkGrammar, index: int) -> str:
+        """The marker of the group `index` places above the units: none
+        for the units group, then 万, 亿, and the last marker repeated
+        beyond them."""
+        if index == 0:
+            return ""
+        return grammar.groups[min(index - 1, len(grammar.groups) - 1)]
 
     # Enclosed numerals (MN 112 "Enclosed sequences"): the enclosed forms
     # cover a fixed range and the sequence falls back past it — to the
