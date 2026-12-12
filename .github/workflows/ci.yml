@@ -15,9 +15,9 @@ on:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.3 @ 63f73e2 — the amended-sequences tranche,
-  # engine-verified against kaleidl-rs a9d4444).
-  TESTSUITE_REF: "v0.1.3"
+  # v0.1.4 @ 3383721 — the financial-ledger tranche,
+  # engine-verified against kaleidl-rs bdcf7b4).
+  TESTSUITE_REF: "v0.1.4"
 
 jobs:
   test:

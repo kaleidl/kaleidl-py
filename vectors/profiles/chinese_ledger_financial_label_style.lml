@@ -1,0 +1,115 @@
+// The financial-instrument form of the Chinese ledger numerals as an
+// MN 112 labeling profile instance: the ledger-conventions amendment of
+// MN 112 "Ledger numerals". Two ledger conventions exist and they are
+// distinct built-ins — the counter form (ChineseLedgerNumericSequence,
+// exercised by numerals_2_label_style) drops its lone unit before the
+// tens marker (10 拾), where the financial-instrument form
+// (ChineseLedgerFinancialNumericSequence) keeps it (10 壹拾).
+//
+// Four labellers, all under one document context: the first counts the
+// built-in itself through its first twenty positions (1 壹, 9 玖, 10
+// 壹拾, 11 壹拾壹, 20 贰拾), and the other three count from 100, 1000
+// and 10000 through the `base_sequence` knob, so the composed values are
+// asserted too — the 零 that marks an empty position (105 壹佰零伍, 1001
+// 壹仟零壹), the in-group markers past the tens (110 壹佰壹拾, 1010
+// 壹仟零壹拾) and the 10^4 group marker (10000 壹万). Templates are the
+// bare "%n": this set is about the sequence output, so every template
+// renders the pure value.
+
+// Main label style instance for the financial ledger numerals
+instance ChineseLedgerFinancialLabelStyle < LabelStyle {
+  name = "Chinese Ledger Financial Label Style"
+  definition "The financial-instrument ledger coverage style: the ChineseLedgerFinancialNumericSequence built-in through its first twenty positions, plus three base_sequence labellers asserting its composed values from 100, 1000 and 10000."
+  labellers = [
+    "id:ledger_financial_unit_labeller",
+    "id:ledger_financial_hundred_labeller",
+    "id:ledger_financial_thousand_labeller",
+    "id:ledger_financial_myriad_labeller"
+  ]
+  sequences = [
+    ChineseLedgerFinancialNumericSequence,
+    LedgerFinancialHundredSequence,
+    LedgerFinancialThousandSequence,
+    LedgerFinancialMyriadSequence
+  ]
+  templates = [
+    LedgerFinancialValueTemplate
+  ]
+  contexts = [
+    DocumentContext
+  ]
+}
+
+// Define the document context
+instance DocumentContext < LabelContext {
+  name = "document"
+  definition "Top-level document context for the financial ledger numerals"
+}
+
+// The shared value template: every designation is the bare sequence
+// value, so the vector set isolates the sequence output.
+instance LedgerFinancialValueTemplate < LabelTemplate {
+  pattern = "%n"
+  definition "Template rendering the bare sequence value"
+}
+
+// The built-in itself: its own first twenty positions, so the unit the
+// financial form keeps before the tens marker is asserted on both sides
+// of it (9 玖, 10 壹拾, 11 壹拾壹).
+instance LedgerFinancialUnitLabeller < Labeller {
+  id = "ledger_financial_unit_labeller"
+  sequence = ChineseLedgerFinancialNumericSequence
+  context = DocumentContext
+  type = "ledger_financial_unit"
+  template = LedgerFinancialValueTemplate
+  definition "Labeller for the first twenty positions of the financial ledger numerals"
+}
+
+// The compound-value sequences: each counts from its `initial_value`
+// through the financial form, so every element of the labeller renders a
+// composed value.
+instance LedgerFinancialHundredSequence < NumericSequence {
+  base_sequence = ChineseLedgerFinancialNumericSequence
+  initial_value = 100
+  increment = 5
+  definition "Counts 100, 105 and 110 through the financial ledger numerals"
+}
+
+instance LedgerFinancialHundredLabeller < Labeller {
+  id = "ledger_financial_hundred_labeller"
+  sequence = LedgerFinancialHundredSequence
+  context = DocumentContext
+  type = "ledger_financial_hundred"
+  template = LedgerFinancialValueTemplate
+  definition "Labeller for the hundreds positions of the financial ledger numerals"
+}
+
+instance LedgerFinancialThousandSequence < NumericSequence {
+  base_sequence = ChineseLedgerFinancialNumericSequence
+  initial_value = 1000
+  definition "Counts 1000 through 1010 through the financial ledger numerals"
+}
+
+instance LedgerFinancialThousandLabeller < Labeller {
+  id = "ledger_financial_thousand_labeller"
+  sequence = LedgerFinancialThousandSequence
+  context = DocumentContext
+  type = "ledger_financial_thousand"
+  template = LedgerFinancialValueTemplate
+  definition "Labeller for the thousands positions of the financial ledger numerals"
+}
+
+instance LedgerFinancialMyriadSequence < NumericSequence {
+  base_sequence = ChineseLedgerFinancialNumericSequence
+  initial_value = 10000
+  definition "Counts from 10000 through the financial ledger numerals"
+}
+
+instance LedgerFinancialMyriadLabeller < Labeller {
+  id = "ledger_financial_myriad_labeller"
+  sequence = LedgerFinancialMyriadSequence
+  context = DocumentContext
+  type = "ledger_financial_myriad"
+  template = LedgerFinancialValueTemplate
+  definition "Labeller for the 10^4 group marker of the financial ledger numerals"
+}

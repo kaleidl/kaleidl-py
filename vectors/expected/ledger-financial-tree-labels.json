@@ -1,0 +1,142 @@
+{
+  "lfu01": {
+    "assignment": "壹",
+    "reference": "壹"
+  },
+  "lfu02": {
+    "assignment": "贰",
+    "reference": "贰"
+  },
+  "lfu03": {
+    "assignment": "叁",
+    "reference": "叁"
+  },
+  "lfu04": {
+    "assignment": "肆",
+    "reference": "肆"
+  },
+  "lfu05": {
+    "assignment": "伍",
+    "reference": "伍"
+  },
+  "lfu06": {
+    "assignment": "陆",
+    "reference": "陆"
+  },
+  "lfu07": {
+    "assignment": "柒",
+    "reference": "柒"
+  },
+  "lfu08": {
+    "assignment": "捌",
+    "reference": "捌"
+  },
+  "lfu09": {
+    "assignment": "玖",
+    "reference": "玖"
+  },
+  "lfu10": {
+    "assignment": "壹拾",
+    "reference": "壹拾"
+  },
+  "lfu11": {
+    "assignment": "壹拾壹",
+    "reference": "壹拾壹"
+  },
+  "lfu12": {
+    "assignment": "壹拾贰",
+    "reference": "壹拾贰"
+  },
+  "lfu13": {
+    "assignment": "壹拾叁",
+    "reference": "壹拾叁"
+  },
+  "lfu14": {
+    "assignment": "壹拾肆",
+    "reference": "壹拾肆"
+  },
+  "lfu15": {
+    "assignment": "壹拾伍",
+    "reference": "壹拾伍"
+  },
+  "lfu16": {
+    "assignment": "壹拾陆",
+    "reference": "壹拾陆"
+  },
+  "lfu17": {
+    "assignment": "壹拾柒",
+    "reference": "壹拾柒"
+  },
+  "lfu18": {
+    "assignment": "壹拾捌",
+    "reference": "壹拾捌"
+  },
+  "lfu19": {
+    "assignment": "壹拾玖",
+    "reference": "壹拾玖"
+  },
+  "lfu20": {
+    "assignment": "贰拾",
+    "reference": "贰拾"
+  },
+  "lfh1": {
+    "assignment": "壹佰",
+    "reference": "壹佰"
+  },
+  "lfh2": {
+    "assignment": "壹佰零伍",
+    "reference": "壹佰零伍"
+  },
+  "lfh3": {
+    "assignment": "壹佰壹拾",
+    "reference": "壹佰壹拾"
+  },
+  "lft01": {
+    "assignment": "壹仟",
+    "reference": "壹仟"
+  },
+  "lft02": {
+    "assignment": "壹仟零壹",
+    "reference": "壹仟零壹"
+  },
+  "lft03": {
+    "assignment": "壹仟零贰",
+    "reference": "壹仟零贰"
+  },
+  "lft04": {
+    "assignment": "壹仟零叁",
+    "reference": "壹仟零叁"
+  },
+  "lft05": {
+    "assignment": "壹仟零肆",
+    "reference": "壹仟零肆"
+  },
+  "lft06": {
+    "assignment": "壹仟零伍",
+    "reference": "壹仟零伍"
+  },
+  "lft07": {
+    "assignment": "壹仟零陆",
+    "reference": "壹仟零陆"
+  },
+  "lft08": {
+    "assignment": "壹仟零柒",
+    "reference": "壹仟零柒"
+  },
+  "lft09": {
+    "assignment": "壹仟零捌",
+    "reference": "壹仟零捌"
+  },
+  "lft10": {
+    "assignment": "壹仟零玖",
+    "reference": "壹仟零玖"
+  },
+  "lft11": {
+    "assignment": "壹仟零壹拾",
+    "reference": "壹仟零壹拾"
+  },
+  "lfm1": {
+    "assignment": "壹万",
+    "reference": "壹万"
+  }
+}
