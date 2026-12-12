@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.12] - 2026-12-12
+
+- Added: the fourteen amended sequences (metanorma/docs#16/#17 rulings; mirroring the core) — the three enclosed families (circled, parenthesized, circled CJK), the seven positional digit mappings, the Armenian, Georgian and Ethiopic letter-numeral traditions and the Chinese ledger numerals — pure and native paths.
+- Changed: vectors at v0.1.3 (the numerals-2 set); the native engine pinned to kaleidl-rs a9d4444.
+
 ## [0.1.11] - 2026-12-11
 
 - Added: the explicit element number (verbatim value, hierarchical chaining, all-digit counter movement; mirrors the core, #16) — pure and native paths.

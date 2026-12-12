@@ -81,7 +81,10 @@ def _numeric_spec(fmt):
 
 
 # The default sequences required of a LADL-compliant runtime (MN 112
-# "NumericSequence"); built fresh on each lookup.
+# "NumericSequence"); built fresh on each lookup — the twenty-nine MN 112
+# default sequences by instance name. Fifteen come from the published
+# spec; the enclosed, positional, letter-numeral and ledger families from
+# its sequences amendment.
 BUILTIN_SEQUENCE_SPECS = {
     "DecimalNumericSequence": _numeric_spec("decimal"),
     "ArabicNumericSequence": _numeric_spec("arabic_indic"),
@@ -97,6 +100,29 @@ BUILTIN_SEQUENCE_SPECS = {
     "ChineseNumericSequence": _numeric_spec("chinese"),
     "JapaneseNumericSequence": _numeric_spec("japanese"),
     "KoreanNumericSequence": _numeric_spec("korean"),
+    # MN 112 "Enclosed sequences".
+    "CircledNumericSequence": _numeric_spec("circled"),
+    "ParenthesizedNumericSequence": _numeric_spec("parenthesized"),
+    "CJKCircledNumericSequence": _numeric_spec("cjk_circled"),
+    # MN 112 "Positional numeral systems (extended)".
+    "ThaiNumericSequence": _numeric_spec("thai"),
+    "DevanagariNumericSequence": _numeric_spec("devanagari"),
+    "BengaliNumericSequence": _numeric_spec("bengali"),
+    "KhmerNumericSequence": _numeric_spec("khmer"),
+    "LaoNumericSequence": _numeric_spec("lao"),
+    "MyanmarNumericSequence": _numeric_spec("myanmar"),
+    # The extended Arabic-Indic digits are a right-to-left sequence.
+    "ExtendedArabicNumericSequence": (
+        "NumericSequence",
+        {"initial_value": 1, "increment": 1, "format": "extended_arabic",
+         "char_direction": "rtl"},
+    ),
+    # MN 112 "Letter-numeral traditions".
+    "ArmenianNumericSequence": _numeric_spec("armenian"),
+    "GeorgianNumericSequence": _numeric_spec("georgian"),
+    "EthiopicNumericSequence": _numeric_spec("ethiopic"),
+    # MN 112 "Ledger numerals".
+    "ChineseLedgerNumericSequence": _numeric_spec("chinese_ledger"),
     "CyrillicUpperCharacterSequence": (
         "CharacterSequence",
         {"characters": list(CYRILLIC_UPPER), "expansion_rule": "prepend_prefix"},
@@ -119,26 +145,101 @@ BUILTIN_SEQUENCE_SPECS = {
     ),
 }
 
-ARABIC_INDIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+@dataclass(frozen=True)
+class CjkGrammar:
+    """One East-Asian compound-numeral grammar: the digit table and the
+    three magnitude markers. The Chinese, Japanese and Korean systems and
+    the amendment's Chinese ledger variant all compound identically —
+    they differ only in this table."""
+
+    units: tuple[str, ...]
+    ten: str
+    hundred: str
+    thousand: str
 
 
 class Formatters:
     """Labeling formats: renders a 1-based numeric value in a particular
-    alphanumeric system (MN 112 "labeling format")."""
+    alphanumeric system (MN 112 "labeling format"). Raises on an unknown
+    format or a non-positive value."""
 
-    ROMAN_PAIRS = [
+    ROMAN = [
         (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"),
         (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"),
         (5, "V"), (4, "IV"), (1, "I"),
     ]
-    CJK_UNITS = {
-        "chinese": ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
-        "japanese": ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
-        "korean": ["영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"],
+
+    # The Armenian letter-numeral tradition (MN 112 "Letter-numeral
+    # traditions"), descending: units Ա–Թ (1–9, U+0531–U+0539), decades
+    # Ժ–Ղ (10–90, U+053A–U+0542), hundreds Ճ–Ջ (100–900, U+0543–U+054B) and
+    # thousands Ռ onwards (1000–9000, U+054C–U+0554). Additive with no
+    # subtractive forms — ԺԱ = 11 — as in CLDR's `%armenian-upper` rules.
+    ARMENIAN = [
+        (9000, "Ք"), (8000, "Փ"), (7000, "Ւ"), (6000, "Ց"), (5000, "Ր"),
+        (4000, "Տ"), (3000, "Վ"), (2000, "Ս"), (1000, "Ռ"),
+        (900, "Ջ"), (800, "Պ"), (700, "Չ"), (600, "Ո"), (500, "Շ"),
+        (400, "Ն"), (300, "Յ"), (200, "Մ"), (100, "Ճ"),
+        (90, "Ղ"), (80, "Ձ"), (70, "Հ"), (60, "Կ"), (50, "Ծ"),
+        (40, "Խ"), (30, "Լ"), (20, "Ի"), (10, "Ժ"),
+        (9, "Թ"), (8, "Ը"), (7, "Է"), (6, "Զ"), (5, "Ե"),
+        (4, "Դ"), (3, "Գ"), (2, "Բ"), (1, "Ա"),
+    ]
+
+    # The Georgian letter-numeral tradition, descending. Unlike Armenian
+    # the numeral alphabet is not the modern letter order — it runs
+    # through the archaic letters ჱ (8), ჲ (60), ჴ (7000) and ჵ (10000) —
+    # so the values are spelled out one by one (CLDR's `%georgian` rules;
+    # the Mkhedruli letters carry no numeric property in the UCD).
+    GEORGIAN = [
+        (10000, "ჵ"), (9000, "ჰ"), (8000, "ჯ"), (7000, "ჴ"), (6000, "ხ"),
+        (5000, "ჭ"), (4000, "წ"), (3000, "ძ"), (2000, "ც"), (1000, "ჩ"),
+        (900, "შ"), (800, "ყ"), (700, "ღ"), (600, "ქ"), (500, "ფ"),
+        (400, "უ"), (300, "ტ"), (200, "ს"), (100, "რ"),
+        (90, "ჟ"), (80, "პ"), (70, "ო"), (60, "ჲ"), (50, "ნ"),
+        (40, "მ"), (30, "ლ"), (20, "კ"), (10, "ი"),
+        (9, "თ"), (8, "ჱ"), (7, "ზ"), (6, "ვ"), (5, "ე"),
+        (4, "დ"), (3, "გ"), (2, "ბ"), (1, "ა"),
+    ]
+
+    CJK = {
+        "chinese": CjkGrammar(
+            units=("零", "一", "二", "三", "四", "五", "六", "七", "八", "九"),
+            ten="十", hundred="百", thousand="千",
+        ),
+        "japanese": CjkGrammar(
+            units=("零", "一", "二", "三", "四", "五", "六", "七", "八", "九"),
+            ten="十", hundred="百", thousand="千",
+        ),
+        "korean": CjkGrammar(
+            units=("영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"),
+            ten="십", hundred="백", thousand="천",
+        ),
+        # The alteration-resistant "ledger" numerals (壹, 贰, 叁...) over
+        # the same grammar, with the ledger markers 拾, 佰, 仟 (MN 112
+        # "Ledger numerals": compounds follow the Chinese numeral grammar).
+        "chinese_ledger": CjkGrammar(
+            units=("零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"),
+            ten="拾", hundred="佰", thousand="仟",
+        ),
     }
-    CJK_SMALL_TEN = {"chinese": "十", "japanese": "十", "korean": "십"}
-    CJK_SMALL_HUNDRED = {"chinese": "百", "japanese": "百", "korean": "백"}
-    CJK_SMALL_THOUSAND = {"chinese": "千", "japanese": "千", "korean": "천"}
+
+    # The positional numeral systems are digit mappings of the decimal
+    # positional system (MN 112 "Positional numeral systems (extended)"):
+    # each carries the same compounding behavior as the decimal digits and
+    # differs only in the code point its zero sits at — Arabic-Indic
+    # U+0660, Thai U+0E50, Devanagari U+0966, Bengali U+09E6, Khmer
+    # U+17E0, Lao U+0ED0, Myanmar U+1040 and the extended Arabic-Indic
+    # digits U+06F0.
+    POSITIONAL_ZEROS = {
+        "arabic_indic": 0x0660,
+        "extended_arabic": 0x06F0,
+        "devanagari": 0x0966,
+        "bengali": 0x09E6,
+        "myanmar": 0x1040,
+        "thai": 0x0E50,
+        "lao": 0x0ED0,
+        "khmer": 0x17E0,
+    }
 
     @classmethod
     def format(cls, fmt: str, number: int) -> str:
@@ -156,21 +257,47 @@ class Formatters:
             return cls._alpha(number)
         if fmt == "alpha_lower":
             return cls._alpha(number).lower()
-        if fmt == "arabic_indic":
-            return str(number).translate(ARABIC_INDIC_DIGITS)
-        if fmt in cls.CJK_UNITS:
+        if fmt in cls.POSITIONAL_ZEROS:
+            return cls._positional(cls.POSITIONAL_ZEROS[fmt], number)
+        if fmt == "circled":
+            return cls._circled(number)
+        if fmt == "parenthesized":
+            return cls._parenthesized(number)
+        if fmt == "cjk_circled":
+            return cls._cjk_circled(number)
+        if fmt == "armenian":
+            return cls._additive(number, cls.ARMENIAN)
+        if fmt == "georgian":
+            return cls._additive(number, cls.GEORGIAN)
+        if fmt == "ethiopic":
+            return cls._ethiopic(number)
+        if fmt in cls.CJK:
             return cls._east_asian(fmt, number)
         raise ResolutionError(f"unknown labeling format: {fmt!r}")
 
     @classmethod
     def _roman(cls, number: int) -> str:
+        return cls._additive(number, cls.ROMAN)
+
+    @staticmethod
+    def _additive(number: int, table: list[tuple[int, str]]) -> str:
+        """The greedy descending additive algorithm — the Roman-numeral
+        algorithm, shared by every additive letter-numeral tradition: the
+        largest table value not above the remainder is emitted and
+        subtracted. A value above the table's largest entry therefore
+        repeats that entry (4000 = MMMM), which is how the traditions
+        without a mark above their top letter extend."""
         out = ""
         n = number
-        for value, letters in cls.ROMAN_PAIRS:
+        for value, letters in table:
             while n >= value:
                 out += letters
                 n -= value
         return out
+
+    @staticmethod
+    def _positional(zero: int, number: int) -> str:
+        return "".join(chr(zero + int(digit)) for digit in str(number))
 
     @classmethod
     def _alpha(cls, number: int) -> str:
@@ -178,24 +305,98 @@ class Formatters:
 
     @classmethod
     def _east_asian(cls, fmt: str, number: int) -> str:
-        units = cls.CJK_UNITS[fmt]
+        grammar = cls.CJK[fmt]
+        units = grammar.units
         thousands, rest_thousands = divmod(number, 1000)
         hundreds, rest_hundreds = divmod(rest_thousands, 100)
         tens, ones = divmod(rest_hundreds, 10)
         out = ""
         if thousands > 0:
-            out += cls._compound(units, thousands,
-                                 cls.CJK_SMALL_THOUSAND[fmt],
+            out += cls._compound(units, thousands, grammar.thousand,
                                  drop_single_unit=False)
         if hundreds > 0:
-            out += cls._compound(units, hundreds,
-                                 cls.CJK_SMALL_HUNDRED[fmt],
+            out += cls._compound(units, hundreds, grammar.hundred,
                                  drop_single_unit=False)
         if tens > 0:
-            out += cls._compound(units, tens, cls.CJK_SMALL_TEN[fmt])
+            out += cls._compound(units, tens, grammar.ten)
         if ones > 0:
             out += units[ones]
         return out
+
+    # Enclosed numerals (MN 112 "Enclosed sequences"): the enclosed forms
+    # cover a fixed range and the sequence falls back past it — to the
+    # plain decimal for the circled (beyond 50) and parenthesized (beyond
+    # 20) forms, and to the Chinese compound numerals for the circled CJK
+    # forms (beyond 10).
+
+    @classmethod
+    def _circled(cls, number: int) -> str:
+        """Circled decimal numbers: ① … ⑳ (U+2460–U+2473), then the
+        extended circled forms ㉑ … ㉟ (U+3251–U+325F) and ㊱ … ㊿
+        (U+32B1–U+32BF), then plain decimals."""
+        if 1 <= number <= 20:
+            return chr(0x2460 + number - 1)
+        if 21 <= number <= 35:
+            return chr(0x3251 + number - 21)
+        if 36 <= number <= 50:
+            return chr(0x32B1 + number - 36)
+        return str(number)
+
+    @classmethod
+    def _parenthesized(cls, number: int) -> str:
+        """Decimal numbers in parentheses: ⑴ … ⒇ (U+2474–U+2487), then
+        the plain decimal in ordinary parentheses — (21), (22)."""
+        if number <= 20:
+            return chr(0x2474 + number - 1)
+        return f"({number})"
+
+    @classmethod
+    def _cjk_circled(cls, number: int) -> str:
+        """Circled CJK numerals: ㊀ … ㊉ (U+3280–U+3289), then the plain
+        Chinese compound numerals — 十一, 十二."""
+        if number <= 10:
+            return chr(0x3280 + number - 1)
+        return cls._east_asian("chinese", number)
+
+    # Ethiopic numerals, the huēta tradition (MN 112 "Letter-numeral
+    # traditions"): units ፩–፱ (U+1369–U+1371), tens ፲–፺ (U+1372–U+137A),
+    # the hundred mark ፻ (U+137B) and the ten-thousand mark ፼ (U+137C).
+    # Tens precede units (፲፩ = 11); a mark carries the count before it,
+    # the bare mark standing for one — ፻ = 100, ፪፻ = 200, ፲፻ = 1000,
+    # ፼ = 10000 — as in CLDR's `%ethiopic` rules.
+
+    @classmethod
+    def _ethiopic(cls, number: int) -> str:
+        if number >= 10_000:
+            return cls._ethiopic_mark(number, 10_000, "\U0000137C")
+        if number >= 100:
+            return cls._ethiopic_mark(number, 100, "\U0000137B")
+        out = ""
+        tens, ones = divmod(number, 10)
+        if tens > 0:
+            out += cls._ethiopic_digit(0x1372, tens)
+        if ones > 0:
+            out += cls._ethiopic_digit(0x1369, ones)
+        return out
+
+    @classmethod
+    def _ethiopic_mark(cls, number: int, scale: int, mark: str) -> str:
+        """The Ethiopic mark composition: the count before `mark` —
+        spelled out again, and omitted when it is one — then the
+        remainder."""
+        out = ""
+        count = number // scale
+        if count > 1:
+            out += cls._ethiopic(count)
+        out += mark
+        rest = number % scale
+        if rest > 0:
+            out += cls._ethiopic(rest)
+        return out
+
+    @staticmethod
+    def _ethiopic_digit(base: int, digit: int) -> str:
+        return chr(base + digit - 1)
 
     @staticmethod
     def _compound(units, count: int, marker: str,

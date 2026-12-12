@@ -18,6 +18,8 @@ VECTOR_SETS = [
      "directives-rules-tree-labels.json", None),
     ("iso_iec_label_style.yaml", "explicit-number-tree.json",
      "explicit-number-tree-labels.json", None),
+    ("numerals_2_label_style.yaml", "numerals-2-tree.json",
+     "numerals-2-tree-labels.json", None),
     ("vocab-label-style.yaml", "vocab-tree.json",
      "vocab-tree-labels.json", None),
     ("vocab-label-style.yaml", "vocab-tree.json",
