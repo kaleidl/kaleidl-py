@@ -1,0 +1,114 @@
+---
+# The financial-instrument form of the Chinese ledger numerals in YAML
+# (mn112/1). Equivalent realization of
+# chinese_ledger_financial_label_style.lml (the SSOT): the
+# ChineseLedgerFinancialNumericSequence built-in through its first twenty
+# positions, plus three `base_sequence` labellers asserting its composed
+# values from 100, 1000 and 10000. Templates render the bare "%n".
+schema: mn112/1
+instances:
+- name: ChineseLedgerFinancialLabelStyle
+  type: LabelStyle
+  properties:
+    name: Chinese Ledger Financial Label Style
+    definition: "The financial-instrument ledger coverage style: the ChineseLedgerFinancialNumericSequence built-in through its first twenty positions, plus three base_sequence labellers asserting its composed values from 100, 1000 and 10000."
+    labellers:
+    - id:ledger_financial_unit_labeller
+    - id:ledger_financial_hundred_labeller
+    - id:ledger_financial_thousand_labeller
+    - id:ledger_financial_myriad_labeller
+    sequences:
+    - ref: ChineseLedgerFinancialNumericSequence
+    - ref: LedgerFinancialHundredSequence
+    - ref: LedgerFinancialThousandSequence
+    - ref: LedgerFinancialMyriadSequence
+    templates:
+    - ref: LedgerFinancialValueTemplate
+    contexts:
+    - ref: DocumentContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for the financial ledger numerals
+- name: LedgerFinancialValueTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    direction: ltr
+    definition: Template rendering the bare sequence value
+- name: LedgerFinancialUnitLabeller
+  type: Labeller
+  properties:
+    id: ledger_financial_unit_labeller
+    sequence:
+      ref: ChineseLedgerFinancialNumericSequence
+    context:
+      ref: DocumentContext
+    type: ledger_financial_unit
+    template:
+    - ref: LedgerFinancialValueTemplate
+    definition: Labeller for the first twenty positions of the financial ledger numerals
+- name: LedgerFinancialHundredSequence
+  type: NumericSequence
+  properties:
+    char_direction: ltr
+    base_sequence:
+      ref: ChineseLedgerFinancialNumericSequence
+    initial_value: 100
+    increment: 5
+    definition: Counts 100, 105 and 110 through the financial ledger numerals
+- name: LedgerFinancialHundredLabeller
+  type: Labeller
+  properties:
+    id: ledger_financial_hundred_labeller
+    sequence:
+      ref: LedgerFinancialHundredSequence
+    context:
+      ref: DocumentContext
+    type: ledger_financial_hundred
+    template:
+    - ref: LedgerFinancialValueTemplate
+    definition: Labeller for the hundreds positions of the financial ledger numerals
+- name: LedgerFinancialThousandSequence
+  type: NumericSequence
+  properties:
+    char_direction: ltr
+    base_sequence:
+      ref: ChineseLedgerFinancialNumericSequence
+    initial_value: 1000
+    increment: 1
+    definition: Counts 1000 through 1010 through the financial ledger numerals
+- name: LedgerFinancialThousandLabeller
+  type: Labeller
+  properties:
+    id: ledger_financial_thousand_labeller
+    sequence:
+      ref: LedgerFinancialThousandSequence
+    context:
+      ref: DocumentContext
+    type: ledger_financial_thousand
+    template:
+    - ref: LedgerFinancialValueTemplate
+    definition: Labeller for the thousands positions of the financial ledger numerals
+- name: LedgerFinancialMyriadSequence
+  type: NumericSequence
+  properties:
+    char_direction: ltr
+    base_sequence:
+      ref: ChineseLedgerFinancialNumericSequence
+    initial_value: 10000
+    increment: 1
+    definition: Counts from 10000 through the financial ledger numerals
+- name: LedgerFinancialMyriadLabeller
+  type: Labeller
+  properties:
+    id: ledger_financial_myriad_labeller
+    sequence:
+      ref: LedgerFinancialMyriadSequence
+    context:
+      ref: DocumentContext
+    type: ledger_financial_myriad
+    template:
+    - ref: LedgerFinancialValueTemplate
+    definition: Labeller for the 10^4 group marker of the financial ledger numerals
