@@ -1045,9 +1045,25 @@ _NATIVE_ERROR_MAP = (
     ("unknown labeling format", ResolutionError),
     ("catalog message nesting too deep", ResolutionError),
     ("references undefined parent labeller", ResolutionError),
+    ("references undefined instance", ResolutionError),
     ("has no label template", ResolutionError),
     ("but the labeller has no parent labeller bound", ResolutionError),
     ("but the key is in neither the labels dictionary", ResolutionError),
+    ("duplicate instance name", ParseError),
+    ("realizes unknown model", ParseError),
+    ("a YAML realization is a mapping", ParseError),
+    ("each instance mapping has exactly", ParseError),
+    ("has a ref mapping", ParseError),
+    ("aliases are not allowed", ParseError),
+    ("custom tags are not allowed", ParseError),
+    ("repeated mapping keys", ParseError),
+    ("unsupported schema", ParseError),
+    ("`instances` must be a sequence", ParseError),
+    ("instance name must be a non-empty string", ParseError),
+    ("properties must be a mapping", ParseError),
+    ("mapping keys must be plain scalars", ParseError),
+    ("YAML profile parse failed", ParseError),
+    ("invalid YAML realization", ParseError),
 )
 
 
@@ -1110,11 +1126,16 @@ def _profile_from_native(data: dict) -> Profile:
 def _native_profile_load(load, source: str, error_class) -> Profile:
     """Run a native realization loader and map its failure onto the
     port's taxonomy (`error_class` is ParseError for the YAML
-    realization, LmlError for LML)."""
+    realization, LmlError for LML; a typed error the map names —
+    ResolutionError for an undefined reference, ParseError for a
+    validation rejection — is raised as itself)."""
     try:
         return _profile_from_native(load(source))
     except RuntimeError as exc:
-        raise error_class(_native_error(exc)) from exc
+        typed = _native_error(exc)
+        if type(typed) is not KaleidlError:
+            raise typed from exc
+        raise error_class(typed) from exc
 
 
 class Resolver:

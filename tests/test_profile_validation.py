@@ -121,3 +121,28 @@ def test_lml_enforces_the_same_validation_rules():
     assert profile.instances["L"].properties["sequence"] == {
         "ref": "DecimalNumericSequence"
     }
+
+
+def test_file_loaders_enforce_validation(tmp_path):
+    wrong = tmp_path / "wrong.yaml"
+    wrong.write_text("schema: mn112/2\ninstances: []\n", encoding="utf-8")
+    with pytest.raises(ParseError):
+        ProfileLoader.load_file(wrong)
+    unresolved = tmp_path / "unresolved.yaml"
+    unresolved.write_text(
+        yaml(
+            "- name: A\n  type: LabelStyle\n"
+            "  properties: {labellers: [{ref: Nowhere}]}\n"
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ResolutionError):
+        ProfileLoader.load_file(unresolved)
+    duplicate = tmp_path / "duplicate.lml"
+    duplicate.write_text(
+        'instance S < LabelStyle { name = "S" }\n'
+        'instance S < LabelStyle { name = "T" }\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ParseError):
+        ProfileLoader.load_file(duplicate)

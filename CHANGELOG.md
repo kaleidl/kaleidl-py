@@ -23,6 +23,10 @@ This project does not tag releases; versions are anchored on the version-bump co
   "A 1", "A 1.1"; the native engine follows the core re-pinned to
   kaleidl-rs a8be967.
 
+- Changed: the engine core is re-pinned to kaleidl-rs 65f2a99 (the MN 112
+  "Validation" enforcement), and the native loader errors map through
+  the port's ParseError/ResolutionError taxonomy.
+
 ## [0.1.18] - 2026-12-15
 
 - Changed: the pure-Python Fluent catalog layer is the **rhoella engine**
