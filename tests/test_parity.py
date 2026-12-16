@@ -32,6 +32,7 @@ from kaleidl import (
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
 
 NOTE_PROFILE_TEMPLATE = """
+schema: mn112/1
 instances:
 - name: Doc
   type: LabelContext

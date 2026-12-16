@@ -13,6 +13,11 @@ This project does not tag releases; versions are anchored on the version-bump co
 - Fixed: the golden parity loop runs the newest vector sets —
   ledger-financial, i18n-sota and cldr-plurals — and a dedicated
   CLDR-plurals suite mirrors the core's tests/cldr_plurals.rs.
+- Added: the pure and native loaders enforce the MN 112 "Validation"
+  rejection list — wrong schema or missing/extra keys, duplicate
+  instance names, unknown model types, malformed or unresolved
+  `{ref:}` references, YAML aliases/custom tags and repeated mapping
+  keys.
 - Added: `Labeller.hierarchical_separator` and the `%h` hierarchical-path
   placeholder (MN 112 "Hierarchical paths") — the mixed ancestor join
   "A 1", "A 1.1"; the native engine follows the core re-pinned to

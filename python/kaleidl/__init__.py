@@ -1162,22 +1162,149 @@ class Resolver:
         return chain
 
 
+PROFILE_SCHEMA = "mn112/1"
+PROFILE_INSTANCE_TYPES = {
+    "LabelStyle",
+    "LabelContext",
+    "Labeller",
+    "LabelTemplate",
+    "NumericSequence",
+    "CharacterSequence",
+    "ContentElement",
+    "Label",
+}
+
+
+class _StrictProfileLoader(yaml.SafeLoader):
+    """SafeLoader enforcing the MN 112 "Validation" rejection list for
+    the YAML realization: no aliases and no repeated mapping keys."""
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.events.AliasEvent):
+            event = self.peek_event()
+            raise ParseError(
+                "aliases are not allowed in a realization "
+                f"(line {event.start_mark.line + 1})"
+            )
+        return super().compose_node(parent, index)
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=True)
+            if key in seen:
+                raise ParseError(f"repeated mapping keys: {key}")
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def _collect_profile_refs(value, instance_name: str, refs: list[str]) -> None:
+    if isinstance(value, list):
+        for item in value:
+            _collect_profile_refs(item, instance_name, refs)
+        return
+    if not isinstance(value, dict):
+        return
+    if "ref" in value:
+        if set(value.keys()) != {"ref"}:
+            raise ParseError(
+                f"instance {instance_name!r} has a ref mapping with keys "
+                "other than `ref`"
+            )
+        ref = value["ref"]
+        if not isinstance(ref, str) or not ref:
+            raise ParseError(
+                f"instance {instance_name!r} has a ref mapping whose value "
+                "is not a string"
+            )
+        refs.append(ref)
+        return
+    for item in value.values():
+        _collect_profile_refs(item, instance_name, refs)
+
+
+def _validate_profile_entries(entries: list[Instance]) -> None:
+    """MN 112 "Validation" over a realization's instance list: unique
+    names, known model types, well-formed `{ref:}` mappings, and
+    references resolving to a declared instance or a built-in
+    sequence."""
+    seen: set[str] = set()
+    repeated: list[str] = []
+    for entry in entries:
+        if entry.name in seen and entry.name not in repeated:
+            repeated.append(entry.name)
+        seen.add(entry.name)
+    if repeated:
+        raise ParseError(
+            "duplicate instance name in profile: " + ", ".join(repeated)
+        )
+    for entry in entries:
+        if entry.type not in PROFILE_INSTANCE_TYPES:
+            raise ParseError(
+                f"instance {entry.name!r} realizes unknown model {entry.type!r}"
+            )
+    declared = {entry.name for entry in entries}
+    for entry in entries:
+        refs: list[str] = []
+        _collect_profile_refs(entry.properties, entry.name, refs)
+        for ref in refs:
+            if ref in declared or ref in BUILTIN_SEQUENCE_SPECS:
+                continue
+            raise ResolutionError(
+                f"instance {entry.name!r} references undefined instance {ref!r}"
+            )
+
+
 class ProfileLoader:
     @classmethod
     def load_yaml(cls, text: str) -> Profile:
-        data = yaml.safe_load(text)
-        entries = data.get("instances")
-        if not isinstance(entries, list):
-            raise ParseError("profile must be a mapping with an 'instances' list")
-        instances = {}
-        for entry in entries:
-            if not entry.get("name") or not entry.get("type"):
-                raise ParseError(f"instance needs name and type: {entry!r}")
-            instances[entry["name"]] = Instance(
-                name=entry["name"], type=entry["type"],
-                properties=entry.get("properties", {}),
+        try:
+            data = yaml.load(text, Loader=_StrictProfileLoader)
+        except yaml.YAMLError as exc:
+            raise ParseError(f"invalid YAML realization: {exc}") from exc
+        if not isinstance(data, dict) or sorted(data.keys()) != [
+            "instances",
+            "schema",
+        ]:
+            raise ParseError(
+                "a YAML realization is a mapping with exactly the keys "
+                "`schema` and `instances`"
             )
-        return Profile(instances=instances)
+        if data.get("schema") != PROFILE_SCHEMA:
+            raise ParseError(
+                f"unsupported schema {data.get('schema')!r}; "
+                f"expected {PROFILE_SCHEMA!r}"
+            )
+        raw_instances = data.get("instances")
+        if not isinstance(raw_instances, list):
+            raise ParseError("`instances` must be a sequence")
+        entries: list[Instance] = []
+        for entry in raw_instances:
+            if not isinstance(entry, dict) or sorted(entry.keys()) != [
+                "name",
+                "properties",
+                "type",
+            ]:
+                raise ParseError(
+                    "each instance mapping has exactly the keys `name`, "
+                    "`type` and `properties`"
+                )
+            name = entry["name"]
+            instance_type = entry["type"]
+            properties = entry["properties"]
+            if not isinstance(name, str) or not name:
+                raise ParseError("instance name must be a non-empty string")
+            if not isinstance(instance_type, str) or not instance_type:
+                raise ParseError(f"instance needs name and type: {name!r}")
+            if not isinstance(properties, dict):
+                raise ParseError(
+                    f"instance {name!r} properties must be a mapping"
+                )
+            entries.append(
+                Instance(name=name, type=instance_type, properties=properties)
+            )
+        _validate_profile_entries(entries)
+        return Profile(instances={entry.name: entry for entry in entries})
 
     @classmethod
     def load_file(cls, path: str | Path) -> Profile:
@@ -1318,7 +1445,7 @@ def _map_value(node):
 def profile_from_lml_tree(tree) -> Profile:
     """Map a parsanol `lml` parse tree to the Profile the engine
     consumes."""
-    instances: dict[str, Instance] = {}
+    entries: list[Instance] = []
     for node in _items(tree):
         inst = node.get("instance") if isinstance(node, dict) else None
         if not inst:
@@ -1336,10 +1463,11 @@ def profile_from_lml_tree(tree) -> Profile:
             if not attr:
                 continue
             properties[_span(attr, "key")] = _map_value(attr)
-        instances[name] = Instance(
-            name=name, type=instance_type, properties=properties
+        entries.append(
+            Instance(name=name, type=instance_type, properties=properties)
         )
-    return Profile(instances=instances)
+    _validate_profile_entries(entries)
+    return Profile(instances={entry.name: entry for entry in entries})
 
 
 @dataclass
