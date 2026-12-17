@@ -26,6 +26,9 @@ This project does not tag releases; versions are anchored on the version-bump co
   `sequence_value`, `descendant_labeller` and `parent_labeller_name`.
 - Added: `Engine` accepts a `Profile` or an existing `Resolver`, and
   `Element.label_context` aliases `context`.
+- Changed: built-in sequences, labeling formats and the default label
+  vocabulary load from the shared `builtins.json` SSOT
+  (mn112-builtins/1); no sequence or format tables are hard-coded.
 - Added: `Labeller.hierarchical_separator` and the `%h` hierarchical-path
   placeholder (MN 112 "Hierarchical paths") — the mixed ancestor join
   "A 1", "A 1.1"; the native engine follows the core re-pinned to

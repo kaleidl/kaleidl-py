@@ -1,0 +1,1238 @@
+{
+  "schema": "mn112-builtins/1",
+  "description": "Runtime-independent MN 112 built-in definitions: the 34 default sequences, the labeling formats they render (data-driven rules: additive tables, positional zeroes, enclosed ranges, CJK compound tables), and the default English label vocabulary. Every runtime loads this file; no runtime hardcodes its own copies.",
+  "profile_schema": "mn112/1",
+  "profile_instance_types": [
+    "LabelStyle",
+    "LabelContext",
+    "Labeller",
+    "LabelTemplate",
+    "NumericSequence",
+    "CharacterSequence",
+    "ContentElement",
+    "Label"
+  ],
+  "formats": {
+    "decimal": {
+      "kind": "decimal"
+    },
+    "roman_upper": {
+      "kind": "additive",
+      "table": [
+        [
+          1000,
+          "M"
+        ],
+        [
+          900,
+          "CM"
+        ],
+        [
+          500,
+          "D"
+        ],
+        [
+          400,
+          "CD"
+        ],
+        [
+          100,
+          "C"
+        ],
+        [
+          90,
+          "XC"
+        ],
+        [
+          50,
+          "L"
+        ],
+        [
+          40,
+          "XL"
+        ],
+        [
+          10,
+          "X"
+        ],
+        [
+          9,
+          "IX"
+        ],
+        [
+          5,
+          "V"
+        ],
+        [
+          4,
+          "IV"
+        ],
+        [
+          1,
+          "I"
+        ]
+      ]
+    },
+    "roman_lower": {
+      "kind": "additive",
+      "table": [
+        [
+          1000,
+          "M"
+        ],
+        [
+          900,
+          "CM"
+        ],
+        [
+          500,
+          "D"
+        ],
+        [
+          400,
+          "CD"
+        ],
+        [
+          100,
+          "C"
+        ],
+        [
+          90,
+          "XC"
+        ],
+        [
+          50,
+          "L"
+        ],
+        [
+          40,
+          "XL"
+        ],
+        [
+          10,
+          "X"
+        ],
+        [
+          9,
+          "IX"
+        ],
+        [
+          5,
+          "V"
+        ],
+        [
+          4,
+          "IV"
+        ],
+        [
+          1,
+          "I"
+        ]
+      ],
+      "lowercase": true
+    },
+    "alpha_upper": {
+      "kind": "bijective_alpha",
+      "radix": 26,
+      "first": 65
+    },
+    "alpha_lower": {
+      "kind": "bijective_alpha",
+      "radix": 26,
+      "first": 97
+    },
+    "arabic_indic": {
+      "kind": "positional",
+      "zero": 1632
+    },
+    "extended_arabic": {
+      "kind": "positional",
+      "zero": 1776
+    },
+    "devanagari": {
+      "kind": "positional",
+      "zero": 2406
+    },
+    "bengali": {
+      "kind": "positional",
+      "zero": 2534
+    },
+    "myanmar": {
+      "kind": "positional",
+      "zero": 4160
+    },
+    "thai": {
+      "kind": "positional",
+      "zero": 3664
+    },
+    "lao": {
+      "kind": "positional",
+      "zero": 3792
+    },
+    "khmer": {
+      "kind": "positional",
+      "zero": 6112
+    },
+    "circled": {
+      "kind": "enclosed",
+      "ranges": [
+        [
+          1,
+          20,
+          9312
+        ],
+        [
+          21,
+          35,
+          12881
+        ],
+        [
+          36,
+          50,
+          12977
+        ]
+      ],
+      "fallback_format": "decimal"
+    },
+    "parenthesized": {
+      "kind": "enclosed",
+      "ranges": [
+        [
+          1,
+          20,
+          9332
+        ]
+      ],
+      "fallback_format": "decimal",
+      "fallback_template": "({value})"
+    },
+    "cjk_circled": {
+      "kind": "enclosed",
+      "ranges": [
+        [
+          1,
+          10,
+          12928
+        ]
+      ],
+      "fallback_format": "chinese"
+    },
+    "armenian": {
+      "kind": "additive",
+      "table": [
+        [
+          9000,
+          "Ք"
+        ],
+        [
+          8000,
+          "Փ"
+        ],
+        [
+          7000,
+          "Ւ"
+        ],
+        [
+          6000,
+          "Ց"
+        ],
+        [
+          5000,
+          "Ր"
+        ],
+        [
+          4000,
+          "Տ"
+        ],
+        [
+          3000,
+          "Վ"
+        ],
+        [
+          2000,
+          "Ս"
+        ],
+        [
+          1000,
+          "Ռ"
+        ],
+        [
+          900,
+          "Ջ"
+        ],
+        [
+          800,
+          "Պ"
+        ],
+        [
+          700,
+          "Չ"
+        ],
+        [
+          600,
+          "Ո"
+        ],
+        [
+          500,
+          "Շ"
+        ],
+        [
+          400,
+          "Ն"
+        ],
+        [
+          300,
+          "Յ"
+        ],
+        [
+          200,
+          "Մ"
+        ],
+        [
+          100,
+          "Ճ"
+        ],
+        [
+          90,
+          "Ղ"
+        ],
+        [
+          80,
+          "Ձ"
+        ],
+        [
+          70,
+          "Հ"
+        ],
+        [
+          60,
+          "Կ"
+        ],
+        [
+          50,
+          "Ծ"
+        ],
+        [
+          40,
+          "Խ"
+        ],
+        [
+          30,
+          "Լ"
+        ],
+        [
+          20,
+          "Ի"
+        ],
+        [
+          10,
+          "Ժ"
+        ],
+        [
+          9,
+          "Թ"
+        ],
+        [
+          8,
+          "Ը"
+        ],
+        [
+          7,
+          "Է"
+        ],
+        [
+          6,
+          "Զ"
+        ],
+        [
+          5,
+          "Ե"
+        ],
+        [
+          4,
+          "Դ"
+        ],
+        [
+          3,
+          "Գ"
+        ],
+        [
+          2,
+          "Բ"
+        ],
+        [
+          1,
+          "Ա"
+        ]
+      ]
+    },
+    "georgian": {
+      "kind": "additive",
+      "table": [
+        [
+          10000,
+          "ჵ"
+        ],
+        [
+          9000,
+          "ჰ"
+        ],
+        [
+          8000,
+          "ჯ"
+        ],
+        [
+          7000,
+          "ჴ"
+        ],
+        [
+          6000,
+          "ხ"
+        ],
+        [
+          5000,
+          "ჭ"
+        ],
+        [
+          4000,
+          "წ"
+        ],
+        [
+          3000,
+          "ძ"
+        ],
+        [
+          2000,
+          "ც"
+        ],
+        [
+          1000,
+          "ჩ"
+        ],
+        [
+          900,
+          "შ"
+        ],
+        [
+          800,
+          "ყ"
+        ],
+        [
+          700,
+          "ღ"
+        ],
+        [
+          600,
+          "ქ"
+        ],
+        [
+          500,
+          "ფ"
+        ],
+        [
+          400,
+          "უ"
+        ],
+        [
+          300,
+          "ტ"
+        ],
+        [
+          200,
+          "ს"
+        ],
+        [
+          100,
+          "რ"
+        ],
+        [
+          90,
+          "ჟ"
+        ],
+        [
+          80,
+          "პ"
+        ],
+        [
+          70,
+          "ო"
+        ],
+        [
+          60,
+          "ჲ"
+        ],
+        [
+          50,
+          "ნ"
+        ],
+        [
+          40,
+          "მ"
+        ],
+        [
+          30,
+          "ლ"
+        ],
+        [
+          20,
+          "კ"
+        ],
+        [
+          10,
+          "ი"
+        ],
+        [
+          9,
+          "თ"
+        ],
+        [
+          8,
+          "ჱ"
+        ],
+        [
+          7,
+          "ზ"
+        ],
+        [
+          6,
+          "ვ"
+        ],
+        [
+          5,
+          "ე"
+        ],
+        [
+          4,
+          "დ"
+        ],
+        [
+          3,
+          "გ"
+        ],
+        [
+          2,
+          "ბ"
+        ],
+        [
+          1,
+          "ა"
+        ]
+      ]
+    },
+    "ethiopic": {
+      "kind": "ethiopic",
+      "units": [
+        "፩",
+        "፪",
+        "፫",
+        "፬",
+        "፭",
+        "፮",
+        "፯",
+        "፰",
+        "፱"
+      ],
+      "tens": [
+        "፲",
+        "፳",
+        "፴",
+        "፵",
+        "፶",
+        "፷",
+        "፸",
+        "፹",
+        "፺"
+      ],
+      "hundred_mark": "፻",
+      "ten_thousand_mark": "፼"
+    },
+    "chinese": {
+      "kind": "cjk",
+      "units": [
+        "零",
+        "一",
+        "二",
+        "三",
+        "四",
+        "五",
+        "六",
+        "七",
+        "八",
+        "九"
+      ],
+      "ten": "十",
+      "hundred": "百",
+      "thousand": "千",
+      "groups": [
+        "万",
+        "亿"
+      ],
+      "mandatory_unit_on_tens": false,
+      "zero_on_empty_position": false
+    },
+    "japanese": {
+      "kind": "cjk",
+      "units": [
+        "零",
+        "一",
+        "二",
+        "三",
+        "四",
+        "五",
+        "六",
+        "七",
+        "八",
+        "九"
+      ],
+      "ten": "十",
+      "hundred": "百",
+      "thousand": "千",
+      "groups": [
+        "万",
+        "億"
+      ],
+      "mandatory_unit_on_tens": false,
+      "zero_on_empty_position": false
+    },
+    "korean": {
+      "kind": "cjk",
+      "units": [
+        "영",
+        "일",
+        "이",
+        "삼",
+        "사",
+        "오",
+        "육",
+        "칠",
+        "팔",
+        "구"
+      ],
+      "ten": "십",
+      "hundred": "백",
+      "thousand": "천",
+      "groups": [
+        "만",
+        "억"
+      ],
+      "mandatory_unit_on_tens": false,
+      "zero_on_empty_position": false
+    },
+    "chinese_ledger": {
+      "kind": "cjk",
+      "units": [
+        "零",
+        "壹",
+        "贰",
+        "叁",
+        "肆",
+        "伍",
+        "陆",
+        "柒",
+        "捌",
+        "玖"
+      ],
+      "ten": "拾",
+      "hundred": "佰",
+      "thousand": "仟",
+      "groups": [
+        "万",
+        "亿"
+      ],
+      "mandatory_unit_on_tens": false,
+      "zero_on_empty_position": false
+    },
+    "chinese_ledger_financial": {
+      "kind": "cjk",
+      "units": [
+        "零",
+        "壹",
+        "贰",
+        "叁",
+        "肆",
+        "伍",
+        "陆",
+        "柒",
+        "捌",
+        "玖"
+      ],
+      "ten": "拾",
+      "hundred": "佰",
+      "thousand": "仟",
+      "groups": [
+        "万",
+        "亿"
+      ],
+      "mandatory_unit_on_tens": true,
+      "zero_on_empty_position": true
+    }
+  },
+  "sequences": {
+    "DecimalNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "decimal"
+      }
+    },
+    "ArabicNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "arabic_indic"
+      }
+    },
+    "ArabicIndicNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "arabic_indic",
+        "char_direction": "rtl"
+      }
+    },
+    "RomanUpperNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "roman_upper"
+      }
+    },
+    "RomanLowerNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "roman_lower"
+      }
+    },
+    "AlphaUpperNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "alpha_upper"
+      }
+    },
+    "AlphaLowerNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "alpha_lower"
+      }
+    },
+    "ChineseNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "chinese"
+      }
+    },
+    "JapaneseNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "japanese"
+      }
+    },
+    "KoreanNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "korean"
+      }
+    },
+    "CircledNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "circled"
+      }
+    },
+    "ParenthesizedNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "parenthesized"
+      }
+    },
+    "CJKCircledNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "cjk_circled"
+      }
+    },
+    "ThaiNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "thai"
+      }
+    },
+    "DevanagariNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "devanagari"
+      }
+    },
+    "BengaliNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "bengali"
+      }
+    },
+    "KhmerNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "khmer"
+      }
+    },
+    "LaoNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "lao"
+      }
+    },
+    "MyanmarNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "myanmar"
+      }
+    },
+    "ExtendedArabicNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "extended_arabic",
+        "char_direction": "rtl"
+      }
+    },
+    "ArmenianNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "armenian"
+      }
+    },
+    "GeorgianNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "georgian"
+      }
+    },
+    "EthiopicNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "ethiopic"
+      }
+    },
+    "ChineseLedgerNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "chinese_ledger"
+      }
+    },
+    "ChineseLedgerFinancialNumericSequence": {
+      "type": "NumericSequence",
+      "properties": {
+        "initial_value": 1,
+        "increment": 1,
+        "format": "chinese_ledger_financial"
+      }
+    },
+    "CyrillicUpperCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "А",
+          "Б",
+          "В",
+          "Г",
+          "Д",
+          "Е",
+          "Ж",
+          "З",
+          "И",
+          "Й",
+          "К",
+          "Л",
+          "М",
+          "Н",
+          "О",
+          "П",
+          "Р",
+          "С",
+          "Т",
+          "У",
+          "Ф",
+          "Х",
+          "Ц",
+          "Ч",
+          "Ш",
+          "Щ",
+          "Ъ",
+          "Ы",
+          "Ь",
+          "Э",
+          "Ю",
+          "Я"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "CyrillicLowerCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "а",
+          "б",
+          "в",
+          "г",
+          "д",
+          "е",
+          "ж",
+          "з",
+          "и",
+          "й",
+          "к",
+          "л",
+          "м",
+          "н",
+          "о",
+          "п",
+          "р",
+          "с",
+          "т",
+          "у",
+          "ф",
+          "х",
+          "ц",
+          "ч",
+          "ш",
+          "щ",
+          "ъ",
+          "ы",
+          "ь",
+          "э",
+          "ю",
+          "я"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "GreekUpperCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "Α",
+          "Β",
+          "Γ",
+          "Δ",
+          "Ε",
+          "Ζ",
+          "Η",
+          "Θ",
+          "Ι",
+          "Κ",
+          "Λ",
+          "Μ",
+          "Ν",
+          "Ξ",
+          "Ο",
+          "Π",
+          "Ρ",
+          "Σ",
+          "Τ",
+          "Υ",
+          "Φ",
+          "Χ",
+          "Ψ",
+          "Ω"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "GreekLowerCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "α",
+          "β",
+          "γ",
+          "δ",
+          "ε",
+          "ζ",
+          "η",
+          "θ",
+          "ι",
+          "κ",
+          "λ",
+          "μ",
+          "ν",
+          "ξ",
+          "ο",
+          "π",
+          "ρ",
+          "σ",
+          "τ",
+          "υ",
+          "φ",
+          "χ",
+          "ψ",
+          "ω"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "HebrewNumericSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "א",
+          "ב",
+          "ג",
+          "ד",
+          "ה",
+          "ו",
+          "ז",
+          "ח",
+          "ט",
+          "י",
+          "כ",
+          "ל",
+          "מ",
+          "נ",
+          "ס",
+          "ע",
+          "פ",
+          "צ",
+          "ק",
+          "ר",
+          "ש",
+          "ת"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "KatakanaIrohaCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "イ",
+          "ロ",
+          "ハ",
+          "ニ",
+          "ホ",
+          "ヘ",
+          "ト",
+          "チ",
+          "リ",
+          "ヌ",
+          "ル",
+          "ヲ",
+          "ワ",
+          "カ",
+          "ヨ",
+          "タ",
+          "レ",
+          "ソ",
+          "ツ",
+          "ネ",
+          "ナ",
+          "ラ",
+          "ム",
+          "ウ",
+          "ヰ",
+          "ノ",
+          "オ",
+          "ク",
+          "ヤ",
+          "マ",
+          "ケ",
+          "フ",
+          "コ",
+          "エ",
+          "テ",
+          "ア",
+          "サ",
+          "キ",
+          "ユ",
+          "メ",
+          "ミ",
+          "シ",
+          "ヱ",
+          "ヒ",
+          "モ",
+          "セ",
+          "ス"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "KatakanaCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "ア",
+          "イ",
+          "ウ",
+          "エ",
+          "オ",
+          "カ",
+          "キ",
+          "ク",
+          "ケ",
+          "コ",
+          "サ",
+          "シ",
+          "ス",
+          "セ",
+          "ソ",
+          "タ",
+          "チ",
+          "ツ",
+          "テ",
+          "ト",
+          "ナ",
+          "ニ",
+          "ヌ",
+          "ネ",
+          "ノ",
+          "ハ",
+          "ヒ",
+          "フ",
+          "ヘ",
+          "ホ",
+          "マ",
+          "ミ",
+          "ム",
+          "メ",
+          "モ",
+          "ヤ",
+          "ユ",
+          "ヨ",
+          "ラ",
+          "リ",
+          "ル",
+          "レ",
+          "ロ",
+          "ワ",
+          "ヲ",
+          "ン"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "HangulCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "가",
+          "나",
+          "다",
+          "라",
+          "마",
+          "바",
+          "사",
+          "아",
+          "자",
+          "차",
+          "카",
+          "타",
+          "파",
+          "하"
+        ],
+        "expansion_rule": "prepend_prefix"
+      }
+    },
+    "ArabicAbjadCharacterSequence": {
+      "type": "CharacterSequence",
+      "properties": {
+        "characters": [
+          "أ",
+          "ب",
+          "ج",
+          "د",
+          "ه",
+          "و",
+          "ز",
+          "ح",
+          "ط",
+          "ي",
+          "ك",
+          "ل",
+          "م",
+          "ن",
+          "س",
+          "ع",
+          "ف",
+          "ص",
+          "ق",
+          "ر",
+          "ش",
+          "ت",
+          "ث",
+          "خ",
+          "ذ",
+          "ض",
+          "ظ",
+          "غ"
+        ],
+        "expansion_rule": "prepend_prefix",
+        "char_direction": "rtl"
+      }
+    }
+  },
+  "label_vocabulary": {
+    "clause": "Clause",
+    "subclause": "Clause",
+    "annex": "Annex",
+    "appendix": "Appendix",
+    "section": "Section",
+    "figure": "Figure",
+    "table": "Table",
+    "formula": "Formula",
+    "inequality": "Inequality",
+    "note": "NOTE",
+    "note_xref": "NOTE",
+    "note_to_entry": "Note { $n } to entry",
+    "note_to_entry_xref": "{ $parent }, Note { $n } to entry",
+    "example": "EXAMPLE",
+    "example_xref": "EXAMPLE",
+    "termexample": "EXAMPLE",
+    "list": "List",
+    "introduction": "Introduction",
+    "norm_annex": "normative",
+    "inform_annex": "informative"
+  }
+}

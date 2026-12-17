@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import functools
 import importlib.resources
+import json
 import os
 import re
 from dataclasses import dataclass, field
@@ -58,276 +59,31 @@ class SequenceExhaustedError(KaleidlError):
     """A sequence is asked for a position it cannot produce."""
 
 
-CYRILLIC_UPPER = [
-    "А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "Й", "К", "Л", "М", "Н",
-    "О", "П", "Р", "С", "Т", "У", "Ф", "Х", "Ц", "Ч", "Ш", "Щ", "Ъ", "Ы",
-    "Ь", "Э", "Ю", "Я",
-]
-CYRILLIC_LOWER = [c.lower() for c in CYRILLIC_UPPER]
-GREEK_UPPER = [
-    "Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η", "Θ", "Ι", "Κ", "Λ", "Μ", "Ν", "Ξ",
-    "Ο", "Π", "Ρ", "Σ", "Τ", "Υ", "Φ", "Χ", "Ψ", "Ω",
-]
-GREEK_LOWER = [c.lower() for c in GREEK_UPPER]
-HEBREW = [
-    "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "כ", "ל", "מ", "נ",
-    "ס", "ע", "פ", "צ", "ק", "ר", "ש", "ת",
-]
-KATAKANA_IROHA = [
-    "イ", "ロ", "ハ", "ニ", "ホ", "ヘ", "ト", "チ", "リ", "ヌ", "ル", "ヲ",
-    "ワ", "カ", "ヨ", "タ", "レ", "ソ", "ツ", "ネ", "ナ", "ラ", "ム", "ウ",
-    "ヰ", "ノ", "オ", "ク", "ヤ", "マ", "ケ", "フ", "コ", "エ", "テ", "ア",
-    "サ", "キ", "ユ", "メ", "ミ", "シ", "ヱ", "ヒ", "モ", "セ", "ス",
-]
-KATAKANA = [
-    "ア", "イ", "ウ", "エ", "オ", "カ", "キ", "ク", "ケ", "コ", "サ", "シ",
-    "ス", "セ", "ソ", "タ", "チ", "ツ", "テ", "ト", "ナ", "ニ", "ヌ", "ネ",
-    "ノ", "ハ", "ヒ", "フ", "ヘ", "ホ", "マ", "ミ", "ム", "メ", "モ", "ヤ",
-    "ユ", "ヨ", "ラ", "リ", "ル", "レ", "ロ", "ワ", "ヲ", "ン",
-]
-HANGUL = [
-    "가", "나", "다", "라", "마", "바", "사", "아", "자", "차", "카", "타",
-    "파", "하",
-]
-ARABIC_ABJAD = [
-    "أ", "ب", "ج", "د", "ه", "و", "ز", "ح", "ط", "ي", "ك", "ل", "م", "ن",
-    "س", "ع", "ف", "ص", "ق", "ر", "ش", "ت", "ث", "خ", "ذ", "ض", "ظ", "غ",
-]
+@functools.lru_cache(maxsize=1)
+def _builtins_data() -> dict:
+    """The runtime-independent built-ins (builtins.json, the
+    mn112-builtins/1 SSOT shared by every runtime): default sequences,
+    labeling formats and the default English label vocabulary."""
+    text = (
+        importlib.resources.files("kaleidl") / "builtins.json"
+    ).read_text(encoding="utf-8")
+    return json.loads(text)
 
 
-def _numeric_spec(fmt):
-    return ("NumericSequence", {
-        "initial_value": 1, "increment": 1, "format": fmt,
-    })
-
+_builtins = _builtins_data()
 
 # The default sequences required of a LADL-compliant runtime (MN 112
-# "NumericSequence"); built fresh on each lookup — the thirty-four MN 112
-# default sequences by instance name. Fifteen come from the published
-# spec; the enclosed, positional, letter-numeral and ledger families from
-# its sequences amendment; the four national-standards character
-# sequences (the iroha and gojuon katakana, hangul and the Arabic abjad)
-# from the i18n/l10n alignment.
+# "NumericSequence"), loaded from the shared definitions.
 BUILTIN_SEQUENCE_SPECS = {
-    "DecimalNumericSequence": _numeric_spec("decimal"),
-    "ArabicNumericSequence": _numeric_spec("arabic_indic"),
-    "ArabicIndicNumericSequence": (
-        "NumericSequence",
-        {"initial_value": 1, "increment": 1, "format": "arabic_indic",
-         "char_direction": "rtl"},
-    ),
-    "RomanUpperNumericSequence": _numeric_spec("roman_upper"),
-    "RomanLowerNumericSequence": _numeric_spec("roman_lower"),
-    "AlphaUpperNumericSequence": _numeric_spec("alpha_upper"),
-    "AlphaLowerNumericSequence": _numeric_spec("alpha_lower"),
-    "ChineseNumericSequence": _numeric_spec("chinese"),
-    "JapaneseNumericSequence": _numeric_spec("japanese"),
-    "KoreanNumericSequence": _numeric_spec("korean"),
-    # MN 112 "Enclosed sequences".
-    "CircledNumericSequence": _numeric_spec("circled"),
-    "ParenthesizedNumericSequence": _numeric_spec("parenthesized"),
-    "CJKCircledNumericSequence": _numeric_spec("cjk_circled"),
-    # MN 112 "Positional numeral systems (extended)".
-    "ThaiNumericSequence": _numeric_spec("thai"),
-    "DevanagariNumericSequence": _numeric_spec("devanagari"),
-    "BengaliNumericSequence": _numeric_spec("bengali"),
-    "KhmerNumericSequence": _numeric_spec("khmer"),
-    "LaoNumericSequence": _numeric_spec("lao"),
-    "MyanmarNumericSequence": _numeric_spec("myanmar"),
-    # The extended Arabic-Indic digits are a right-to-left sequence.
-    "ExtendedArabicNumericSequence": (
-        "NumericSequence",
-        {"initial_value": 1, "increment": 1, "format": "extended_arabic",
-         "char_direction": "rtl"},
-    ),
-    # MN 112 "Letter-numeral traditions".
-    "ArmenianNumericSequence": _numeric_spec("armenian"),
-    "GeorgianNumericSequence": _numeric_spec("georgian"),
-    "EthiopicNumericSequence": _numeric_spec("ethiopic"),
-    # MN 112 "Ledger numerals": the counter form, then the
-    # financial-instrument form of the same numerals.
-    "ChineseLedgerNumericSequence": _numeric_spec("chinese_ledger"),
-    "ChineseLedgerFinancialNumericSequence": (
-        _numeric_spec("chinese_ledger_financial")
-    ),
-    "CyrillicUpperCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(CYRILLIC_UPPER), "expansion_rule": "prepend_prefix"},
-    ),
-    "CyrillicLowerCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(CYRILLIC_LOWER), "expansion_rule": "prepend_prefix"},
-    ),
-    "GreekUpperCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(GREEK_UPPER), "expansion_rule": "prepend_prefix"},
-    ),
-    "GreekLowerCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(GREEK_LOWER), "expansion_rule": "prepend_prefix"},
-    ),
-    "HebrewNumericSequence": (
-        "CharacterSequence",
-        {"characters": list(HEBREW), "expansion_rule": "prepend_prefix"},
-    ),
-    # The national-standards character sequences: the Japanese iroha and
-    # gojuon orderings, the Korean alphabet and the Arabic abjad.
-    "KatakanaIrohaCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(KATAKANA_IROHA), "expansion_rule": "prepend_prefix"},
-    ),
-    "KatakanaCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(KATAKANA), "expansion_rule": "prepend_prefix"},
-    ),
-    "HangulCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(HANGUL), "expansion_rule": "prepend_prefix"},
-    ),
-    # The Arabic abjad is written right to left.
-    "ArabicAbjadCharacterSequence": (
-        "CharacterSequence",
-        {"characters": list(ARABIC_ABJAD), "expansion_rule": "prepend_prefix",
-         "char_direction": "rtl"},
-    ),
+    name: (spec["type"], dict(spec["properties"]))
+    for name, spec in _builtins["sequences"].items()
 }
-
-@dataclass(frozen=True)
-class CjkGrammar:
-    """One East-Asian compound-numeral grammar: the digit table, the three
-    magnitude markers inside a four-digit group and the markers of the
-    groups beyond it. The Chinese, Japanese and Korean systems and the
-    amendment's two Chinese ledger conventions all compound alike — they
-    differ only in this table."""
-
-    units: tuple[str, ...]
-    ten: str
-    hundred: str
-    thousand: str
-    # The 10^4 group markers, least significant first — 万, 亿. Above the
-    # last of them the grammar repeats it, as the additive traditions
-    # repeat their largest letter above their tables.
-    groups: tuple[str, ...]
-    # The financial-instrument rule: the tens position always carries its
-    # unit, so 10 reads 壹拾 and 110 壹佰壹拾, where the common numerals
-    # drop a lone unit before the tens marker (十, 一百十).
-    mandatory_unit_on_tens: bool
-    # An empty position inside a compound reads 零 — 105 = 壹佰零伍 —
-    # where the common numerals leave it unmarked (一百五).
-    zero_on_empty_position: bool
-
-
-# The alteration-resistant "ledger" digits (壹, 贰, 叁 …), shared by the
-# two ledger conventions; the common numerals spell the same values
-# 一, 二, 三 ….
-LEDGER_UNITS = ("零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖")
 
 
 class Formatters:
     """Labeling formats: renders a 1-based numeric value in a particular
-    alphanumeric system (MN 112 "labeling format"). Raises on an unknown
-    format or a non-positive value."""
-
-    ROMAN = [
-        (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"),
-        (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"),
-        (5, "V"), (4, "IV"), (1, "I"),
-    ]
-
-    # The Armenian letter-numeral tradition (MN 112 "Letter-numeral
-    # traditions"), descending: units Ա–Թ (1–9, U+0531–U+0539), decades
-    # Ժ–Ղ (10–90, U+053A–U+0542), hundreds Ճ–Ջ (100–900, U+0543–U+054B) and
-    # thousands Ռ onwards (1000–9000, U+054C–U+0554). Additive with no
-    # subtractive forms — ԺԱ = 11 — as in CLDR's `%armenian-upper` rules.
-    ARMENIAN = [
-        (9000, "Ք"), (8000, "Փ"), (7000, "Ւ"), (6000, "Ց"), (5000, "Ր"),
-        (4000, "Տ"), (3000, "Վ"), (2000, "Ս"), (1000, "Ռ"),
-        (900, "Ջ"), (800, "Պ"), (700, "Չ"), (600, "Ո"), (500, "Շ"),
-        (400, "Ն"), (300, "Յ"), (200, "Մ"), (100, "Ճ"),
-        (90, "Ղ"), (80, "Ձ"), (70, "Հ"), (60, "Կ"), (50, "Ծ"),
-        (40, "Խ"), (30, "Լ"), (20, "Ի"), (10, "Ժ"),
-        (9, "Թ"), (8, "Ը"), (7, "Է"), (6, "Զ"), (5, "Ե"),
-        (4, "Դ"), (3, "Գ"), (2, "Բ"), (1, "Ա"),
-    ]
-
-    # The Georgian letter-numeral tradition, descending. Unlike Armenian
-    # the numeral alphabet is not the modern letter order — it runs
-    # through the archaic letters ჱ (8), ჲ (60), ჴ (7000) and ჵ (10000) —
-    # so the values are spelled out one by one (CLDR's `%georgian` rules;
-    # the Mkhedruli letters carry no numeric property in the UCD).
-    GEORGIAN = [
-        (10000, "ჵ"), (9000, "ჰ"), (8000, "ჯ"), (7000, "ჴ"), (6000, "ხ"),
-        (5000, "ჭ"), (4000, "წ"), (3000, "ძ"), (2000, "ც"), (1000, "ჩ"),
-        (900, "შ"), (800, "ყ"), (700, "ღ"), (600, "ქ"), (500, "ფ"),
-        (400, "უ"), (300, "ტ"), (200, "ს"), (100, "რ"),
-        (90, "ჟ"), (80, "პ"), (70, "ო"), (60, "ჲ"), (50, "ნ"),
-        (40, "მ"), (30, "ლ"), (20, "კ"), (10, "ი"),
-        (9, "თ"), (8, "ჱ"), (7, "ზ"), (6, "ვ"), (5, "ე"),
-        (4, "დ"), (3, "გ"), (2, "ბ"), (1, "ა"),
-    ]
-
-    CJK = {
-        "chinese": CjkGrammar(
-            units=("零", "一", "二", "三", "四", "五", "六", "七", "八", "九"),
-            ten="十", hundred="百", thousand="千",
-            groups=("万", "亿"),
-            mandatory_unit_on_tens=False, zero_on_empty_position=False,
-        ),
-        "japanese": CjkGrammar(
-            units=("零", "一", "二", "三", "四", "五", "六", "七", "八", "九"),
-            ten="十", hundred="百", thousand="千",
-            groups=("万", "億"),
-            mandatory_unit_on_tens=False, zero_on_empty_position=False,
-        ),
-        "korean": CjkGrammar(
-            units=("영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"),
-            ten="십", hundred="백", thousand="천",
-            groups=("만", "억"),
-            mandatory_unit_on_tens=False, zero_on_empty_position=False,
-        ),
-        # The alteration-resistant "ledger" numerals (壹, 贰, 叁...) over
-        # the same grammar, with the ledger markers 拾, 佰, 仟 (MN 112
-        # "Ledger numerals": compounds follow the Chinese numeral grammar).
-        # This is the counter form: the tens position drops its lone unit,
-        # so 10 reads 拾 and 11 拾壹, as CLDR's zh
-        # `%spellout-cardinal-financial` rules it (`10: 拾[>>]`).
-        "chinese_ledger": CjkGrammar(
-            units=LEDGER_UNITS,
-            ten="拾", hundred="佰", thousand="仟",
-            groups=("万", "亿"),
-            mandatory_unit_on_tens=False, zero_on_empty_position=False,
-        ),
-        # The financial-instrument form of the same numerals: the tens
-        # position carries its unit — 10 壹拾, 11 壹拾壹, 110 壹佰壹拾 — and
-        # an empty position reads 零 (105 壹佰零伍), the composition CLDR's
-        # zh `%spellout-cardinal` gives the common numerals. The hundreds
-        # and thousands never drop their unit, so they take no extra one
-        # (100 壹佰, 1000 壹仟).
-        "chinese_ledger_financial": CjkGrammar(
-            units=LEDGER_UNITS,
-            ten="拾", hundred="佰", thousand="仟",
-            groups=("万", "亿"),
-            mandatory_unit_on_tens=True, zero_on_empty_position=True,
-        ),
-    }
-
-    # The positional numeral systems are digit mappings of the decimal
-    # positional system (MN 112 "Positional numeral systems (extended)"):
-    # each carries the same compounding behavior as the decimal digits and
-    # differs only in the code point its zero sits at — Arabic-Indic
-    # U+0660, Thai U+0E50, Devanagari U+0966, Bengali U+09E6, Khmer
-    # U+17E0, Lao U+0ED0, Myanmar U+1040 and the extended Arabic-Indic
-    # digits U+06F0.
-    POSITIONAL_ZEROS = {
-        "arabic_indic": 0x0660,
-        "extended_arabic": 0x06F0,
-        "devanagari": 0x0966,
-        "bengali": 0x09E6,
-        "myanmar": 0x1040,
-        "thai": 0x0E50,
-        "lao": 0x0ED0,
-        "khmer": 0x17E0,
-    }
+    alphanumeric system (MN 112 "labeling format"). The rules are
+    data-driven from builtins.json's formats section."""
 
     @classmethod
     def format(cls, fmt: str, number: int) -> str:
@@ -335,50 +91,53 @@ class Formatters:
             raise ResolutionError(
                 f"sequence value must be positive, got {number}"
             )
-        if fmt == "decimal":
+        spec = _builtins["formats"].get(fmt)
+        if spec is None:
+            raise ResolutionError(f"unknown labeling format: {fmt!r}")
+        kind = spec["kind"]
+        if kind == "decimal":
             return str(number)
-        if fmt == "roman_upper":
-            return cls._roman(number)
-        if fmt == "roman_lower":
-            return cls._roman(number).lower()
-        if fmt == "alpha_upper":
-            return cls._alpha(number)
-        if fmt == "alpha_lower":
-            return cls._alpha(number).lower()
-        if fmt in cls.POSITIONAL_ZEROS:
-            return cls._positional(cls.POSITIONAL_ZEROS[fmt], number)
-        if fmt == "circled":
-            return cls._circled(number)
-        if fmt == "parenthesized":
-            return cls._parenthesized(number)
-        if fmt == "cjk_circled":
-            return cls._cjk_circled(number)
-        if fmt == "armenian":
-            return cls._additive(number, cls.ARMENIAN)
-        if fmt == "georgian":
-            return cls._additive(number, cls.GEORGIAN)
-        if fmt == "ethiopic":
-            return cls._ethiopic(number)
-        if fmt in cls.CJK:
-            return cls._east_asian(fmt, number)
+        if kind == "additive":
+            out = cls._additive(number, spec["table"])
+            return out.lower() if spec.get("lowercase") else out
+        if kind == "bijective_alpha":
+            radix = spec.get("radix", 26)
+            first = spec.get("first", 65)
+            return "".join(
+                chr(first + d - 1) for d in cls.digits(number, radix)
+            )
+        if kind == "positional":
+            return cls._positional(spec["zero"], number)
+        if kind == "enclosed":
+            return cls._enclosed(fmt, spec, number)
+        if kind == "cjk":
+            return cls._cjk(spec, number)
+        if kind == "ethiopic":
+            return cls._ethiopic(spec, number)
         raise ResolutionError(f"unknown labeling format: {fmt!r}")
 
     @classmethod
-    def _roman(cls, number: int) -> str:
-        return cls._additive(number, cls.ROMAN)
+    def roman(cls, number: int) -> str:
+        return cls.format("roman_upper", number)
+
+    @classmethod
+    def alpha(cls, number: int) -> str:
+        return cls.format("alpha_upper", number)
+
+    @classmethod
+    def arabic_indic(cls, number: int) -> str:
+        return cls.format("arabic_indic", number)
+
+    @classmethod
+    def east_asian(cls, fmt: str, number: int) -> str:
+        return cls.format(fmt, number)
 
     @staticmethod
-    def _additive(number: int, table: list[tuple[int, str]]) -> str:
-        """The greedy descending additive algorithm — the Roman-numeral
-        algorithm, shared by every additive letter-numeral tradition: the
-        largest table value not above the remainder is emitted and
-        subtracted. A value above the table's largest entry therefore
-        repeats that entry (4000 = MMMM), which is how the traditions
-        without a mark above their top letter extend."""
+    def _additive(number: int, table) -> str:
         out = ""
         n = number
         for value, letters in table:
-            while n >= value:
+            while n >= value and value > 0:
                 out += letters
                 n -= value
         return out
@@ -388,22 +147,28 @@ class Formatters:
         return "".join(chr(zero + int(digit)) for digit in str(number))
 
     @classmethod
-    def _alpha(cls, number: int) -> str:
-        return "".join(chr(64 + d) for d in cls.digits(number, 26))
+    def _enclosed(cls, fmt: str, spec: dict, number: int) -> str:
+        for from_value, to_value, base in spec.get("ranges", []):
+            if from_value <= number <= to_value:
+                return chr(base + number - from_value)
+        fallback = spec.get("fallback_format", "decimal")
+        rendered = cls.format(fallback, number)
+        template = spec.get("fallback_template")
+        if template is not None:
+            rendered = template.replace("{value}", rendered)
+        return rendered
 
     @classmethod
-    def _east_asian(cls, fmt: str, number: int) -> str:
-        grammar = cls.CJK[fmt]
-        units = grammar.units
-        markers = (grammar.thousand, grammar.hundred, grammar.ten)
+    def _cjk(cls, spec: dict, number: int) -> str:
+        units = spec["units"]
+        markers = (spec["thousand"], spec["hundred"], spec["ten"])
         groups = cls._cjk_groups(number)
+        group_markers = spec["groups"]
+        mandatory = spec.get("mandatory_unit_on_tens", False)
+        zero_on_empty = spec.get("zero_on_empty_position", False)
         out = ""
-        # An empty position passed inside the compound: the financial
-        # ledger form marks it 零 before the next digit, the common
-        # numerals do not.
         empty_position = False
         for index, group in enumerate(groups):
-            # An entire group left empty is skipped — 壹亿, not 壹亿万.
             if group == 0:
                 continue
             digits = (
@@ -414,29 +179,23 @@ class Formatters:
                     if out:
                         empty_position = True
                     continue
-                if empty_position and grammar.zero_on_empty_position:
+                if empty_position and zero_on_empty:
                     out += units[0]
                 empty_position = False
                 if position < 3:
-                    # The hundreds and thousands always carry their unit;
-                    # the tens position drops a lone one in the common
-                    # numerals.
                     out += cls._compound(
                         units, digit, markers[position],
-                        drop_single_unit=(
-                            position == 2 and not grammar.mandatory_unit_on_tens
-                        ),
+                        drop_single_unit=(position == 2 and not mandatory),
                     )
                 else:
                     out += units[digit]
-            out += cls._cjk_group_marker(grammar, len(groups) - index - 1)
+            group_index = len(groups) - index - 1
+            if group_index > 0:
+                out += group_markers[min(group_index - 1, len(group_markers) - 1)]
         return out
 
     @staticmethod
     def _cjk_groups(number: int) -> list[int]:
-        """The number as four-digit groups, most significant first —
-        12,345,678 reads as the groups 1234 and 5678 — the unit the CJK
-        grammars compose."""
         groups = []
         rest = number
         while rest > 0:
@@ -445,94 +204,41 @@ class Formatters:
         return groups
 
     @staticmethod
-    def _cjk_group_marker(grammar: CjkGrammar, index: int) -> str:
-        """The marker of the group `index` places above the units: none
-        for the units group, then 万, 亿, and the last marker repeated
-        beyond them."""
-        if index == 0:
-            return ""
-        return grammar.groups[min(index - 1, len(grammar.groups) - 1)]
-
-    # Enclosed numerals (MN 112 "Enclosed sequences"): the enclosed forms
-    # cover a fixed range and the sequence falls back past it — to the
-    # plain decimal for the circled (beyond 50) and parenthesized (beyond
-    # 20) forms, and to the Chinese compound numerals for the circled CJK
-    # forms (beyond 10).
-
-    @classmethod
-    def _circled(cls, number: int) -> str:
-        """Circled decimal numbers: ① … ⑳ (U+2460–U+2473), then the
-        extended circled forms ㉑ … ㉟ (U+3251–U+325F) and ㊱ … ㊿
-        (U+32B1–U+32BF), then plain decimals."""
-        if 1 <= number <= 20:
-            return chr(0x2460 + number - 1)
-        if 21 <= number <= 35:
-            return chr(0x3251 + number - 21)
-        if 36 <= number <= 50:
-            return chr(0x32B1 + number - 36)
-        return str(number)
-
-    @classmethod
-    def _parenthesized(cls, number: int) -> str:
-        """Decimal numbers in parentheses: ⑴ … ⒇ (U+2474–U+2487), then
-        the plain decimal in ordinary parentheses — (21), (22)."""
-        if number <= 20:
-            return chr(0x2474 + number - 1)
-        return f"({number})"
-
-    @classmethod
-    def _cjk_circled(cls, number: int) -> str:
-        """Circled CJK numerals: ㊀ … ㊉ (U+3280–U+3289), then the plain
-        Chinese compound numerals — 十一, 十二."""
-        if number <= 10:
-            return chr(0x3280 + number - 1)
-        return cls._east_asian("chinese", number)
-
-    # Ethiopic numerals, the huēta tradition (MN 112 "Letter-numeral
-    # traditions"): units ፩–፱ (U+1369–U+1371), tens ፲–፺ (U+1372–U+137A),
-    # the hundred mark ፻ (U+137B) and the ten-thousand mark ፼ (U+137C).
-    # Tens precede units (፲፩ = 11); a mark carries the count before it,
-    # the bare mark standing for one — ፻ = 100, ፪፻ = 200, ፲፻ = 1000,
-    # ፼ = 10000 — as in CLDR's `%ethiopic` rules.
-
-    @classmethod
-    def _ethiopic(cls, number: int) -> str:
-        if number >= 10_000:
-            return cls._ethiopic_mark(number, 10_000, "\U0000137C")
-        if number >= 100:
-            return cls._ethiopic_mark(number, 100, "\U0000137B")
-        out = ""
-        tens, ones = divmod(number, 10)
-        if tens > 0:
-            out += cls._ethiopic_digit(0x1372, tens)
-        if ones > 0:
-            out += cls._ethiopic_digit(0x1369, ones)
-        return out
-
-    @classmethod
-    def _ethiopic_mark(cls, number: int, scale: int, mark: str) -> str:
-        """The Ethiopic mark composition: the count before `mark` —
-        spelled out again, and omitted when it is one — then the
-        remainder."""
-        out = ""
-        count = number // scale
-        if count > 1:
-            out += cls._ethiopic(count)
-        out += mark
-        rest = number % scale
-        if rest > 0:
-            out += cls._ethiopic(rest)
-        return out
-
-    @staticmethod
-    def _ethiopic_digit(base: int, digit: int) -> str:
-        return chr(base + digit - 1)
-
-    @staticmethod
     def _compound(units, count: int, marker: str,
                   drop_single_unit: bool = True) -> str:
         prefix = "" if count == 1 and drop_single_unit else units[count]
         return f"{prefix}{marker}"
+
+    @classmethod
+    def _ethiopic(cls, spec: dict, number: int) -> str:
+        if number >= 10_000:
+            return cls._ethiopic_mark(
+                number, 10_000, spec["ten_thousand_mark"], spec
+            )
+        if number >= 100:
+            return cls._ethiopic_mark(number, 100, spec["hundred_mark"], spec)
+        units = spec["units"]
+        tens = spec["tens"]
+        out = ""
+        t, o = divmod(number, 10)
+        if t > 0:
+            out += tens[t - 1]
+        if o > 0:
+            out += units[o - 1]
+        return out
+
+    @classmethod
+    def _ethiopic_mark(cls, number: int, scale: int, mark: str,
+                      spec: dict) -> str:
+        out = ""
+        count = number // scale
+        if count > 1:
+            out += cls._ethiopic(spec, count)
+        out += mark
+        rest = number % scale
+        if rest > 0:
+            out += cls._ethiopic(spec, rest)
+        return out
 
     @staticmethod
     def digits(number: int, radix: int) -> list[int]:
@@ -861,31 +567,9 @@ def _prefixes_for(sequence: Instance, chars: list[str]) -> list[str]:
     return prefixes if prefixes else chars
 
 
-# The English label vocabulary backing {key} tokens in template
-# patterns — the isodoc i18n key set, so a host document's i18n table
-# slots in directly through Engine(labels:).
-LABEL_VOCABULARY = {
-    "clause": "Clause",
-    "subclause": "Clause",
-    "annex": "Annex",
-    "appendix": "Appendix",
-    "section": "Section",
-    "figure": "Figure",
-    "table": "Table",
-    "formula": "Formula",
-    "inequality": "Inequality",
-    "note": "NOTE",
-    "note_xref": "NOTE",
-    "note_to_entry": "Note { $n } to entry",
-    "note_to_entry_xref": "{ $parent }, Note { $n } to entry",
-    "example": "EXAMPLE",
-    "example_xref": "EXAMPLE",
-    "termexample": "EXAMPLE",
-    "list": "List",
-    "introduction": "Introduction",
-    "norm_annex": "normative",
-    "inform_annex": "informative",
-}
+# The English label vocabulary backing {key} tokens in template patterns —
+# loaded from the shared builtins.json definitions (the isodoc i18n key set).
+LABEL_VOCABULARY = dict(_builtins["label_vocabulary"])
 
 PLACEHOLDER = re.compile(r"%pn|%parent|%self|%h|%n|\{([A-Za-z][A-Za-z0-9_]*)\}")
 
@@ -1281,19 +965,6 @@ class Resolver:
         return chain
 
 
-PROFILE_SCHEMA = "mn112/1"
-PROFILE_INSTANCE_TYPES = {
-    "LabelStyle",
-    "LabelContext",
-    "Labeller",
-    "LabelTemplate",
-    "NumericSequence",
-    "CharacterSequence",
-    "ContentElement",
-    "Label",
-}
-
-
 class _StrictProfileLoader(yaml.SafeLoader):
     """SafeLoader enforcing the MN 112 "Validation" rejection list for
     the YAML realization: no aliases and no repeated mapping keys."""
@@ -1358,7 +1029,7 @@ def _validate_profile_entries(entries: list[Instance]) -> None:
             "duplicate instance name in profile: " + ", ".join(repeated)
         )
     for entry in entries:
-        if entry.type not in PROFILE_INSTANCE_TYPES:
+        if entry.type not in _builtins["profile_instance_types"]:
             raise ParseError(
                 f"instance {entry.name!r} realizes unknown model {entry.type!r}"
             )
@@ -1389,10 +1060,11 @@ class ProfileLoader:
                 "a YAML realization is a mapping with exactly the keys "
                 "`schema` and `instances`"
             )
-        if data.get("schema") != PROFILE_SCHEMA:
+        expected_schema = _builtins["profile_schema"]
+        if data.get("schema") != expected_schema:
             raise ParseError(
                 f"unsupported schema {data.get('schema')!r}; "
-                f"expected {PROFILE_SCHEMA!r}"
+                f"expected {expected_schema!r}"
             )
         raw_instances = data.get("instances")
         if not isinstance(raw_instances, list):
