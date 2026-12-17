@@ -23,6 +23,7 @@ from kaleidl import (
     Profile,
     Registry,
     ResolutionError,
+    Resolver,
     Result,
     SequenceExhaustedError,
     load_profile,
@@ -510,3 +511,45 @@ def test_profile_element_and_label_lookups():
     assert profile.label("L") is profile.instance("L")
     assert profile.element("S") is None
     assert profile.label("CE") is None
+
+
+def test_resolver_validates_style_references_and_exposes_the_gem_accessors():
+    missing = Profile(instances={
+        "S": Instance(
+            name="S", type="LabelStyle",
+            properties={"name": "S", "labellers": ["id:nope"]},
+        ),
+        "DocumentContext": Instance(
+            name="DocumentContext", type="LabelContext",
+            properties={"name": "document"},
+        ),
+    })
+    with pytest.raises(ResolutionError, match="references undefined instances: id:nope"):
+        Resolver(missing)
+    bad_context = Profile(instances={
+        "L": Instance(
+            name="L", type="Labeller",
+            properties={"id": "l", "context": {"ref": "NoSuch"}, "type": "clause"},
+        ),
+    })
+    with pytest.raises(ResolutionError, match="references undefined context"):
+        Resolver(bad_context)
+
+    profile, _, _, _ = run_vector(
+        "iso_iec_label_style.yaml", "golden-tree.json"
+    )
+    resolver = Resolver(profile)
+    assert resolver.context_name("ClauseContext") == "clause"
+    assert "SubclauseContext" in resolver.contexts_with_parent("ClauseContext")
+    assert "ClauseContext" in resolver.contexts_named("clause")
+    assert resolver.lookup_sequence("DecimalNumericSequence").name == (
+        "DecimalNumericSequence"
+    )
+    assert resolver.sequence_value("DecimalNumericSequence", 2) == "2"
+    assert resolver.sequence_value("", 2) is None
+    with pytest.raises(ResolutionError, match="undefined sequence"):
+        resolver.sequence_value("NoSuchSequence", 1)
+    assert resolver.descendant_labeller("ClauseLabeller", "SubclauseLabeller")
+    assert not resolver.descendant_labeller("SubclauseLabeller", "ClauseLabeller")
+    subclause = profile.labeller("SubclauseLabeller")
+    assert resolver.parent_labeller_name(subclause) == "ClauseLabeller"

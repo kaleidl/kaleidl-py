@@ -1152,6 +1152,38 @@ class Resolver:
 
     def __init__(self, profile: Profile):
         self.profile = profile
+        style = profile.style
+        if style is not None:
+            missing: list[str] = []
+            for reference in style.refs("labellers"):
+                identifier = (
+                    reference[3:]
+                    if reference.startswith("id:")
+                    else reference
+                )
+                if (
+                    profile.labeller_by_id(identifier) is None
+                    and profile.labeller(reference) is None
+                ):
+                    missing.append(reference)
+            for reference in style.refs("contexts"):
+                if profile.context(reference) is None:
+                    missing.append(reference)
+            for reference in style.refs("templates"):
+                if profile.template(reference) is None:
+                    missing.append(reference)
+            for reference in style.refs("sequences"):
+                if (
+                    profile.sequence(reference) is None
+                    and reference not in BUILTIN_SEQUENCE_SPECS
+                ):
+                    missing.append(reference)
+            if missing:
+                style_name = style.properties.get("name", style.name)
+                raise ResolutionError(
+                    f"label style {style_name!r} references undefined "
+                    f"instances: {', '.join(missing)}"
+                )
         self._name_of: dict[int, str] = {}
         self.labellers_by_context: dict[str, dict[str, Instance]] = {}
         for name, inst in profile.instances.items():
@@ -1162,9 +1194,58 @@ class Resolver:
                 raise ResolutionError(
                     f"labeller {name!r} declares no context"
                 )
+            if profile.context(context) is None:
+                raise ResolutionError(
+                    f"labeller {name!r} references undefined context "
+                    f"{context!r}"
+                )
             self._name_of[id(inst)] = name
             element_type = inst.properties.get("type")
             self.labellers_by_context.setdefault(context, {})[element_type] = inst
+
+    def context_name(self, instance_name: str) -> str | None:
+        context = self.profile.context(instance_name)
+        if context is None:
+            return None
+        name = context.properties.get("name")
+        return None if name is None else str(name)
+
+    def contexts_with_parent(self, instance_name: str) -> list[str]:
+        return [
+            name for name in self.profile.context_names()
+            if (context := self.profile.context(name)) is not None
+            and context.ref("parent") == instance_name
+        ]
+
+    def contexts_named(self, element_type: str) -> list[str]:
+        return [
+            name for name in self.profile.context_names()
+            if self.context_name(name) == element_type
+        ]
+
+    def lookup_sequence(self, name: str) -> Instance | None:
+        return self.profile.sequence(name) or Registry.lookup(name)
+
+    def sequence_value(self, sequence_name: str, position: int) -> str | None:
+        if not sequence_name:
+            return None
+        sequence = self.lookup_sequence(sequence_name)
+        if sequence is None:
+            raise ResolutionError(
+                f"undefined sequence: {sequence_name!r}"
+            )
+        return value_for(sequence, position, self.lookup_sequence)
+
+    def descendant_labeller(
+        self, ancestor_name: str, labeller_name: str
+    ) -> bool:
+        return (
+            labeller_name != ancestor_name
+            and ancestor_name in self.ancestor_chain(labeller_name)
+        )
+
+    def parent_labeller_name(self, labeller: Instance) -> str | None:
+        return labeller.ref("parent") or None
 
     def labeller_for_context(
         self, context_name: str, element_type: str

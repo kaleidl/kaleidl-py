@@ -20,6 +20,10 @@ This project does not tag releases; versions are anchored on the version-bump co
   keys.
 - Added: `Profile.element` and `Profile.label` typed lookups (the gem's
   Profile tables; `style` already existed).
+- Added: `Resolver` parity with the gem — LabelStyle reference and
+  labeller-context validation at construction, plus `context_name`,
+  `contexts_with_parent`, `contexts_named`, `lookup_sequence`,
+  `sequence_value`, `descendant_labeller` and `parent_labeller_name`.
 - Added: `Labeller.hierarchical_separator` and the `%h` hierarchical-path
   placeholder (MN 112 "Hierarchical paths") — the mixed ancestor join
   "A 1", "A 1.1"; the native engine follows the core re-pinned to
