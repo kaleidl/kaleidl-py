@@ -660,6 +660,15 @@ class Element:
     # counter changes.
     number: str | None = None
 
+    @property
+    def label_context(self):
+        """The gem's label_context name for the context association."""
+        return self.context
+
+    @label_context.setter
+    def label_context(self, value):
+        self.context = value
+
     def add_child(self, child: "Element") -> "Element":
         self.children.append(child)
         return child
@@ -1609,8 +1618,10 @@ class Engine:
     always validates through the pure Resolver, so profile errors
     raise the same canonical messages on both backends."""
 
-    def __init__(self, profile: Profile, labels: dict | None = None):
-        self.resolved = Resolver(profile)
+    def __init__(self, profile: Profile | Resolver, labels: dict | None = None):
+        self.resolved = (
+            profile if isinstance(profile, Resolver) else Resolver(profile)
+        )
         self.labels_input = labels or {}
         self.plan: list[Entry] = []
         self.totals: dict[tuple, int] = {}

@@ -24,6 +24,8 @@ This project does not tag releases; versions are anchored on the version-bump co
   labeller-context validation at construction, plus `context_name`,
   `contexts_with_parent`, `contexts_named`, `lookup_sequence`,
   `sequence_value`, `descendant_labeller` and `parent_labeller_name`.
+- Added: `Engine` accepts a `Profile` or an existing `Resolver`, and
+  `Element.label_context` aliases `context`.
 - Added: `Labeller.hierarchical_separator` and the `%h` hierarchical-path
   placeholder (MN 112 "Hierarchical paths") — the mixed ancestor join
   "A 1", "A 1.1"; the native engine follows the core re-pinned to

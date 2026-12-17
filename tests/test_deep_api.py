@@ -553,3 +553,16 @@ def test_resolver_validates_style_references_and_exposes_the_gem_accessors():
     assert not resolver.descendant_labeller("SubclauseLabeller", "ClauseLabeller")
     subclause = profile.labeller("SubclauseLabeller")
     assert resolver.parent_labeller_name(subclause) == "ClauseLabeller"
+
+
+def test_engine_accepts_resolver_and_element_label_context_alias():
+    profile, _, _, _ = run_vector(
+        "iso_iec_label_style.yaml", "golden-tree.json"
+    )
+    resolver = Resolver(profile)
+    engine = Engine(resolver)
+    assert engine.resolved is resolver
+    element = Element(type="clause", id="c1")
+    element.label_context = "ClauseContext"
+    assert element.context == "ClauseContext"
+    assert element.label_context == "ClauseContext"
