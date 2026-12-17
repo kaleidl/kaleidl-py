@@ -20,6 +20,7 @@ from kaleidl import (
     Instance,
     KaleidlError,
     Label,
+    Profile,
     Registry,
     ResolutionError,
     Result,
@@ -496,3 +497,16 @@ def test_element_each_walks_the_subtree_depth_first():
     assert [element.id for element in root.each()] == [
         "doc", "c1", "s1", "c2",
     ]
+
+
+def test_profile_element_and_label_lookups():
+    profile = Profile(instances={
+        "S": Instance(name="S", type="LabelStyle"),
+        "CE": Instance(name="CE", type="ContentElement"),
+        "L": Instance(name="L", type="Label"),
+    })
+    assert profile.style is profile.instance("S")
+    assert profile.element("CE") is profile.instance("CE")
+    assert profile.label("L") is profile.instance("L")
+    assert profile.element("S") is None
+    assert profile.label("CE") is None

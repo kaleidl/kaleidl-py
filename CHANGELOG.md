@@ -18,6 +18,8 @@ This project does not tag releases; versions are anchored on the version-bump co
   instance names, unknown model types, malformed or unresolved
   `{ref:}` references, YAML aliases/custom tags and repeated mapping
   keys.
+- Added: `Profile.element` and `Profile.label` typed lookups (the gem's
+  Profile tables; `style` already existed).
 - Added: `Labeller.hierarchical_separator` and the `%h` hierarchical-path
   placeholder (MN 112 "Hierarchical paths") — the mixed ancestor join
   "A 1", "A 1.1"; the native engine follows the core re-pinned to

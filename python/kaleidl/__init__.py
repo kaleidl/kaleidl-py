@@ -618,6 +618,14 @@ class Profile:
     def sequence(self, name: str) -> Instance | None:
         return self._typed(name, "NumericSequence", "CharacterSequence")
 
+    def element(self, name: str) -> Instance | None:
+        """The ContentElement instance (the gem's Profile#element)."""
+        return self._typed(name, "ContentElement")
+
+    def label(self, name: str) -> Instance | None:
+        """The Label instance (the gem's Profile#label)."""
+        return self._typed(name, "Label")
+
     def labeller_names(self) -> list[str]:
         return self._typed_names("Labeller")
 
