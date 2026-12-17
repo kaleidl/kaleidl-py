@@ -6,6 +6,10 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: the LML loader (pure Python and native core) accepts the
+  lutaml-lml `isa Type;` body statement form alongside the MN 112
+  `instance Name < Type` and `Type "Name"` headers, through the unified
+  parsanol `lml` grammar artifact.
 - Fixed: the native path resolves `RHOELLA_CLDR_DATA` from the installed
   `rhoella-cldr` package before delegating to the core (the pure path
   already did), so a CLDR plural catalog works with the extension
@@ -38,6 +42,8 @@ This project does not tag releases; versions are anchored on the version-bump co
   "Validation" enforcement and the shared builtins.json definitions), and
   the native loader errors map through the port's ParseError/
   ResolutionError taxonomy.
+- Changed: the engine core is re-pinned to kaleidl-rs 9078f49 (the
+  unified LML grammar with `isa` body statements).
 
 ## [0.1.18] - 2026-12-15
 
