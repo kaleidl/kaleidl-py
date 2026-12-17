@@ -69,7 +69,7 @@ def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
 
 def test_the_artifact_seal_matches_the_published_snapshot():
     assert LML_ARTIFACT_CHECKSUM == (
-        "sha256:2be6267c036caef844bb7abb7dd4f3d38613a9126647a1eb8c4b8cca4cfe2d4e"
+        "sha256:f393f86ee9962f2003d977998e49f38fbf42a6ead19712b0cf979c25fd1333a4"
     )
 
 
@@ -140,3 +140,13 @@ def test_a_broken_document_raises_parse_failure():
 
     with pytest.raises(ParseFailed):
         load_lml("NotALmlDocument")
+
+
+def test_isa_body_statements_map_to_the_same_instance_type_as_the_header_form():
+    quoted = load_lml('instance "Doc" {\n  isa LabelContext;\n  name = "document"\n}')
+    assert quoted.instance("Doc").type == "LabelContext"
+    assert quoted.instance("Doc").properties == {"name": "document"}
+    bare = load_lml('instance Doc {\n  isa LabelContext\n  name = "document"\n}')
+    assert bare.instance("Doc").type == "LabelContext"
+    with pytest.raises(LmlError, match="instance needs name and type"):
+        load_lml('instance "Doc" {\n  name = "document"\n}')

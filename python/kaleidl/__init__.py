@@ -1154,14 +1154,14 @@ class LmlError(KaleidlError):
 # through the sealed parsanol `lml` grammar artifact.
 #
 # Provenance: parsanol/grammars grammars/lml.parg, artifact
-# sha256:2be6267c036caef844bb7abb7dd4f3d38613a9126647a1eb8c4b8cca4cfe2d4e,
+# sha256:f393f86ee9962f2003d977998e49f38fbf42a6ead19712b0cf979c25fd1333a4,
 # compiled with parsanol 1.5.26. The registry's corpus freezes the
 # kaleidl golden fixtures. Re-vendor the artifact from parsanol/grammars
 # when its seal changes — never hand-edit it here. The seal is a
 # raw-byte digest, so the artifact travels as a vendored data file and
 # PargArtifact re-verifies it on every load.
 LML_ARTIFACT_CHECKSUM = (
-    "sha256:2be6267c036caef844bb7abb7dd4f3d38613a9126647a1eb8c4b8cca4cfe2d4e"
+    "sha256:f393f86ee9962f2003d977998e49f38fbf42a6ead19712b0cf979c25fd1333a4"
 )
 
 
@@ -1245,15 +1245,22 @@ def profile_from_lml_tree(tree) -> Profile:
         # with its quotes; normalize to the bare identifier.
         raw_name = (inst.get("name") or {}).get("value") or ""
         name = _unquote(raw_name) if raw_name.startswith('"') else raw_name
-        instance_type = (inst.get("type") or {}).get("value")
-        if not name or not instance_type:
-            raise LmlError("LML parse tree: instance needs name and type")
         properties = {}
+        isa_type = None
         for entry in _items(inst.get("block")):
-            attr = entry.get("attr") if isinstance(entry, dict) else None
+            if not isinstance(entry, dict):
+                continue
+            isa = entry.get("isa")
+            if isa:
+                isa_type = (isa.get("type") or {}).get("value")
+                continue
+            attr = entry.get("attr")
             if not attr:
                 continue
             properties[_span(attr, "key")] = _map_value(attr)
+        instance_type = (inst.get("type") or {}).get("value") or isa_type
+        if not name or not instance_type:
+            raise LmlError("LML parse tree: instance needs name and type")
         entries.append(
             Instance(name=name, type=instance_type, properties=properties)
         )
