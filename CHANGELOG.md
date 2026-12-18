@@ -6,6 +6,10 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: the sealed LML grammar restricts the `definition` shorthand to
+  the `definition` key and accepts `definition = "..."` as an ordinary
+  assignment; the artifact is re-vendored from parsanol/grammars
+  (`sha256:9ee1ece53ac8b405c6f21fa2c801a976ebcfefbbb46003a2ffbab5cb5d4c9048`).
 - Added: the sealed LML grammar accepts negative integers (descending
   sequence `increment`, negative condition thresholds), matching the
   pure-Ruby parser; the artifact is re-vendored from parsanol/grammars

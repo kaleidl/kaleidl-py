@@ -69,7 +69,7 @@ def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
 
 def test_the_artifact_seal_matches_the_published_snapshot():
     assert LML_ARTIFACT_CHECKSUM == (
-        "sha256:372daf421d08a663a0e987578ef1c80b8b0f44b7553a119aa27f568b7f89c583"
+        "sha256:9ee1ece53ac8b405c6f21fa2c801a976ebcfefbbb46003a2ffbab5cb5d4c9048"
     )
 
 
@@ -161,3 +161,12 @@ def test_negative_integers_map_through_the_lml_loader():
         'instance A < Labeller {\n  condition = {\n    type = "element_count_gt"\n    threshold = -2\n  }\n}'
     )
     assert threshold.instance("A").properties["condition"]["threshold"] == -2
+
+
+def test_definition_shorthand_and_assignment():
+    from parsanol import ParseFailed
+
+    with pytest.raises(ParseFailed):
+        load_lml('instance A < LabelTemplate {\n  name "x"\n}')
+    profile = load_lml('instance A < LabelTemplate {\n  definition = "ordinary"\n}')
+    assert profile.instance("A").properties["definition"] == "ordinary"
