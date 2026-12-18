@@ -69,7 +69,7 @@ def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
 
 def test_the_artifact_seal_matches_the_published_snapshot():
     assert LML_ARTIFACT_CHECKSUM == (
-        "sha256:da23b858e9fca5c71f1a949d25e6aa19e1d80625d380d7e14a60b2f58a14fa7e"
+        "sha256:7d625758c84aee2c7357db189153961b60463e6bbb96d52124f1c88cf4883120"
     )
 
 
@@ -175,3 +175,10 @@ def test_definition_shorthand_and_assignment():
 def test_integer_array_items_map_through_the_lml_loader():
     profile = load_lml("instance A < LabelStyle {\n  values = [1, -2]\n}")
     assert profile.instance("A").properties["values"] == [1, -2]
+
+
+def test_spaced_reference_tokens_map_through_the_lml_loader():
+    profile = load_lml(
+        "instance A < Labeller {\n  x = ref : (DecimalNumericSequence)\n}"
+    )
+    assert profile.instance("A").properties["x"] == {"ref": "DecimalNumericSequence"}
