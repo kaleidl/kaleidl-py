@@ -48,6 +48,8 @@ This project does not tag releases; versions are anchored on the version-bump co
   ResolutionError taxonomy.
 - Changed: the engine core is re-pinned to kaleidl-rs 9078f49 (the
   unified LML grammar with `isa` body statements).
+- Changed: the engine core is re-pinned to kaleidl-rs 4b0a42e (the
+  LML grammar accepting negative integers).
 
 ## [0.1.18] - 2026-12-15
 
