@@ -69,7 +69,7 @@ def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
 
 def test_the_artifact_seal_matches_the_published_snapshot():
     assert LML_ARTIFACT_CHECKSUM == (
-        "sha256:f393f86ee9962f2003d977998e49f38fbf42a6ead19712b0cf979c25fd1333a4"
+        "sha256:372daf421d08a663a0e987578ef1c80b8b0f44b7553a119aa27f568b7f89c583"
     )
 
 
@@ -150,3 +150,14 @@ def test_isa_body_statements_map_to_the_same_instance_type_as_the_header_form():
     assert bare.instance("Doc").type == "LabelContext"
     with pytest.raises(LmlError, match="instance needs name and type"):
         load_lml('instance "Doc" {\n  name = "document"\n}')
+
+
+def test_negative_integers_map_through_the_lml_loader():
+    profile = load_lml(
+        'instance S < NumericSequence {\n  definition = "descending"\n  increment = -1\n}'
+    )
+    assert profile.instance("S").properties["increment"] == -1
+    threshold = load_lml(
+        'instance A < Labeller {\n  condition = {\n    type = "element_count_gt"\n    threshold = -2\n  }\n}'
+    )
+    assert threshold.instance("A").properties["condition"]["threshold"] == -2

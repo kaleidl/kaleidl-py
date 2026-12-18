@@ -6,6 +6,10 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: the sealed LML grammar accepts negative integers (descending
+  sequence `increment`, negative condition thresholds), matching the
+  pure-Ruby parser; the artifact is re-vendored from parsanol/grammars
+  (`sha256:372daf421d08a663a0e987578ef1c80b8b0f44b7553a119aa27f568b7f89c583`).
 - Added: the LML loader (pure Python and native core) accepts the
   lutaml-lml `isa Type;` body statement form alongside the MN 112
   `instance Name < Type` and `Type "Name"` headers, through the unified
