@@ -46,6 +46,8 @@ VECTOR_SETS = [
      "cldr-plurals-tree-labels.json", "cldr-plurals-labels.json"),
     ("mixed_join_label_style.yaml", "mixed-join-tree.json",
      "mixed-join-tree-labels.json", None),
+    ("parent_separator_label_style.yaml", "parent-separator-tree.json",
+     "parent-separator-tree-labels.json", None),
 ]
 
 

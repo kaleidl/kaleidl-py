@@ -1,0 +1,183 @@
+// Labeller#parent_separator, in LML (the SSOT; the YAML realization derives
+// the same instance data). Figures and subfigures declare "-", so they
+// number "1-1" and "1-1-1" while subclauses stay "1.1". The table pair
+// declares nothing and keeps the default join. The `%h` reference templates
+// pin each asset's hierarchical path.
+
+LabelStyle "ParentSeparatorLabelStyle" {
+  name = "Parent Separator Label Style"
+  definition "Labeller#parent_separator: assets join their parent's path with a hyphen while clause levels stay dotted."
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:annex_labeller",
+    "id:annex_clause_labeller",
+    "id:clause_figure_labeller",
+    "id:annex_figure_labeller",
+    "id:figure_labeller",
+    "id:subfigure_labeller",
+    "id:clause_table_labeller",
+    "id:subtable_labeller"
+  ]
+  sequences = [
+    AlphaUpperNumericSequence,
+    DecimalNumericSequence
+  ]
+  templates = [
+    PlainTemplate,
+    ChildTemplate,
+    AssetTemplate,
+    PathTemplate
+  ]
+  contexts = [
+    DocumentContext,
+    ClauseContext,
+    AnnexContext
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context for a clause and its assets"
+}
+
+LabelContext "AnnexContext" {
+  name = "annex"
+  parent = ref:(DocumentContext)
+  definition "Context for an annex and its assets"
+}
+
+LabelTemplate "PlainTemplate" {
+  pattern = "%n"
+  direction = "ltr"
+  definition "The bare value"
+}
+
+LabelTemplate "ChildTemplate" {
+  pattern = "%pn.%n"
+  direction = "ltr"
+  definition "A dotted descendant"
+}
+
+LabelTemplate "AssetTemplate" {
+  pattern = "%pn-%n"
+  direction = "ltr"
+  definition "The parent path, a hyphen and the value"
+}
+
+LabelTemplate "PathTemplate" {
+  pattern = "%h"
+  direction = "ltr"
+  definition "The hierarchical path, so the reference form pins it"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(PlainTemplate)
+  definition "Labeller for clauses"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(ChildTemplate)
+  definition "Subclauses stay dotted under their clause"
+}
+
+Labeller "AnnexLabeller" {
+  id = "annex_labeller"
+  sequence = ref:(AlphaUpperNumericSequence)
+  context = ref:(DocumentContext)
+  type = "annex"
+  template = ref:(PlainTemplate)
+  definition "Labeller for annexes"
+}
+
+Labeller "AnnexClauseLabeller" {
+  id = "annex_clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "clause"
+  template = ref:(ChildTemplate)
+  definition "Clauses stay dotted under their annex"
+}
+
+Labeller "ClauseFigureLabeller" {
+  id = "clause_figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "figure"
+  template = ref:(AssetTemplate)
+  global_template = ref:(PathTemplate)
+  parent_separator = "-"
+  definition "Figures numbered by clause"
+}
+
+Labeller "AnnexFigureLabeller" {
+  id = "annex_figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "figure"
+  template = ref:(AssetTemplate)
+  global_template = ref:(PathTemplate)
+  parent_separator = "-"
+  definition "Figures numbered by annex"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "figure"
+  template = ref:(PlainTemplate)
+  definition "Figures outside a clause or annex"
+}
+
+Labeller "SubfigureLabeller" {
+  id = "subfigure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  parent = ref:(FigureLabeller)
+  type = "subfigure"
+  template = ref:(AssetTemplate)
+  global_template = ref:(PathTemplate)
+  parent_separator = "-"
+  definition "Parts of a figure"
+}
+
+Labeller "ClauseTableLabeller" {
+  id = "clause_table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "table"
+  template = ref:(AssetTemplate)
+  global_template = ref:(PathTemplate)
+  definition "Declares no parent_separator: the default join applies"
+}
+
+Labeller "SubtableLabeller" {
+  id = "subtable_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  parent = ref:(ClauseTableLabeller)
+  type = "subtable"
+  template = ref:(AssetTemplate)
+  global_template = ref:(PathTemplate)
+  definition "Parts of a table without parent_separator"
+}

@@ -1454,10 +1454,14 @@ class Engine:
         # MN 112 Labeller#hierarchical_separator: the separator written
         # after the parent entry's labeller value in the hierarchical
         # path (default "."). A lettered-part labeller declares " ".
-        sep_value = (
-            parent.labeller.properties.get("hierarchical_separator")
-            if parent is not None else None
-        )
+        # This labeller's own `parent_separator` overrides it, so an
+        # asset can join "1-1" under a clause whose subclauses stay "1.1".
+        sep_value = labeller.properties.get("parent_separator")
+        if sep_value is None:
+            sep_value = (
+                parent.labeller.properties.get("hierarchical_separator")
+                if parent is not None else None
+            )
         separator = "." if sep_value is None else str(sep_value)
         if element.number is not None:
             # An explicit number takes no sequence position: it is the

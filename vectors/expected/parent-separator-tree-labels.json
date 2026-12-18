@@ -1,0 +1,70 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "1"
+  },
+  "c1s1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "c1f1": {
+    "assignment": "1-1",
+    "reference": "1-1"
+  },
+  "c1f1a": {
+    "assignment": "1-1-1",
+    "reference": "1-1-1"
+  },
+  "c1f1b": {
+    "assignment": "1-1-2",
+    "reference": "1-1-2"
+  },
+  "c1t1": {
+    "assignment": "1-1",
+    "reference": "1.1"
+  },
+  "c1t1a": {
+    "assignment": "1.1-1",
+    "reference": "1.1.1"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "2"
+  },
+  "c2f1": {
+    "assignment": "2-1",
+    "reference": "2-1"
+  },
+  "c2f2": {
+    "assignment": "2-2",
+    "reference": "2-2"
+  },
+  "c2f2a": {
+    "assignment": "2-2-1",
+    "reference": "2-2-1"
+  },
+  "a": {
+    "assignment": "A",
+    "reference": "A"
+  },
+  "af1": {
+    "assignment": "A-1",
+    "reference": "A-1"
+  },
+  "af1a": {
+    "assignment": "A-1-1",
+    "reference": "A-1-1"
+  },
+  "ac1": {
+    "assignment": "A.1",
+    "reference": "A.1"
+  },
+  "ac1f1": {
+    "assignment": "A-2",
+    "reference": "A-2"
+  },
+  "ac1f1a": {
+    "assignment": "A-2-1",
+    "reference": "A-2-1"
+  }
+}

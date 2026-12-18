@@ -1,0 +1,100 @@
+{
+  "name": "parent-separator-tree",
+  "description": "Labeller#parent_separator: figures and subfigures join their parent's path with a hyphen (1-1, 1-1-1, 2-2-1; A-1, A-1-1 directly in an annex and A-2 inside an annex clause) while subclauses and annex clauses stay dotted (1.1, A.1). Tables declare no parent_separator and their parts keep the default join (1.1-1). The reference form of figures, tables and their parts is the `%h` hierarchical path.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c1s1"
+          },
+          {
+            "type": "figure",
+            "id": "c1f1",
+            "children": [
+              {
+                "type": "subfigure",
+                "id": "c1f1a"
+              },
+              {
+                "type": "subfigure",
+                "id": "c1f1b"
+              }
+            ]
+          },
+          {
+            "type": "table",
+            "id": "c1t1",
+            "children": [
+              {
+                "type": "subtable",
+                "id": "c1t1a"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "figure",
+            "id": "c2f1"
+          },
+          {
+            "type": "figure",
+            "id": "c2f2",
+            "children": [
+              {
+                "type": "subfigure",
+                "id": "c2f2a"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "a",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "figure",
+            "id": "af1",
+            "children": [
+              {
+                "type": "subfigure",
+                "id": "af1a"
+              }
+            ]
+          },
+          {
+            "type": "clause",
+            "id": "ac1",
+            "children": [
+              {
+                "type": "figure",
+                "id": "ac1f1",
+                "children": [
+                  {
+                    "type": "subfigure",
+                    "id": "ac1f1a"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
