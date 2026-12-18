@@ -60,6 +60,8 @@ This project does not tag releases; versions are anchored on the version-bump co
   LML grammar accepting negative integers).
 - Changed: the engine core is re-pinned to kaleidl-rs b81782c (the
   LML grammar with definition-only attribute shorthand).
+- Changed: the engine core is re-pinned to kaleidl-rs 12600bd (the
+  LML grammar accepting integer array items).
 
 ## [0.1.18] - 2026-12-15
 
