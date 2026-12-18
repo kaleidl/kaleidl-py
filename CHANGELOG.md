@@ -66,6 +66,8 @@ This project does not tag releases; versions are anchored on the version-bump co
   LML grammar with definition-only attribute shorthand).
 - Changed: the engine core is re-pinned to kaleidl-rs 12600bd (the
   LML grammar accepting integer array items).
+- Changed: the engine core is re-pinned to kaleidl-rs 958b253 (the
+  LML grammar allowing whitespace and comments around `ref:` tokens).
 
 ## [0.1.18] - 2026-12-15
 
