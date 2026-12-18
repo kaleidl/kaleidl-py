@@ -1154,14 +1154,14 @@ class LmlError(KaleidlError):
 # through the sealed parsanol `lml` grammar artifact.
 #
 # Provenance: parsanol/grammars grammars/lml.parg, artifact
-# sha256:9ee1ece53ac8b405c6f21fa2c801a976ebcfefbbb46003a2ffbab5cb5d4c9048,
+# sha256:da23b858e9fca5c71f1a949d25e6aa19e1d80625d380d7e14a60b2f58a14fa7e,
 # compiled with parsanol 1.5.26. The registry's corpus freezes the
 # kaleidl golden fixtures. Re-vendor the artifact from parsanol/grammars
 # when its seal changes — never hand-edit it here. The seal is a
 # raw-byte digest, so the artifact travels as a vendored data file and
 # PargArtifact re-verifies it on every load.
 LML_ARTIFACT_CHECKSUM = (
-    "sha256:9ee1ece53ac8b405c6f21fa2c801a976ebcfefbbb46003a2ffbab5cb5d4c9048"
+    "sha256:da23b858e9fca5c71f1a949d25e6aa19e1d80625d380d7e14a60b2f58a14fa7e"
 )
 
 

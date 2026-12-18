@@ -69,7 +69,7 @@ def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
 
 def test_the_artifact_seal_matches_the_published_snapshot():
     assert LML_ARTIFACT_CHECKSUM == (
-        "sha256:9ee1ece53ac8b405c6f21fa2c801a976ebcfefbbb46003a2ffbab5cb5d4c9048"
+        "sha256:da23b858e9fca5c71f1a949d25e6aa19e1d80625d380d7e14a60b2f58a14fa7e"
     )
 
 
@@ -170,3 +170,8 @@ def test_definition_shorthand_and_assignment():
         load_lml('instance A < LabelTemplate {\n  name "x"\n}')
     profile = load_lml('instance A < LabelTemplate {\n  definition = "ordinary"\n}')
     assert profile.instance("A").properties["definition"] == "ordinary"
+
+
+def test_integer_array_items_map_through_the_lml_loader():
+    profile = load_lml("instance A < LabelStyle {\n  values = [1, -2]\n}")
+    assert profile.instance("A").properties["values"] == [1, -2]
