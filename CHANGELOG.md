@@ -4,8 +4,10 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
-## [Unreleased]
+## [0.1.21] - 2026-12-19
 
+- Changed: vectors at kaleidl-testsuite v0.1.9 (the
+  `isa_syntax_label_style` profile pair); CI pins `TESTSUITE_REF` v0.1.9.
 - Added: `Labeller.parent_separator` (MN 112 "Hierarchical paths") — the
   separator joining a labeller's value to its parent's hierarchical path,
   overriding the parent's `hierarchical_separator` (e.g. subfigures
