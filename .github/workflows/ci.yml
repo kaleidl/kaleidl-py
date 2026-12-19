@@ -15,8 +15,8 @@ on:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.8, the parent-separator tranche).
-  TESTSUITE_REF: "v0.1.8"
+  # v0.1.9, the isa-syntax conformance profile).
+  TESTSUITE_REF: "v0.1.9"
 
 jobs:
   test:
