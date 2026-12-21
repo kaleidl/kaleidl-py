@@ -1,0 +1,47 @@
+name: Bug report
+description: Wrong label, a crash, or a loader rejecting a valid profile.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. If this is a security issue, do **not** open an
+        issue — report it privately as described in
+        [SECURITY.md](https://github.com/kaleidl/kaleidl-py/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did the engine produce?
+      placeholder: "Expected NOTE 1, got NOTE for the second note."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The profile (LML or YAML) and document tree, or the exact commands you ran.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime and version
+      placeholder: "e.g. kaleidl-py 0.1.22 (native) on Python 3.12"
+    validations:
+      required: true
+  - type: dropdown
+    id: realization
+    attributes:
+      label: Profile realization
+      options:
+        - YAML
+        - LML
+        - Both
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Playground share links, related issues, vector references.

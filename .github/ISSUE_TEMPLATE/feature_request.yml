@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a new capability or an API change.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to label, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the profile language, API or tooling do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Profile language (MN 112 / LADL)
+        - Engine and runtime
+        - LML parser
+        - Sequences
+        - Label catalog (Fluent / rhoella)
+        - Tooling and docs
