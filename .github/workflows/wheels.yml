@@ -19,10 +19,12 @@ name: wheels
 # requires-python floor), so each platform yields ONE wheel covering the
 # whole supported CPython range (3.10+).
 #
-# The smoke matrix covers every platform with a hosted runner; the musl
-# legs run inside Alpine (x86_64 and aarch64). The 32-bit wheels
-# (manylinux armv7l / i686 and musllinux armv7l / i686) are smoked under
-# QEMU in the smoke-qemu job.
+# The smoke matrix covers every platform with a hosted runner (Windows
+# x86 included, on windows-2022 with an x86 interpreter); the musl legs
+# run inside Alpine (x86_64 and aarch64). The 32-bit wheels (manylinux
+# armv7l / i686 and musllinux armv7l / i686) and the big-endian /
+# PowerPC wheels (manylinux ppc64le and s390x) are smoked under QEMU in
+# the smoke-qemu job.
 
 on:
   workflow_dispatch:
@@ -155,6 +157,7 @@ jobs:
           - { name: macos-arm64, runner: macos-15, artifact: wheels-macos-universal2, arch: host }
           - { name: macos-x86_64, runner: macos-15-intel, artifact: wheels-macos-universal2, arch: host }
           - { name: windows-x64, runner: windows-2022, artifact: wheels-win-amd64, arch: x64 }
+          - { name: windows-x86, runner: windows-2022, artifact: wheels-win-x86, arch: x86 }
           - { name: windows-arm64, runner: windows-11-arm, artifact: wheels-win-arm64, arch: arm64 }
     steps:
       - uses: actions/checkout@v7
@@ -219,6 +222,8 @@ jobs:
         include:
           - { name: manylinux-i686, artifact: wheels-manylinux-i686, platform: linux/386, image: i386/python:3.12, flavor: python }
           - { name: manylinux-armv7l, artifact: wheels-manylinux-armv7l, platform: linux/arm/v7, image: arm32v7/python:3.12, flavor: python }
+          - { name: manylinux-ppc64le, artifact: wheels-manylinux-ppc64le, platform: linux/ppc64le, image: ppc64le/python:3.12, flavor: python }
+          - { name: manylinux-s390x, artifact: wheels-manylinux-s390x, platform: linux/s390x, image: s390x/python:3.12, flavor: python }
           - { name: musllinux-i686, artifact: wheels-musllinux-i686, platform: linux/386, image: alpine:3.20, flavor: alpine }
           - { name: musllinux-armv7l, artifact: wheels-musllinux-armv7l, platform: linux/arm/v7, image: alpine:3.20, flavor: alpine }
     steps:
@@ -227,7 +232,7 @@ jobs:
           path: kaleidl-py
       - uses: docker/setup-qemu-action@v3
         with:
-          platforms: arm
+          platforms: 386,arm,ppc64le,s390x
       - uses: actions/download-artifact@v4
         with:
           name: ${{ matrix.artifact }}

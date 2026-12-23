@@ -15,6 +15,12 @@ name: release
 on:
   workflow_dispatch:
 
+# ONE release at a time — duplicate dispatches queue behind an in-flight
+# publish instead of racing it.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
