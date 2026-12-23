@@ -6,10 +6,12 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
-- Changed: CI covers Python 3.10 / 3.12 / 3.15 on ubuntu (macos and
-  windows keep the build-proof legs on 3.12); the classifiers carry
-  3.14 and 3.15. The wheels smoke matrix adds `win-x86` on a hosted
-  runner and `manylinux-ppc64le` / `manylinux-s390x` under QEMU.
+- Changed: CI covers Python 3.10 / 3.12 / 3.14 on ubuntu (macos and
+  windows keep the build-proof legs on 3.12); the classifiers carry 3.14
+  (3.15 is blocked by the pinned `parsanol~=1.8.19.1` — its
+  `_Context.array_hook` breaks on 3.15; see #68). The wheels smoke matrix
+  adds `win-x86` on a hosted runner and `manylinux-ppc64le` /
+  `manylinux-s390x` under QEMU.
 - Changed: CI/release hygiene — least-privilege `permissions`, per-PR
   concurrency, a serialized release group and a Dependabot config
   (github-actions + pip + cargo).
