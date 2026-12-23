@@ -6,6 +6,10 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Changed: dependency floors raised — `PyYAML>=6.0.5`, `rhoella>=0.3.58`,
+  `rhoella-cldr>=0.2.44` (and the `pyo3` build floor 0.30.1). `parsanol`
+  stays `~=1.8.19.1`: that is the newest release on PyPI (the 1.8.20.x
+  line exists only on npm/crates), so the floor cannot rise further.
 - Added: `profile_to_lml(profile)` and `Profile.to_lml()` — the canonical
   LML serializer (the inverse of `load_lml`), matching kaleidl-ts
   `profileToLml` and the Ruby `Kaleidl::Profile#to_lml`. The native
