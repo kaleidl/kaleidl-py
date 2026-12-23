@@ -6,6 +6,11 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: `profile_to_lml(profile)` and `Profile.to_lml()` — the canonical
+  LML serializer (the inverse of `load_lml`), matching kaleidl-ts
+  `profileToLml` and the Ruby `Kaleidl::Profile#to_lml`. The native
+  extension (`kaleidl._native.profile_to_lml`) and the pure-Python
+  fallback agree; the pinned core rev carries the Rust writer.
 - Changed: CI covers Python 3.10 / 3.12 / 3.14 on ubuntu (macos and
   windows keep the build-proof legs on 3.12); the classifiers carry 3.14
   (3.15 is blocked by the pinned `parsanol~=1.8.19.1` — its

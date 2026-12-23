@@ -344,6 +344,12 @@ class Profile:
     def sequence_names(self) -> list[str]:
         return self._typed_names("NumericSequence", "CharacterSequence")
 
+    def to_lml(self) -> str:
+        """The profile as a canonical LML document (the inverse of
+        load_lml): `instance Name < Type { ... }` headers,
+        `ref:(Name)` references, quoted strings and prose definitions."""
+        return profile_to_lml(self)
+
 
 @dataclass
 class Element:
@@ -1143,6 +1149,74 @@ def load_lml(source: str) -> Profile:
 
 def load_lml_file(path: str | Path) -> Profile:
     return ProfileLoader.load_lml_file(path)
+
+
+def profile_to_lml(profile: Profile) -> str:
+    """Serialize a loaded profile to the canonical LML document (the
+    inverse of load_lml), matching kaleidl-ts profileToLml and the
+    pure-Ruby Kaleidl::Profile#to_lml."""
+    if NATIVE:
+        try:
+            return _native.profile_to_lml(_profile_to_native(profile))
+        except RuntimeError as exc:
+            raise _native_error(exc) from exc
+    return _pure_profile_to_lml(profile)
+
+
+def _quote_lml(value: str) -> str:
+    escaped = (
+        value.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t")
+    )
+    return f'"{escaped}"'
+
+
+def _format_lml_value(value) -> str:
+    if isinstance(value, str):
+        return _quote_lml(value)
+    if isinstance(value, bool):
+        raise KaleidlError("cannot serialize boolean attribute")
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        if value.is_integer():
+            return str(int(value))
+        raise KaleidlError(f"cannot serialize non-integer number {value}")
+    if isinstance(value, list):
+        return "[" + ", ".join(_format_lml_value(item) for item in value) + "]"
+    if isinstance(value, dict):
+        if len(value) == 1 and isinstance(value.get("ref"), str):
+            return f"ref:({value['ref']})"
+        inner = " ".join(
+            f"{key} = {_format_lml_value(nested)}"
+            for key, nested in value.items()
+        )
+        return f"{{ {inner} }}"
+    if value is None:
+        raise KaleidlError("cannot serialize null attribute")
+    raise KaleidlError(f"cannot serialize {type(value).__name__} attribute")
+
+
+def _write_lml_instance(instance: Instance) -> str:
+    lines = [f"instance {instance.name} < {instance.type} {{"]
+    for key, value in (instance.properties or {}).items():
+        if key == "definition" and isinstance(value, str) and "\n" in value:
+            lines.append(f"  definition {{\n{value}\n  }}")
+            continue
+        lines.append(f"  {key} = {_format_lml_value(value)}")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def _pure_profile_to_lml(profile: Profile) -> str:
+    body = "\n\n".join(
+        _write_lml_instance(instance)
+        for instance in profile.instances.values()
+    )
+    return f"{body}\n"
 
 
 class LmlError(KaleidlError):

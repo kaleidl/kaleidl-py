@@ -62,6 +62,11 @@ A runnable quickstart lives in [`examples/quickstart.py`](examples/quickstart.py
 The same worked documents are run against every runtime on every change —
 the labels are identical across platforms.
 
+`profile.to_lml()` (or `profile_to_lml(profile)`) writes a loaded profile
+back to canonical LML — `instance Name < Type { ... }` headers,
+`ref:(Name)` references, quoted strings and prose definitions; the output
+parses back to the same instance data.
+
 ## Profile validation
 
 `ProfileLoader.load_yaml` and `load_lml` enforce the MN 112 "Validation"

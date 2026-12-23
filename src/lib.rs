@@ -20,6 +20,11 @@
 //!   → None), where the tree is `{"id":, "type":, "context":,
 //!   "number":, "children": [...]}` — an element's `number` is the
 //!   explicit number the core consumes verbatim as its sequence value.
+//! - `kaleidl._native.profile_to_lml(profile)` → the canonical LML
+//!   document for a profile dict: `instance Name < Type { ... }`
+//!   headers, `ref:(Name)` references, quoted strings, integers,
+//!   arrays, inline blocks and prose `definition` blocks (the inverse
+//!   of `load_lml`).
 //! - `kaleidl._native.sequence_value(sequence_name_or_spec, position,
 //!   lookup=None)` → the rendered sequence value; a str names a
 //!   sequence (resolved through `lookup` — the profile-declared
@@ -280,6 +285,12 @@ pub fn load_lml(py: Python<'_>, source: String) -> PyResult<Bound<'_, PyDict>> {
 }
 
 #[pyfunction]
+pub fn profile_to_lml(profile: &Bound<'_, PyAny>) -> PyResult<String> {
+    let profile = profile_from_py(profile)?;
+    kaleidl::profile_to_lml(&profile).map_err(engine_error)
+}
+
+#[pyfunction]
 #[pyo3(signature = (profile, tree, labels = None))]
 pub fn label<'py>(
     py: Python<'py>,
@@ -354,6 +365,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(load_profile, m)?)?;
     m.add_function(wrap_pyfunction!(load_yaml, m)?)?;
     m.add_function(wrap_pyfunction!(load_lml, m)?)?;
+    m.add_function(wrap_pyfunction!(profile_to_lml, m)?)?;
     m.add_function(wrap_pyfunction!(label, m)?)?;
     m.add_function(wrap_pyfunction!(sequence_value, m)?)?;
     m.add_function(wrap_pyfunction!(lookup_sequence, m)?)?;
