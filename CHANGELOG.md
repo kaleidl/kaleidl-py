@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [Unreleased]
+
+- Changed: CI covers Python 3.10 / 3.12 / 3.14 on ubuntu (macos and
+  windows keep the build-proof legs on 3.12); the classifiers carry 3.14
+  (3.15 is blocked by the pinned `parsanol~=1.8.19.1` — its
+  `_Context.array_hook` breaks on 3.15; see #68). The wheels smoke matrix
+  adds `win-x86` on a hosted runner and `manylinux-ppc64le` /
+  `manylinux-s390x` under QEMU.
+- Changed: CI/release hygiene — least-privilege `permissions`, per-PR
+  concurrency, a serialized release group and a Dependabot config
+  (github-actions + pip + cargo).
+
 ## [0.1.25] - 2026-12-22
 
 - Added: QEMU smoke legs for the 32-bit wheels (`manylinux2014_i686`,
