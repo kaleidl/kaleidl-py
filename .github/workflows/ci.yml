@@ -60,7 +60,7 @@ jobs:
           path: kaleidl-testsuite
       - name: Verify the vendored vectors match the testsuite
         run: diff -r vectors kaleidl-testsuite/vectors
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - uses: dtolnay/rust-toolchain@stable
