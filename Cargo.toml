@@ -10,8 +10,16 @@ repository = "https://github.com/kaleidl/kaleidl-py"
 name = "_native"
 crate-type = ["cdylib"]
 
+[features]
+# The abi3 wheel (cp310+), built by default. Turned off for the
+# free-threaded CPython wheels (cp314t): an abi3 extension cannot load
+# in a free-threaded interpreter (PEP 703), and PyO3 builds a
+# free-threaded extension only without the abi3 feature.
+default = ["abi3"]
+abi3 = ["pyo3/abi3-py310"]
+
 [dependencies]
-pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py310"] }
+pyo3 = { version = "0.30.1", features = ["extension-module"] }
 serde_json = "1"
 # The Rust kaleidl engine, pinned to the kaleidl/kaleidl-rs main rev
 # this distribution was built against for reproducibility.

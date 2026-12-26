@@ -24,6 +24,14 @@ pip install kaleidl
 
 Set `KALEIDL_PURE=1` to force the pure-Python engine.
 
+Free-threaded CPython (3.14t, PEP 703) is supported: a loaded profile is
+read-only shared state, and each `Engine(...).label(tree)` run builds its
+own state, so threads label concurrently with no lock — the binding
+keeps no Python state between calls. The `abi3` wheel (cp310+) cannot
+load in a free-threaded interpreter, so a free-threaded (`cp314t`) wheel
+is built separately with the `abi3` Cargo feature off
+(`maturin build --no-default-features`). See `tests/test_threads.py`.
+
 ## Usage
 
 ```python

@@ -6,6 +6,14 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: free-threaded CPython support (kaleidl/kaleidl-py#77). The
+  `abi3` Cargo feature (`abi3-py310`) is now optional — the default
+  `abi3` wheel is unchanged; with `--no-default-features` PyO3 builds a
+  free-threaded extension (`cp314t`), which is the only kind a
+  free-threaded interpreter (PEP 703) can load. Verified under CPython
+  3.14.11 free-threaded: `NATIVE True`, the full suite passes (844),
+  and `tests/test_threads.py` labels concurrently from one shared
+  profile.
 - Changed: dependency floors raised — `PyYAML>=6.0.5`, `rhoella>=0.3.58`,
   `rhoella-cldr>=0.2.44` (and the `pyo3` build floor 0.30.1). `parsanol`
   stays `~=1.8.19.1`: that is the newest release on PyPI (the 1.8.20.x
