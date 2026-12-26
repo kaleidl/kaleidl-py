@@ -6,6 +6,10 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: CI builds and smokes the free-threaded `cp314t` wheels
+  (`freethreaded-linux` manylinux_2_28 x86_64/aarch64, `freethreaded-desktop`
+  Windows x64 + macOS arm64/x86_64, `smoke-freethreaded` under 3.14t) —
+  `wheels-*` artifacts the release workflow publishes with the abi3 set.
 - Added: free-threaded CPython support (kaleidl/kaleidl-py#77). The
   `abi3` Cargo feature (`abi3-py310`) is now optional — the default
   `abi3` wheel is unchanged; with `--no-default-features` PyO3 builds a
