@@ -64,6 +64,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - uses: dtolnay/rust-toolchain@stable
+      # pip install . builds the PyO3 extension through maturin on every
+      # leg: cache the cargo target directory (kaleidl/kaleidl-testsuite#91).
+      - uses: Swatinem/rust-cache@v2
       # pip install . builds the PyO3 extension through maturin, so the
       # suite below exercises the NATIVE path: the delegation is live.
       - run: pip install . pytest
