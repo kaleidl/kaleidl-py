@@ -89,6 +89,16 @@ reviewer, a validation tool or an audit log can read why an element
 reads "Figure A.1": which labeller assigned it, from which sequence, at
 which position, under which context path.
 
+After `label`, an edit to one subtree is `relabel(path, subtree)` —
+`path` is the child-index path of the replaced element from the root —
+which re-labels only what moved (kaleidl/kaleidl-rs#91):
+
+```python
+engine = Engine(profile).label(tree)
+engine.relabel([0, 0], Element(type="subclause", id="general", context="ClauseContext"))
+engine.labels["general"].value   # the edited document's label
+```
+
 A runnable quickstart lives in [`examples/quickstart.py`](examples/quickstart.py).
 
 The same worked documents are run against every runtime on every change —
