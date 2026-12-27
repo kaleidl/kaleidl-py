@@ -35,8 +35,20 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@v7
+      # Registry versions are forever: refuse a dispatch whose number is
+      # already on PyPI (kaleidl/kaleidl-testsuite#94).
+      - name: The version is unclaimed on PyPI
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+          curl -fsSL --retry 5 --retry-all-errors \
+            https://raw.githubusercontent.com/kaleidl/kaleidl-testsuite/main/tools/check_version_available.sh \
+            -o /tmp/check_version_available.sh
+          bash /tmp/check_version_available.sh "$version" pypi
       - name: Download the built distributions
         uses: actions/download-artifact@v8
         with:
