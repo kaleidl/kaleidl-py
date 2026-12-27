@@ -112,6 +112,46 @@ def test_labels_by_element_id_matches_the_golden_vector_map():
     assert got == want
 
 
+def test_manifest_carries_every_label_record_in_document_order():
+    _, tree, _, engine = run_vector(
+        "iso_iec_label_style.yaml", "golden-tree.json"
+    )
+    manifest = engine.result.manifest()
+    # Key order is the walk's: the labeled elements' ids as the tree
+    # yields them.
+    labeled_ids = [
+        element.id for element in tree.each()
+        if engine.result.label_for(element) is not None
+    ]
+    assert list(manifest) == labeled_ids
+    want = json.loads(
+        (VECTORS / "expected" / "golden-tree-labels.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    for element_id, entry in manifest.items():
+        assert entry == engine.result.labels_by_element_id()[element_id].manifest()
+        assert list(entry) == [
+            "assignment", "reference", "hierarchical",
+            "sequence_value", "position", "labeller_id",
+        ]
+        assert entry["assignment"] == want[element_id]["assignment"]
+        assert entry["reference"] == want[element_id]["reference"]
+    # The provenance behind three golden-tree labels.
+    assert manifest["scope"] == {
+        "assignment": "1", "reference": "Clause 1", "hierarchical": "1",
+        "sequence_value": "1", "position": 1, "labeller_id": "clause_labeller",
+    }
+    assert manifest["general"]["hierarchical"] == "1.1"
+    assert manifest["fig_arch"]["labeller_id"] == "figure_labeller"
+    assert manifest["note_single"]["reference"] == "Clause 2, NOTE"
+    assert manifest["note_single"]["labeller_id"] == "note_labeller"
+    # The text form is the same manifest, newline-terminated.
+    text = engine.result.manifest_json()
+    assert text.endswith("\n")
+    assert json.loads(text) == manifest
+
+
 def test_result_enumerates_labels_in_document_order():
     _, tree, _, engine = run_vector(
         "iso_iec_label_style.yaml", "golden-tree.json"

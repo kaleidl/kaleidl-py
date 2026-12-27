@@ -23,6 +23,13 @@ This project does not tag releases; versions are anchored on the version-bump co
   `profileToLml` and the Ruby `Kaleidl::Profile#to_lml`. The native
   extension (`kaleidl._native.profile_to_lml`) and the pure-Python
   fallback agree; the pinned core rev carries the Rust writer.
+- Added: explainable labels (kaleidl/kaleidl-rs#85) — `Label.manifest()`
+  returns a label's full record as a dict (`assignment`, `reference`,
+  `hierarchical` (the ancestor-chain path), `sequence_value`, `position`,
+  `labeller_id`); `Result.manifest()` keys every labeled element's record
+  by element id in document order, and `Result.manifest_json()` is the
+  same map as pretty JSON — byte-identical to the core's `manifest` bin
+  on the golden tree, on both the native and the pure backend.
 - Changed: CI covers Python 3.10 / 3.12 / 3.14 on ubuntu (macos and
   windows keep the build-proof legs on 3.12); the classifiers carry 3.14
   (3.15 is blocked by the pinned `parsanol~=1.8.19.1` — its

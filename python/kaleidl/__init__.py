@@ -414,6 +414,21 @@ class Label:
         """The gem's name for the rendered global label string."""
         return self.reference
 
+    def manifest(self) -> dict:
+        """The explainable-labels record of this label: the full label as
+        a dict — `assignment` (the `value`), `reference`, `hierarchical`
+        (the ancestor-chain path), `sequence_value`, `position` and
+        `labeller_id`; the nilable members are None (kaleidl/kaleidl-rs#85).
+        The same record the core's `manifest` bin prints per element."""
+        return {
+            "assignment": self.value,
+            "reference": self.reference,
+            "hierarchical": self.hierarchical,
+            "sequence_value": self.sequence_value,
+            "position": self.position,
+            "labeller_id": self.labeller_id,
+        }
+
 
 class Result:
     """The output of a labeling run: the Label assigned to each content
@@ -464,6 +479,25 @@ class Result:
             if element is not None and element.id:
                 out[element.id] = label
         return out
+
+    def manifest(self) -> dict[str, dict]:
+        """The label manifest (kaleidl/kaleidl-rs#85): every labeled
+        element's full Label.manifest() record keyed by element id, in
+        document order — the provenance behind each label, not only its
+        two rendered forms. Elements without an id are omitted; a
+        repeated id keeps its first position and takes the last label.
+        The same entries, in the same order, as the core's `manifest`
+        bin for the same inputs."""
+        out: dict[str, dict] = {}
+        for element, label in zip(self._elements, self._labels):
+            if element is not None and element.id:
+                out[element.id] = label.manifest()
+        return out
+
+    def manifest_json(self) -> str:
+        """The manifest as pretty-printed JSON with a trailing newline —
+        the text the core's `manifest` bin prints."""
+        return json.dumps(self.manifest(), indent=2, ensure_ascii=False) + "\n"
 
 
 class Registry:
