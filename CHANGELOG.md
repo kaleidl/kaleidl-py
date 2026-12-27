@@ -6,6 +6,13 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Changed: a document of blank lines is the empty profile — `load_lml("")`,
+  `load_lml("\n")` and `load_lml("  \n\n")` all load, as the pure-Ruby
+  reference reads them; the LML tree mapper skipped comment nodes but
+  refused the parse tree's bare whitespace span, so the canonical LML of
+  the empty profile (a single newline) did not read back (the core's LML
+  fuzz target found it, kaleidl/kaleidl-rs#113; the port mirrors the fix).
+  The pinned core moves to d034d21 (the fix and the cargo-fuzz crate).
 - Added: `Engine.relabel(path, subtree)` — the incremental relabel
   (kaleidl/kaleidl-rs#91). After `label`, the engine mirrors the
   labeled tree; `relabel` re-labels one replaced subtree (`path` is its

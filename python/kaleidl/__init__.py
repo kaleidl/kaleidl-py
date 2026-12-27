@@ -1427,6 +1427,13 @@ def _map_value(node):
     raise LmlError("unreachable LML value kind")
 
 
+def _is_blank_span(node: dict) -> bool:
+    """A bare span node holding only whitespace — the parse tree of a
+    document of blank lines, which carries no instance."""
+    value = node.get("value")
+    return "offset" in node and isinstance(value, str) and not value.strip()
+
+
 def profile_from_lml_tree(tree) -> Profile:
     """Map a parsanol `lml` parse tree to the Profile the engine
     consumes."""
@@ -1435,8 +1442,12 @@ def profile_from_lml_tree(tree) -> Profile:
         inst = node.get("instance") if isinstance(node, dict) else None
         if not inst:
             # Comments are captured by the `ladl` artifact wherever `sp`
-            # appears; skip them at the instance spine.
-            if isinstance(node, dict) and "comment_line" in node:
+            # appears; skip them at the instance spine. A document of blank
+            # lines parses to a bare whitespace span: nothing to map either,
+            # and the empty profile, as the reference reads it.
+            if isinstance(node, dict) and (
+                "comment_line" in node or _is_blank_span(node)
+            ):
                 continue
             raise LmlError("LML parse tree: expected an instance node")
         # The quoted-name header form (Type "Name") captures the name

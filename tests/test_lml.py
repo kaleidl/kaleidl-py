@@ -182,3 +182,17 @@ def test_spaced_reference_tokens_map_through_the_lml_loader():
         "instance A < Labeller {\n  x = ref : (DecimalNumericSequence)\n}"
     )
     assert profile.instance("A").properties["x"] == {"ref": "DecimalNumericSequence"}
+
+
+def test_a_document_of_blank_lines_is_the_empty_profile_and_round_trips():
+    """A document of blank lines is the empty profile, as the reference
+    reads it (the core's LML fuzz target found the mapper refusing the
+    parse tree's bare whitespace span); the canonical LML of the empty
+    profile reads back."""
+    from kaleidl import load_lml, profile_to_lml
+
+    for text in ("", "\n", "  \n\n"):
+        assert len(load_lml(text).instances) == 0, repr(text)
+    empty = load_lml("")
+    assert profile_to_lml(empty) == "\n"
+    assert len(load_lml(profile_to_lml(empty)).instances) == 0
