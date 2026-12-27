@@ -198,7 +198,7 @@ dependencies = [
 
 [[package]]
 name = "kaleidl_py"
-version = "0.1.4"
+version = "0.1.25"
 dependencies = [
  "kaleidl",
  "pyo3",
