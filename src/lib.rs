@@ -32,6 +32,11 @@
 //!   spec itself (`{"type":, "properties":}`).
 //! - `kaleidl._native.lookup_sequence(name)` → the builtin MN 112
 //!   sequence spec dict, or None.
+//! - `kaleidl._native.Session(profile, tree, labels=None)` → a stateful
+//!   relabel session (kaleidl/kaleidl-rs#91): the document is labeled
+//!   once and the labeled tree stays owned by the core, so
+//!   `relabel(path, subtree)` re-labels one replaced subtree and
+//!   `labels_by_element_id()` reflects the edited document.
 //! - `kaleidl._native.version()` → the extension's version string.
 
 use pyo3::exceptions::PyRuntimeError;
@@ -39,6 +44,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyDict, PyList};
 use serde_json::Value as Json;
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use kaleidl::{
     builtin_sequence, sequence_value as core_sequence_value, Element, Engine, Instance,
@@ -290,6 +296,30 @@ pub fn profile_to_lml(profile: &Bound<'_, PyAny>) -> PyResult<String> {
     kaleidl::profile_to_lml(&profile).map_err(engine_error)
 }
 
+// The optional host label catalog: a str → str dict.
+fn labels_map_from_py(labels: Option<&Bound<'_, PyAny>>) -> PyResult<HashMap<String, String>> {
+    match labels {
+        None => Ok(HashMap::new()),
+        Some(dict) => dict
+            .cast::<PyDict>()
+            .map_err(|_| engine_error("labels must be a dict"))?
+            .extract()
+            .map_err(|_| engine_error("labels must map str to str")),
+    }
+}
+
+// Element id → label dict for a core labels map.
+fn labels_map_to_py<'py>(
+    py: Python<'py>,
+    labels: &HashMap<String, Label>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let out = PyDict::new(py);
+    for (id, label) in labels {
+        out.set_item(id, label_to_py(py, label)?)?;
+    }
+    Ok(out)
+}
+
 #[pyfunction]
 #[pyo3(signature = (profile, tree, labels = None))]
 pub fn label<'py>(
@@ -300,21 +330,63 @@ pub fn label<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let profile = profile_from_py(profile)?;
     let tree = element_from_py(tree)?;
-    let labels_map: HashMap<String, String> = match labels {
-        None => HashMap::new(),
-        Some(dict) => dict
-            .cast::<PyDict>()
-            .map_err(|_| engine_error("labels must be a dict"))?
-            .extract()
-            .map_err(|_| engine_error("labels must map str to str"))?,
-    };
+    let labels_map = labels_map_from_py(labels)?;
     let mut engine = Engine::new(profile, labels_map).map_err(engine_error)?;
     engine.label(&tree).map_err(engine_error)?;
-    let out = PyDict::new(py);
-    for (id, label) in engine.result().labels_by_element_id() {
-        out.set_item(id, label_to_py(py, label)?)?;
+    labels_map_to_py(py, engine.result().labels_by_element_id())
+}
+
+/// The stateful relabel session (kaleidl/kaleidl-rs#91): the core's
+/// `Session` — an engine plus the tree it labeled, kept alive — so a
+/// caller relabels a replaced subtree without re-walking the document.
+#[pyclass(module = "kaleidl._native")]
+struct Session {
+    // A pyclass must be Sync; the engine runs under the lock.
+    inner: Mutex<kaleidl::Session>,
+}
+
+#[pymethods]
+impl Session {
+    /// Labels `tree` with `profile` (and the optional host label
+    /// catalog); `relabel` then edits that labeling.
+    #[new]
+    #[pyo3(signature = (profile, tree, labels = None))]
+    fn new(
+        profile: &Bound<'_, PyAny>,
+        tree: &Bound<'_, PyAny>,
+        labels: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<Self> {
+        let profile = profile_from_py(profile)?;
+        let tree = element_from_py(tree)?;
+        let labels_map = labels_map_from_py(labels)?;
+        let session =
+            kaleidl::Session::label(profile, labels_map, tree).map_err(engine_error)?;
+        Ok(Session {
+            inner: Mutex::new(session),
+        })
     }
-    Ok(out)
+
+    /// Relabels the subtree at `path` (a child-index path from the tree
+    /// root) with `subtree`; the result is the same as a full `label`
+    /// of the edited tree.
+    fn relabel(&mut self, path: Vec<usize>, subtree: &Bound<'_, PyAny>) -> PyResult<()> {
+        let subtree = element_from_py(subtree)?;
+        self.inner
+            .lock()
+            .map_err(|_| engine_error("relabel session poisoned"))?
+            .relabel(&path, subtree)
+            .map_err(engine_error)
+    }
+
+    /// Element id → label dict for the document as last labeled or
+    /// relabeled.
+    fn labels_by_element_id<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let inner = self
+            .inner
+            .lock()
+            .map_err(|_| engine_error("relabel session poisoned"))?;
+        labels_map_to_py(py, inner.result().labels_by_element_id())
+    }
 }
 
 #[pyfunction]
@@ -370,5 +442,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sequence_value, m)?)?;
     m.add_function(wrap_pyfunction!(lookup_sequence, m)?)?;
     m.add_function(wrap_pyfunction!(version, m)?)?;
+    m.add_class::<Session>()?;
     Ok(())
 }

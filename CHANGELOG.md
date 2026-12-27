@@ -6,6 +6,19 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: `Engine.relabel(path, subtree)` — the incremental relabel
+  (kaleidl/kaleidl-rs#91). After `label`, the engine mirrors the
+  labeled tree; `relabel` re-labels one replaced subtree (`path` is its
+  child-index path from the root) from the checkpoint the last run left
+  — the subtree is planned from the counters as they stood at its
+  entry, the counters are replayed over the entries after it, and only
+  the labels that moved are rendered again — and `labels` / `result`
+  then equal a full `label` of the edited tree. Both backends: the pure
+  walk ports the core's algorithm, and the native extension exposes the
+  core's `Session` (`kaleidl._native.Session`) so a native-served run
+  relabels in the core. `tests/test_relabel.py`: every subtree of the
+  15 vector documents, three edits each, chained, on both backends. The
+  pinned core moves to 5e7bf9a (the `Session`).
 - Added: CI builds and smokes the free-threaded `cp314t` wheels
   (`freethreaded-linux` manylinux_2_28 x86_64/aarch64, `freethreaded-desktop`
   Windows x64 + macOS arm64/x86_64, `smoke-freethreaded` under 3.14t) —

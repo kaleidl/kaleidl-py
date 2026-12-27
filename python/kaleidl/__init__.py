@@ -1482,6 +1482,20 @@ class Entry:
     hierarchical: str | None
     local: str | None = None
     global_: str | None = None
+    # The hierarchical separator the entry's path was joined with.
+    separator: str = "."
+
+
+def _snapshot(element: Element) -> dict:
+    """The labeled tree's mirror (kaleidl/kaleidl-rs#91): every node's
+    element and declared context keyed by child-index position — what
+    `relabel` reads the ancestor frames off and splices into. Holding
+    the elements keeps their ids (the carrier identity) valid."""
+    return {
+        "element": element,
+        "declared": element.context,
+        "children": [_snapshot(child) for child in element.children],
+    }
 
 
 class Engine:
@@ -1501,24 +1515,252 @@ class Engine:
         )
         self.labels_input = labels or {}
         self.plan: list[Entry] = []
+        # The element path of each plan entry (parallel to `plan`): the
+        # range a relabel splices (kaleidl/kaleidl-rs#91).
+        self.paths: list[list[int]] = []
+        # The labeled tree's mirror, set by `label` and spliced by
+        # `relabel`; None before the first label.
+        self.snapshot: dict | None = None
+        # The native relabel session, when the native backend served
+        # the run and the module carries the core's `Session`.
+        self._native_session = None
         self.totals: dict[tuple, int] = {}
         self.counts: dict[tuple, int] = {}
         self.labels: dict[str, Label] = {}
         self.result = Result()
 
     def label(self, root: Element) -> "Engine":
+        """Walks the tree and returns self; read the labels through
+        `labels` / `result`. The labeled tree stays mirrored by the
+        engine, so `relabel` can edit the labeling afterwards."""
         # The native backend serves the run when the module is
         # installed and the inputs fit its shapes; the pure walk is
         # the reference and the fallback.
+        self.snapshot = _snapshot(root)
+        self._native_session = None
         if NATIVE and self._native_label(root):
             return self
         self.plan = []
+        self.paths = []
         self.totals = {}
         self.counts = {}
         self.labels = {}
         self.result = Result()
-        self._walk(root, [])
+        self._walk(root, [], [])
         self._render()
+        return self
+
+    def relabel(self, path: list[int], subtree: Element) -> "Engine":
+        """Re-labels one replaced subtree from the checkpoint the last
+        `label` (or `relabel`) left — the core's incremental relabel
+        (kaleidl/kaleidl-rs#91). `path` is the child-index path of the
+        replaced element from the tree root (`[1, 0]` is the first
+        child of the root's second child) and `subtree` its new
+        content. The rest of the tree is not walked again: the subtree
+        is planned from the counters as they stood at its entry, the
+        counters are replayed over the entries after it, and only the
+        labels that moved are rendered again — `labels` and `result`
+        then equal a full `label` of the edited tree. Returns self."""
+        if self.snapshot is None:
+            raise KaleidlError("relabel requires a completed label()")
+        path = list(path)
+        if self._native_session is not None:
+            return self._native_relabel(path, subtree)
+
+        # 1. The ancestor frames, from the snapshot at `path`; a path
+        #    the labeled tree does not have is an error.
+        ancestors: list[dict] = []
+        prefix: list[int] = []
+        node = self.snapshot
+        for index in path:
+            ancestors.append({
+                "element": node["element"],
+                "declared": node["declared"],
+                "entry": self._entry_at_path(prefix),
+            })
+            if index >= len(node["children"]):
+                raise KaleidlError(
+                    f"relabel path {path} is not in the labeled tree"
+                )
+            node = node["children"][index]
+            prefix = [*prefix, index]
+
+        # 2. The plan range the replaced subtree occupies (contiguous:
+        #    the plan is in document order, the lexicographic path order).
+        def inside(p: list[int]) -> bool:
+            return len(p) >= len(path) and p[:len(path)] == path
+
+        lo, hi = 0, len(self.paths)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if not inside(self.paths[mid]) and self.paths[mid] < path:
+                lo = mid + 1
+            else:
+                hi = mid
+        start = lo
+        end = start
+        while end < len(self.paths) and inside(self.paths[end]):
+            end += 1
+
+        # 3. The counter state at the subtree's entry, and the final
+        #    counts before the edit.
+        pre_counts: dict[tuple, int] = {}
+        pre_totals: dict[tuple, int] = {}
+        self._replay_counters(self.plan[:start], pre_counts, pre_totals)
+        old_final_counts = dict(self.counts)
+
+        # 4. Walk the new subtree from the state before the old one.
+        self.counts, self.totals = pre_counts, pre_totals
+        old_plan_len = len(self.plan)
+        self._walk(subtree, ancestors, list(path))
+        added = len(self.plan) - old_plan_len
+
+        # 5. Splice the new entries over the old range.
+        new_entries = self.plan[old_plan_len:]
+        new_paths = self.paths[old_plan_len:]
+        self.plan = self.plan[:start] + new_entries + self.plan[end:old_plan_len]
+        self.paths = self.paths[:start] + new_paths + self.paths[end:old_plan_len]
+
+        # 6. Replay the counters over the entries after the subtree:
+        #    positions, raw values and hierarchical paths that moved are
+        #    recomputed; entries whose data did not move keep theirs.
+        needs_render = [False] * len(self.plan)
+        for i in range(start, start + added):
+            needs_render[i] = True
+        for i in range(start + added, len(self.plan)):
+            entry = self.plan[i]
+            parent_hier = (
+                entry.parent_entry.hierarchical
+                if entry.parent_entry is not None else None
+            )
+            key = self._counter_key_of(
+                entry.carrier_object_id, entry.labeller_name, parent_hier
+            )
+            if entry.position is not None:
+                position = self._increment_counter_key(key)
+                raw = self._sequence_raw(entry.labeller, position)
+            else:
+                raw = entry.raw_value
+                if raw is not None:
+                    self._take_explicit_key(key, raw)
+                position = None
+            hierarchical = self._join_hierarchical(parent_hier, raw, entry.separator)
+            if (entry.parent_hier != parent_hier or entry.position != position
+                    or entry.raw_value != raw
+                    or entry.hierarchical != hierarchical):
+                needs_render[i] = True
+            entry.parent_hier = parent_hier
+            entry.position = position
+            entry.raw_value = raw
+            entry.hierarchical = hierarchical
+
+        # 7. Any entry whose counter key's final count changed (the
+        #    template conditions select by the final count) renders again
+        #    too — the entries before the subtree included.
+        for i, flag in enumerate(needs_render):
+            if flag:
+                continue
+            entry = self.plan[i]
+            key = self._counter_key_of(
+                entry.carrier_object_id, entry.labeller_name, entry.parent_hier
+            )
+            if old_final_counts.get(key) != self.counts.get(key):
+                needs_render[i] = True
+
+        # 8. Render the affected entries; an entry whose carrier's label
+        #    changed renders again as well (its %parent moved).
+        old_globals = [entry.global_ for entry in self.plan]
+        while True:
+            for i, flag in enumerate(needs_render):
+                if flag:
+                    self._render_entry(i)
+            propagated = False
+            for j, old in enumerate(old_globals):
+                if old != self.plan[j].global_:
+                    old_globals[j] = self.plan[j].global_
+                    for i, flag in enumerate(needs_render):
+                        if not flag and self.plan[i].carrier_entry is self.plan[j]:
+                            needs_render[i] = True
+                            propagated = True
+            if not propagated:
+                break
+        self._rebuild_result()
+
+        # 9. Splice the subtree into the snapshot for the next relabel.
+        self._splice_snapshot(path, subtree)
+        return self
+
+    def _entry_at_path(self, path: list[int]) -> Entry | None:
+        """The plan entry at exactly `path`, or None (a binary search
+        over the document-ordered paths)."""
+        lo, hi = 0, len(self.paths)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if self.paths[mid] < path:
+                lo = mid + 1
+            else:
+                hi = mid
+        if lo < len(self.paths) and self.paths[lo] == path:
+            return self.plan[lo]
+        return None
+
+    @staticmethod
+    def _replay_counters(entries, counts: dict, totals: dict) -> None:
+        """Replay the counter steps of `entries` into `counts` and
+        `totals` — what the walk did to them — so a relabel rebuilds
+        the state at any point of the plan."""
+        for entry in entries:
+            key = (
+                entry.carrier_object_id,
+                entry.labeller_name,
+                entry.parent_hier or "",
+            )
+            counts[key] = counts.get(key, 0) + 1
+            if entry.position is not None:
+                totals[key] = totals.get(key, 0) + 1
+            elif (entry.raw_value and entry.raw_value.isascii()
+                    and entry.raw_value.isdigit()):
+                totals[key] = int(entry.raw_value)
+
+    def _splice_snapshot(self, path: list[int], subtree: Element) -> None:
+        """Replaces the snapshot node at `path` with `subtree`'s (the
+        path was validated against the snapshot above)."""
+        if not path:
+            self.snapshot = _snapshot(subtree)
+            return
+        node = self.snapshot
+        for index in path[:-1]:
+            node = node["children"][index]
+        node["children"][path[-1]] = _snapshot(subtree)
+
+    def _native_relabel(self, path: list[int], subtree: Element) -> "Engine":
+        """The native session serves the relabel; the labels and the
+        Result are rebuilt from its map over the spliced mirror."""
+        try:
+            self._native_session.relabel(path, _element_to_native(subtree))
+            native_map = self._native_session.labels_by_element_id()
+        except RuntimeError as exc:
+            raise _native_error(exc) from exc
+        self._splice_snapshot(path, subtree)
+        rendered = {
+            element_id: Label(
+                value=entry["value"],
+                reference=entry["reference"],
+                hierarchical=entry.get("hierarchical"),
+                sequence_value=entry.get("sequence_value"),
+                position=entry.get("position"),
+                labeller_id=entry.get("labeller_id"),
+                content_element=element_id,
+            )
+            for element_id, entry in native_map.items()
+        }
+        self.plan = []
+        self.paths = []
+        self.totals = {}
+        self.counts = {}
+        self.labels = {}
+        self.result = Result()
+        self._attach_labels(rendered)
         return self
 
     def _native_shaped(self, root: Element) -> bool:
@@ -1577,23 +1819,28 @@ class Engine:
             for element_id, entry in native_map.items()
         }
         self.plan = []
+        self.paths = []
         self.totals = {}
         self.counts = {}
         self.labels = {}
         self.result = Result()
-
-        def attach(element: Element):
-            label = rendered.get(element.id)
-            if label is not None:
-                self.result.add(label, element)
-                self.labels[element.id] = label
-            for child in element.children:
-                attach(child)
-
-        attach(root)
+        self._attach_labels(rendered)
+        # The core's relabel session (kaleidl/kaleidl-rs#91), when the
+        # module carries it: `relabel` then runs in the core.
+        self._native_session = None
+        if getattr(_native, "Session", None) is not None:
+            try:
+                self._native_session = _native.Session(
+                    _profile_to_native(self.resolved.profile),
+                    _element_to_native(root),
+                    self.labels_input or None,
+                )
+            except RuntimeError as exc:
+                raise _native_error(exc) from exc
         return True
 
-    def _walk(self, element: Element, ancestors: list[dict]):
+    def _walk(self, element: Element, ancestors: list[dict],
+              path: list[int]):
         labeller, context_name, label_carrier = self._resolve_own_label(
             element, ancestors
         )
@@ -1602,11 +1849,13 @@ class Engine:
         if labeller is not None:
             frame["entry"] = self._plan_element(
                 element, labeller, context_name, label_carrier,
-                association, ancestors,
+                association, ancestors, path,
             )
         ancestors.append(frame)
-        for child in element.children:
-            self._walk(child, ancestors)
+        for index, child in enumerate(element.children):
+            path.append(index)
+            self._walk(child, ancestors, path)
+            path.pop()
         ancestors.pop()
 
     def _resolve_own_label(self, element: Element, ancestors: list[dict]):
@@ -1646,7 +1895,7 @@ class Engine:
         return None
 
     def _plan_element(self, element, labeller, context_name, label_carrier,
-                      scope_association, ancestors) -> Entry:
+                      scope_association, ancestors, path) -> Entry:
         parent = self._find_parent_entry(labeller, ancestors)
         parent_hier = parent.hierarchical if parent is not None else None
         # MN 112 Labeller#hierarchical_separator: the separator written
@@ -1693,11 +1942,13 @@ class Engine:
             parent_hier=parent_hier,
             parent_entry=parent,
             hierarchical=self._join_hierarchical(parent_hier, raw, separator),
+            separator=separator,
         )
         if scope_association is not None and scope_association["element"] is element:
             scope_association["entry"] = entry
             entry.carrier_entry = entry
         self.plan.append(entry)
+        self.paths.append(list(path))
         return entry
 
     def _find_parent_entry(self, labeller: Instance, ancestors: list[dict]):
@@ -1724,26 +1975,43 @@ class Engine:
                 return entry
         return None
 
-    def _increment_counter(self, carrier: dict, labeller: Instance,
-                           parent_hier: str | None) -> int:
-        key = (
+    def _counter_key_of(self, carrier_object_id: int, labeller_name: str,
+                        parent_hier: str | None) -> tuple:
+        """The counter key of a carrier, labeller and hierarchical
+        scope — the same key for a frame and for a plan entry's
+        recorded values."""
+        return (carrier_object_id, labeller_name, parent_hier or "")
+
+    def _counter_key(self, carrier: dict, labeller: Instance,
+                     parent_hier: str | None) -> tuple:
+        return self._counter_key_of(
             id(carrier["element"]),
             self.resolved.instance_name_of(labeller),
-            parent_hier or "",
+            parent_hier,
         )
-        # Elements labeled per counter key, explicit numbers included:
-        # what the template conditions count.
+
+    def _increment_counter(self, carrier: dict, labeller: Instance,
+                           parent_hier: str | None) -> int:
+        return self._increment_counter_key(
+            self._counter_key(carrier, labeller, parent_hier)
+        )
+
+    def _increment_counter_key(self, key: tuple) -> int:
+        """Take the next position of `key`: one more element labeled,
+        one more position taken. Elements labeled per counter key,
+        explicit numbers included, are what the template conditions
+        count."""
         self.counts[key] = self.counts.get(key, 0) + 1
         self.totals[key] = self.totals.get(key, 0) + 1
         return self.totals[key]
 
     def _take_explicit(self, carrier: dict, labeller: Instance,
                        parent_hier: str | None, number: str) -> None:
-        key = (
-            id(carrier["element"]),
-            self.resolved.instance_name_of(labeller),
-            parent_hier or "",
+        self._take_explicit_key(
+            self._counter_key(carrier, labeller, parent_hier), number
         )
+
+    def _take_explicit_key(self, key: tuple, number: str) -> None:
         self.counts[key] = self.counts.get(key, 0) + 1
         if number and number.isascii() and number.isdigit():
             self.totals[key] = int(number)
@@ -1784,59 +2052,89 @@ class Engine:
         return f"{parent_hier}{separator}{raw}"
 
     def _render(self):
+        for i in range(len(self.plan)):
+            self._render_entry(i)
+        self._rebuild_result()
+
+    def _render_entry(self, i: int) -> None:
+        """Render one plan entry: select its templates by the final
+        count of its counter key and fill `local` / `global_`."""
+        entry = self.plan[i]
+        labeller = entry.labeller
+        key = self._counter_key_of(
+            entry.carrier_object_id, entry.labeller_name, entry.parent_hier
+        )
+        # The template conditions count the elements labeled per
+        # counter key, explicit numbers included.
+        total = self.counts.get(key, 1)
+        local_template = self._select_template(
+            self._templates(labeller, "template"), total
+        )
+        if local_template is None:
+            raise ResolutionError(
+                f"labeller {entry.labeller_name!r} has no label template"
+            )
+        pattern = local_template.properties.get("pattern")
+        bindings = {
+            "n": entry.raw_value,
+            "pn": entry.parent_hier,
+            "h": entry.hierarchical,
+            "parent": (
+                entry.carrier_entry.global_
+                if entry.carrier_entry is not None else None
+            ),
+            "labels": self.labels_input,
+            "pattern": pattern,
+        }
+        entry.local = render(pattern, bindings)
+        globals_ = self._templates(labeller, "global_template")
+        if not globals_:
+            entry.global_ = entry.local
+        else:
+            global_template = self._select_template(globals_, total)
+            bindings = dict(
+                bindings,
+                pattern=global_template.properties.get("pattern"),
+                self=entry.local,
+            )
+            entry.global_ = render(
+                global_template.properties.get("pattern"), bindings
+            )
+
+    def _rebuild_result(self) -> None:
+        """Rebuild the run's outputs — the document-order Result and the
+        id-keyed labels — from the rendered plan entries."""
+        self.result = Result()
+        self.labels = {}
         for entry in self.plan:
-            labeller = entry.labeller
-            key = (
-                entry.carrier_object_id,
-                entry.labeller_name,
-                entry.parent_hier or "",
-            )
-            total = self.counts.get(key, 1)
-            local_template = self._select_template(
-                self._templates(labeller, "template"), total
-            )
-            if local_template is None:
-                raise ResolutionError(
-                    f"labeller {entry.labeller_name!r} has no label template"
-                )
-            pattern = local_template.properties.get("pattern")
-            bindings = {
-                "n": entry.raw_value,
-                "pn": entry.parent_hier,
-                "h": entry.hierarchical,
-                "parent": (
-                    entry.carrier_entry.global_
-                    if entry.carrier_entry is not None else None
-                ),
-                "labels": self.labels_input,
-                "pattern": pattern,
-            }
-            entry.local = render(pattern, bindings)
-            globals_ = self._templates(labeller, "global_template")
-            if not globals_:
-                entry.global_ = entry.local
-            else:
-                global_template = self._select_template(globals_, total)
-                bindings = dict(
-                    bindings,
-                    pattern=global_template.properties.get("pattern"),
-                    self=entry.local,
-                )
-                entry.global_ = render(
-                    global_template.properties.get("pattern"), bindings
-                )
+            if entry.local is None or entry.global_ is None:
+                continue
             label = Label(
                 value=entry.local,
                 reference=entry.global_,
                 hierarchical=entry.hierarchical,
                 sequence_value=entry.raw_value,
                 position=entry.position,
-                labeller_id=labeller.properties.get("id"),
+                labeller_id=entry.labeller.properties.get("id"),
                 content_element=entry.element.id,
             )
             self.result.add(label, entry.element)
             if entry.element.id:
                 self.labels[entry.element.id] = label
+
+    def _attach_labels(self, rendered: dict[str, Label]) -> None:
+        """Rebuild the Result over the tree mirror from an element-id →
+        Label map, in document order (the native backend's shape)."""
+        def attach(node: dict) -> None:
+            element = node["element"]
+            label = rendered.get(element.id)
+            if label is not None:
+                self.result.add(label, element)
+                self.labels[element.id] = label
+            for child in node["children"]:
+                attach(child)
+
+        attach(self.snapshot)
 
     def _templates(self, labeller: Instance, key: str) -> list[Instance]:
         names = labeller.refs(key)
