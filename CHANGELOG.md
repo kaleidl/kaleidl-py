@@ -27,6 +27,13 @@ This project does not tag releases; versions are anchored on the version-bump co
   `profileToLml` and the Ruby `Kaleidl::Profile#to_lml`. The native
   extension (`kaleidl._native.profile_to_lml`) and the pure-Python
   fallback agree; the pinned core rev carries the Rust writer.
+- Added: compiled profiles (kaleidl/kaleidl-rs#86, kaleidl/kaleidl-rs#92) —
+  `profile_to_compiled(profile)` / `Profile.to_compiled()` write the core's
+  `kaleidl-profile-compiled/1` envelope (byte-identical to the TypeScript
+  and Rust output for the same profile) and `load_profile_compiled(source)`
+  restores the Profile with the loaders' validation (a foreign schema tag
+  is a `ParseError`, an unresolved `{ref:}` a `ResolutionError`); works on
+  both the native and the pure backend.
 - Added: explainable labels (kaleidl/kaleidl-rs#85) — `Label.manifest()`
   returns a label's full record as a dict (`assignment`, `reference`,
   `hierarchical` (the ancestor-chain path), `sequence_value`, `position`,

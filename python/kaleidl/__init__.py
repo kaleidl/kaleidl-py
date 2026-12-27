@@ -283,6 +283,11 @@ class Profile:
 
     instances: dict[str, Instance]
 
+    def to_compiled(self) -> str:
+        """The compiled-profile form of this profile (see
+        profile_to_compiled)."""
+        return profile_to_compiled(self)
+
     def instance(self, name: str) -> Instance | None:
         return self.instances.get(name)
 
@@ -1183,6 +1188,76 @@ def load_lml(source: str) -> Profile:
 
 def load_lml_file(path: str | Path) -> Profile:
     return ProfileLoader.load_lml_file(path)
+
+
+COMPILED_PROFILE_SCHEMA = "kaleidl-profile-compiled/1"
+
+
+def profile_to_compiled(profile: Profile) -> str:
+    """The compiled-profile form of a loaded profile (kaleidl/kaleidl-rs#86,
+    kaleidl/kaleidl-rs#92): the cache envelope the Rust core writes — the
+    same bytes every runtime writes for the same profile."""
+    return json.dumps(
+        {
+            "schema": COMPILED_PROFILE_SCHEMA,
+            "instances": [
+                {
+                    "name": instance.name,
+                    "type": instance.type,
+                    "properties": instance.properties,
+                }
+                for instance in profile.instances.values()
+            ],
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+
+def load_profile_compiled(source: str | bytes) -> Profile:
+    """Loads a compiled profile (the inverse of profile_to_compiled) →
+    Profile. The loaders' validation applies: a foreign schema tag is a
+    ParseError, an unresolved `{ref:}` a ResolutionError."""
+    try:
+        data = json.loads(source)
+    except (TypeError, ValueError) as exc:
+        raise ParseError(f"compiled profile parse failed: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ParseError("compiled profile parse failed: expected an object")
+    if data.get("schema") != COMPILED_PROFILE_SCHEMA:
+        raise ParseError(
+            f"unsupported compiled profile schema {data.get('schema')!r}; "
+            f"expected {COMPILED_PROFILE_SCHEMA!r}"
+        )
+    raw_instances = data.get("instances")
+    if not isinstance(raw_instances, list):
+        raise ParseError(
+            "compiled profile parse failed: `instances` must be a list"
+        )
+    entries: list[Instance] = []
+    for raw in raw_instances:
+        if (
+            not isinstance(raw, dict)
+            or not isinstance(raw.get("name"), str)
+            or not raw["name"]
+            or not isinstance(raw.get("type"), str)
+            or not raw["type"]
+        ):
+            raise ParseError(
+                "compiled profile instance must be an object with name and type"
+            )
+        properties = raw.get("properties")
+        if properties is None:
+            properties = {}
+        if not isinstance(properties, dict):
+            raise ParseError(
+                f"instance {raw['name']!r} properties must be a mapping"
+            )
+        entries.append(
+            Instance(name=raw["name"], type=raw["type"], properties=properties)
+        )
+    _validate_profile_entries(entries)
+    return Profile(instances={entry.name: entry for entry in entries})
 
 
 def profile_to_lml(profile: Profile) -> str:
