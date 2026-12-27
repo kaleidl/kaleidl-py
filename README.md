@@ -99,6 +99,14 @@ back to canonical LML — `instance Name < Type { ... }` headers,
 `ref:(Name)` references, quoted strings and prose definitions; the output
 parses back to the same instance data.
 
+Parsing the LML realization runs the grammar; a profile that does not
+change between runs is compiled once and loaded without it
+(kaleidl/kaleidl-rs#86): `profile_to_compiled(profile)` /
+`Profile.to_compiled()` write the core's `kaleidl-profile-compiled/1`
+envelope (the same bytes the other runtimes write) and
+`load_profile_compiled(source)` restores the identical `Profile`,
+refusing a foreign schema tag or an invalid cache.
+
 ## Profile validation
 
 `ProfileLoader.load_yaml` and `load_lml` enforce the MN 112 "Validation"
