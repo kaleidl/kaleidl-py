@@ -845,7 +845,7 @@ def _profile_to_native(profile: Profile) -> dict:
 
 def _element_to_native(element: Element) -> dict:
     """The content element subtree as the module's plain-data shape."""
-    return {
+    out = {
         "id": element.id,
         "type": element.type,
         "context": element.context,
@@ -855,6 +855,10 @@ def _element_to_native(element: Element) -> dict:
             _element_to_native(child) for child in element.children
         ],
     }
+    target = getattr(element, "target", None)
+    if target is not None:
+        out["target"] = target
+    return out
 
 
 def _profile_from_native(data: dict) -> Profile:
