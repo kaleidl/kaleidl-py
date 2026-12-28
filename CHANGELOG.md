@@ -6,6 +6,8 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-12-28
+
 - Changed: the vendored `ladl` artifact follows parsanol/grammars'
   re-baked capture-token seal (`sha256:8589c19b…`, parsanol 1.8.18.3);
   the LML tree mapper strips the grammar's lexical-token captures
