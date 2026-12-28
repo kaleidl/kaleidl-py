@@ -56,6 +56,7 @@ def build(node):
         type=node["type"],
         id=node["id"],
         context=node.get("context"),
+        target=node.get("target"),
         children=[build(child) for child in node.get("children", [])],
     )
 
@@ -185,6 +186,7 @@ def test_the_delegated_result_resolves_by_element_identity():
             type=node["type"],
             id=node["id"],
             context=node.get("context"),
+            target=node.get("target"),
             children=[build_and_index(child) for child in
                       node.get("children", [])],
         )

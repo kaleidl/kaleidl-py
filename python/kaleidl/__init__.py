@@ -8,7 +8,12 @@ do not label), counters are scoped by the declaring carrier element and
 restart per hierarchical scope, %pn chains through the labeller parent
 tree with an element-type fallback, and templates render %n, %pn,
 %parent, %self with {key} vocabulary tokens resolved through the host
-labels dictionary and the English default vocabulary.
+labels dictionary and the English default vocabulary. An element's
+optional `target` (kaleidl/kaleidl-rs#103) names another element of the
+same content tree whose rendered label a template reads through the
+`%target`, `%target_assignment`, `%target_h` and `%target_parent`
+placeholders; the markers resolve after the whole walk, so forward
+references and chains work alike.
 
 Backends: the pure-Python engine below is the reference implementation
 and the always-available fallback. When this distribution's own PyO3
@@ -378,6 +383,12 @@ class Element:
     # 11); any other ("3bis") leaves the counter alone. No other
     # counter changes.
     number: str | None = None
+    # The id of another element of the content tree this element refers
+    # to (kaleidl/kaleidl-rs#103). A template renders the target's label
+    # through the `%target` placeholders resolved once the full walk has
+    # labeled every element, so forward references and references across
+    # a collection's parts work identically.
+    target: str | None = None
 
     @property
     def label_context(self):
@@ -618,7 +629,39 @@ def _prefixes_for(sequence: Instance, chars: list[str]) -> list[str]:
 # loaded from the shared builtins.json definitions (the isodoc i18n key set).
 LABEL_VOCABULARY = dict(_builtins["label_vocabulary"])
 
-PLACEHOLDER = re.compile(r"%pn|%parent|%self|%h|%n|\{([A-Za-z][A-Za-z0-9_]*)\}")
+# The target placeholder tokens (kaleidl/kaleidl-rs#103): a template
+# reads the label of the element its `target` names. The forms mirror
+# the existing placeholders — `%target` is the target's reference form
+# (as `%parent` is the carrier's global label), `%target_assignment`
+# its assignment form (as `%self` is the element's own assignment),
+# `%target_h` its hierarchical path and `%target_parent` the global
+# label of the target's carrier (the "of Part 1" of a cross-part
+# citation). A rendered token is a marker until the engine's
+# `Engine._resolve_targets` substitutes the target's rendered forms
+# once the whole tree is labeled — so forward references resolve.
+TARGET_MARKER_OPEN = "\x01"
+TARGET_MARKER_SEP = "\x02"
+TARGET_MARKER_CLOSE = "\x03"
+
+# Longest token first: `%target_parent` and its siblings must match
+# before the bare `%target`.
+_TARGET_TOKENS = {
+    "%target_assignment": "assignment",
+    "%target_parent": "parent",
+    "%target_h": "hierarchical",
+    "%target": "reference",
+}
+_TARGET_FORMS = frozenset(_TARGET_TOKENS.values())
+
+
+def _has_target_marker(text: str) -> bool:
+    return TARGET_MARKER_OPEN in text
+
+
+PLACEHOLDER = re.compile(
+    r"%target_assignment|%target_parent|%target_h|%target"
+    r"|%pn|%parent|%self|%h|%n|\{([A-Za-z][A-Za-z0-9_]*)\}"
+)
 
 
 # Label catalog values are Fluent message patterns (metanorma/
@@ -740,6 +783,18 @@ def resolve_message(value: str, bindings: dict) -> str:
 def render(pattern: str, bindings: dict) -> str:
     def sub(match: re.Match) -> str:
         token = match.group(0)
+        if token in _TARGET_TOKENS:
+            target = bindings.get("target")
+            if target is None:
+                raise ResolutionError(
+                    f"template {_debug_quote(pattern)} uses {token} "
+                    "but the element has no target"
+                )
+            form = _TARGET_TOKENS[token]
+            return (
+                f"{TARGET_MARKER_OPEN}{form}"
+                f"{TARGET_MARKER_SEP}{target}{TARGET_MARKER_CLOSE}"
+            )
         if token in ("%n", "%pn", "%h", "%parent", "%self"):
             value = bindings.get(token[1:])
             if value is None:
@@ -766,6 +821,96 @@ def render(pattern: str, bindings: dict) -> str:
         return resolve_message(value, bindings)
 
     return PLACEHOLDER.sub(sub, pattern)
+
+
+class _TargetResolver:
+    """Expands the `%target…` markers of one labeling run against the
+    plan's label map (kaleidl/kaleidl-rs#103): a marker names a target
+    element id and a label form; the form resolves recursively so a
+    target that is itself a reference resolves too. `stack` holds the
+    (entry, form) pair being expanded for cycle detection, `cache` the
+    forms already expanded."""
+
+    def __init__(self, by_id: dict[str, int], local: list, globals_: list,
+                 hierarchical: list, carrier: list):
+        self.by_id = by_id
+        self.local = local
+        self.globals = globals_
+        self.hierarchical = hierarchical
+        self.carrier = carrier
+        self.cache: dict[tuple[int, str], str] = {}
+        self.stack: list[tuple[int, str]] = []
+
+    def expand(self, text: str) -> str:
+        if not _has_target_marker(text):
+            return text
+        out: list[str] = []
+        rest = text
+        while True:
+            at = rest.find(TARGET_MARKER_OPEN)
+            if at < 0:
+                break
+            out.append(rest[:at])
+            after = rest[at + 1:]
+            sep = after.find(TARGET_MARKER_SEP)
+            if sep < 0:
+                raise KaleidlError(
+                    "malformed target marker in a rendered label"
+                )
+            form = after[:sep]
+            if form not in _TARGET_FORMS:
+                raise KaleidlError(
+                    "malformed target marker in a rendered label"
+                )
+            after_sep = after[sep + 1:]
+            close = after_sep.find(TARGET_MARKER_CLOSE)
+            if close < 0:
+                raise KaleidlError(
+                    "malformed target marker in a rendered label"
+                )
+            element_id = after_sep[:close]
+            out.append(self.value(element_id, form))
+            rest = after_sep[close + 1:]
+        out.append(rest)
+        return "".join(out)
+
+    def value(self, element_id: str, form: str) -> str:
+        index = self.by_id.get(element_id)
+        if index is None:
+            raise ResolutionError(
+                "target reference names no labeled element: "
+                f"{_debug_quote(element_id)}"
+            )
+        key = (index, form)
+        if key in self.cache:
+            return self.cache[key]
+        if key in self.stack:
+            raise ResolutionError(
+                "cyclic target reference through element "
+                f"{_debug_quote(element_id)}"
+            )
+        if form == "reference":
+            raw = self.globals[index] or ""
+        elif form == "assignment":
+            raw = self.local[index] or ""
+        elif form == "hierarchical":
+            hierarchical = self.hierarchical[index]
+            if hierarchical is None:
+                raise ResolutionError(
+                    "template uses %target_h but the target element "
+                    f"{_debug_quote(element_id)} has no hierarchical label"
+                )
+            raw = hierarchical
+        else:  # "parent"
+            carrier = self.carrier[index]
+            raw = (self.globals[carrier] or "") if carrier is not None else ""
+        self.stack.append(key)
+        try:
+            expanded = self.expand(raw)
+        finally:
+            self.stack.pop()
+        self.cache[key] = expanded
+        return expanded
 
 
 # --- native delegation ---------------------------------------------------
@@ -797,6 +942,10 @@ _NATIVE_ERROR_MAP = (
     ("has no label template", ResolutionError),
     ("but the labeller has no parent labeller bound", ResolutionError),
     ("but the key is in neither the labels dictionary", ResolutionError),
+    ("but the element has no target", ResolutionError),
+    ("target reference names no labeled element", ResolutionError),
+    ("cyclic target reference", ResolutionError),
+    ("has no hierarchical label", ResolutionError),
     ("duplicate instance name", ParseError),
     ("realizes unknown model", ParseError),
     ("a YAML realization is a mapping", ParseError),
@@ -851,6 +1000,7 @@ def _element_to_native(element: Element) -> dict:
         "context": element.context,
         "definition": element.definition,
         "number": element.number,
+        "target": element.target,
         "children": [
             _element_to_native(child) for child in element.children
         ],
@@ -1679,6 +1829,10 @@ class Entry:
     global_: str | None = None
     # The hierarchical separator the entry's path was joined with.
     separator: str = "."
+    # The element's `target` id (kaleidl/kaleidl-rs#103), captured when
+    # the element is planned: the element whose label the template's
+    # `%target…` placeholders render.
+    target: str | None = None
 
 
 def _snapshot(element: Element) -> dict:
@@ -1879,6 +2033,15 @@ class Engine:
                             propagated = True
             if not propagated:
                 break
+        # A target reference (`%target…`, kaleidl/kaleidl-rs#103)
+        # resolves against the whole label map: a target elsewhere in
+        # the tree may have moved in the replay. With any target in the
+        # plan, render the whole plan again and rebuild, so every
+        # reference is re-resolved; the incremental reuse is skipped.
+        if any(entry.target is not None for entry in self.plan):
+            self._render()
+            self._splice_snapshot(path, subtree)
+            return self
         self._rebuild_result()
 
         # 9. Splice the subtree into the snapshot for the next relabel.
@@ -2138,6 +2301,7 @@ class Engine:
             parent_entry=parent,
             hierarchical=self._join_hierarchical(parent_hier, raw, separator),
             separator=separator,
+            target=element.target,
         )
         if scope_association is not None and scope_association["element"] is element:
             scope_association["entry"] = entry
@@ -2249,6 +2413,7 @@ class Engine:
     def _render(self):
         for i in range(len(self.plan)):
             self._render_entry(i)
+        self._resolve_targets()
         self._rebuild_result()
 
     def _render_entry(self, i: int) -> None:
@@ -2280,6 +2445,7 @@ class Engine:
             ),
             "labels": self.labels_input,
             "pattern": pattern,
+            "target": entry.target,
         }
         entry.local = render(pattern, bindings)
         globals_ = self._templates(labeller, "global_template")
@@ -2295,6 +2461,53 @@ class Engine:
             entry.global_ = render(
                 global_template.properties.get("pattern"), bindings
             )
+
+    def _resolve_targets(self) -> None:
+        """Substitutes the `%target…` markers (kaleidl/kaleidl-rs#103)
+        from the completed label map: an id lookup over the labeled
+        elements (the same map `labels_by_element_id` exposes), so a
+        forward reference — the target labeled later in the walk — and
+        a reference across a collection's parts resolve the same way.
+        A target whose own label carries a marker resolves recursively;
+        a cycle is an error."""
+        has_markers = any(
+            (entry.local is not None and _has_target_marker(entry.local))
+            or (entry.global_ is not None
+                and _has_target_marker(entry.global_))
+            for entry in self.plan
+        )
+        if not has_markers:
+            return
+        by_id: dict[str, int] = {}
+        for index, entry in enumerate(self.plan):
+            if entry.element.id:
+                by_id[entry.element.id] = index
+        local = [entry.local for entry in self.plan]
+        globals_ = [entry.global_ for entry in self.plan]
+        hierarchical = [entry.hierarchical for entry in self.plan]
+        index_of = {
+            id(entry): index for index, entry in enumerate(self.plan)
+        }
+        carrier = [
+            index_of[id(entry.carrier_entry)]
+            if entry.carrier_entry is not None else None
+            for entry in self.plan
+        ]
+        resolver = _TargetResolver(
+            by_id, local, globals_, hierarchical, carrier
+        )
+        resolved: list[tuple[str | None, str | None]] = []
+        for index in range(len(self.plan)):
+            local_text = local[index]
+            if local_text is not None and _has_target_marker(local_text):
+                local_text = resolver.expand(local_text)
+            global_text = globals_[index]
+            if global_text is not None and _has_target_marker(global_text):
+                global_text = resolver.expand(global_text)
+            resolved.append((local_text, global_text))
+        for index, (local_text, global_text) in enumerate(resolved):
+            self.plan[index].local = local_text
+            self.plan[index].global_ = global_text
 
     def _rebuild_result(self) -> None:
         """Rebuild the run's outputs — the document-order Result and the

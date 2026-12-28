@@ -6,6 +6,23 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: cross-references (kaleidl/kaleidl-rs#103) — `Element.target`
+  names another element of the same content tree, and a label template
+  reads that target's rendered label through the `%target` placeholders:
+  `%target` (the target's reference form), `%target_assignment` (its
+  assignment form), `%target_h` (its hierarchical path) and
+  `%target_parent` (the global label of the target's carrier). The
+  tokens render to internal markers during the walk and resolve after
+  every entry is rendered from the id-keyed label map, so forward
+  references, chains and references across a collection's parts work
+  alike; an unknown target id, a `%target` on an element with no
+  target, a cycle, or `%target_h` on a target with no hierarchical
+  label raises `ResolutionError`. `Engine.relabel` re-renders the whole
+  plan when any entry carries a target, so a citation follows its
+  target's moved label. Both backends: the pure walk ports the core's
+  resolution, and the native extension's binding forwards `target` to
+  the core. The pinned core moves to abc2d07 (cross-references, bare
+  kaleidl wasm).
 - Added: LML modules (kaleidl/kaleidl-rs#87) — the top-level
   `import "path"` directive adopts another LML file's instances (paths
   resolve relative to the importing file's directory, depth-first in

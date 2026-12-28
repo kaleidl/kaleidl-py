@@ -48,6 +48,7 @@ def test_a_compiled_profile_labels_the_golden_tree_exactly():
     def build(node):
         return Element(
             type=node["type"], id=node["id"], context=node.get("context"),
+            target=node.get("target"),
             children=[build(child) for child in node.get("children", [])],
         )
 

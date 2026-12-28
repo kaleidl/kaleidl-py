@@ -74,6 +74,7 @@ def build(node):
         type=node["type"],
         id=node["id"],
         context=node.get("context"),
+        target=node.get("target"),
         children=[build(child) for child in node.get("children", [])],
     )
 

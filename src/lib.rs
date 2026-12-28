@@ -18,8 +18,10 @@
 //!   mapping element id → `{"value":, "reference":, "hierarchical":,
 //!   "sequence_value":, "position":, "labeller_id":}` (nilable fields
 //!   → None), where the tree is `{"id":, "type":, "context":,
-//!   "number":, "children": [...]}` — an element's `number` is the
-//!   explicit number the core consumes verbatim as its sequence value.
+//!   "number":, "target":, "children": [...]}` — an element's `number`
+//!   is the explicit number the core consumes verbatim as its sequence
+//!   value, and its `target` the id of another element of the same
+//!   tree the `%target` placeholders read the label of.
 //! - `kaleidl._native.profile_to_lml(profile)` → the canonical LML
 //!   document for a profile dict: `instance Name < Type { ... }`
 //!   headers, `ref:(Name)` references, quoted strings, integers,
@@ -205,6 +207,7 @@ fn element_from_py(value: &Bound<'_, PyAny>) -> PyResult<Element> {
         context: field("context")?,
         definition: field("definition")?,
         number: field("number")?,
+        target: field("target")?,
         children,
     })
 }
