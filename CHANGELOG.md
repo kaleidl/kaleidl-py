@@ -6,6 +6,19 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: LML modules (kaleidl/kaleidl-rs#87) — the top-level
+  `import "path"` directive adopts another LML file's instances (paths
+  resolve relative to the importing file's directory, depth-first in
+  file order; diamond imports load once; cycles and unreadable files
+  are `LmlError`s), and the `override` keyword on an instance replaces
+  the same-named imported instance at its position (same instance type
+  required; an unmarked duplicate is refused). `load_lml_file`,
+  `load_profile` and `ProfileLoader.load_file` resolve imports;
+  `load_lml_with_base(source, base_path)` is the string API with a base
+  directory, and `load_lml_file_with_imports(path)` returns
+  `(profile, composed_files)`. The sealed `ladl` grammar artifact is
+  re-vendored with the module syntax
+  (`sha256:1b1e67d30004c56b6dffc487ba901b95e9629a3d840c695462ec5ce4ba48e018`).
 - Changed: a document of blank lines is the empty profile — `load_lml("")`,
   `load_lml("\n")` and `load_lml("  \n\n")` all load, as the pure-Ruby
   reference reads them; the LML tree mapper skipped comment nodes but
