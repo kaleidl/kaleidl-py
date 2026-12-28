@@ -205,6 +205,7 @@ fn element_from_py(value: &Bound<'_, PyAny>) -> PyResult<Element> {
         context: field("context")?,
         definition: field("definition")?,
         number: field("number")?,
+        target: field("target")?,
         children,
     })
 }
