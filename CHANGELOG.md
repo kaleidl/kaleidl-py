@@ -6,6 +6,10 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Changed: the vendored `ladl` artifact follows parsanol/grammars'
+  re-baked capture-token seal (`sha256:8589c19b…`, parsanol 1.8.18.3);
+  the LML tree mapper strips the grammar's lexical-token captures
+  (`_decapture`) so the profile model and labels are unchanged.
 - Added: cross-references (kaleidl/kaleidl-rs#103) — `Element.target`
   names another element of the same content tree, and a label template
   reads that target's rendered label through the `%target` placeholders:

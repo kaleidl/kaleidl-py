@@ -1532,17 +1532,17 @@ class LmlError(KaleidlError):
 #
 # Provenance: parsanol/grammars grammars/ladl.parg (the `ladl` flavor,
 # the MN 112 LADL labeling-profile realization), artifact
-# sha256:1b1e67d30004c56b6dffc487ba901b95e9629a3d840c695462ec5ce4ba48e018,
-# compiled with parsanol 1.8.18.2. This seal carries the module syntax
-# of kaleidl/kaleidl-rs#87 on top of the previous ladl source: the
-# top-level `import "path"` directive and the `override` instance
-# keyword. The registry's corpus freezes the kaleidl golden fixtures.
+# sha256:8589c19b551a97bdd94c20320c14bf45a4d0bb3b23ada2b47d69dfba9a6e8608,
+# compiled with parsanol 1.8.18.3. This is parsanol/grammars' re-baked
+# capture-token seal: the grammar marks every lexical keyword and
+# punctuation token as a named capture, and the mapper strips them
+# (`_decapture`). The registry's corpus freezes the kaleidl golden fixtures.
 # Re-vendor the artifact from parsanol/grammars when its seal changes —
 # never hand-edit it here. The seal is a raw-byte digest, so the
 # artifact travels as a vendored data file and PargArtifact re-verifies
 # it on every load.
 LML_ARTIFACT_CHECKSUM = (
-    "sha256:1b1e67d30004c56b6dffc487ba901b95e9629a3d840c695462ec5ce4ba48e018"
+    "sha256:8589c19b551a97bdd94c20320c14bf45a4d0bb3b23ada2b47d69dfba9a6e8608"
 )
 
 
@@ -1654,13 +1654,70 @@ class LmlModule:
     instances: list[LmlInstanceDecl]
 
 
+_CAPTURE_TOKENS = frozenset(
+    {
+        "keyword_instance",
+        "keyword_isa",
+        "keyword_definition",
+        "keyword_ref",
+        "keyword_import",
+        "lt_header",
+        "equals_attr",
+        "semicolon_isa",
+        "colon_ref",
+        "lparen_ref",
+        "rparen_ref",
+        "lbrace_attr_block",
+        "rbrace_attr_block",
+        "lbrace_inline_block",
+        "rbrace_inline_block",
+        "lbrace_prose_block",
+        "rbrace_prose_block",
+        "lbracket_array",
+        "rbracket_array",
+        "comma_array",
+        "comma_array_trailing",
+    }
+)
+
+
+def _decapture(node):
+    """Strip the registry artifact's lexical-token captures from a parse
+    tree (kaleidl/kaleidl-rs#87): capture-only nodes (punctuation and
+    keywords) are dropped, and the `definition` shorthand's key capture
+    (`key: { keyword_definition: span }`) unwraps to the span."""
+    if isinstance(node, list):
+        out = []
+        for item in node:
+            cleaned = _decapture(item)
+            if isinstance(cleaned, dict) and not cleaned:
+                continue
+            out.append(cleaned)
+        return out
+    if isinstance(node, dict):
+        out = {}
+        for key, value in node.items():
+            if key in _CAPTURE_TOKENS:
+                continue
+            if (
+                key == "key"
+                and isinstance(value, dict)
+                and "keyword_definition" in value
+            ):
+                out[key] = value["keyword_definition"]
+                continue
+            out[key] = _decapture(value)
+        return out
+    return node
+
+
 def lml_module_from_tree(tree) -> LmlModule:
     """Map a parsanol `lml` parse tree to the module it declares (no
     validation, no import resolution — profile_from_lml_tree and the
     file loaders do that)."""
     imports: list[str] = []
     instances: list[LmlInstanceDecl] = []
-    for node in _items(tree):
+    for node in _items(_decapture(tree)):
         if isinstance(node, dict) and node.get("import") is not None:
             path = _unquote(_span(node["import"], "string"))
             if path == "":
