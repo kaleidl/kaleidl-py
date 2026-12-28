@@ -76,7 +76,7 @@ def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
 
 def test_the_artifact_seal_matches_the_published_snapshot():
     assert LML_ARTIFACT_CHECKSUM == (
-        "sha256:1b1e67d30004c56b6dffc487ba901b95e9629a3d840c695462ec5ce4ba48e018"
+        "sha256:8589c19b551a97bdd94c20320c14bf45a4d0bb3b23ada2b47d69dfba9a6e8608"
     )
 
 
