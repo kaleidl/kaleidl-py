@@ -14,11 +14,13 @@ Backends: the pure-Python engine below is the reference implementation
 and the always-available fallback. When this distribution's own PyO3
 extension is built (kaleidl._native — the Rust kaleidl engine of
 kaleidl/kaleidl-rs, compiled by maturin when the kaleidl wheel is
-built), the file-level profile loaders and the engine delegate to it
-and rebuild this port's own Label/Result objects from the returned
+built), the YAML profile loader and the engine delegate to it and
+rebuild this port's own Label/Result objects from the returned
 plain-data maps — the public surface is identical either way, guarded
-by tests/test_native.py. The NATIVE flag records which backend served
-the run; an unbuilt source checkout or KALEIDL_PURE=1 forces the
+by tests/test_native.py. The LML profile loader (including `import`
+resolution) stays pure Python on both backends so the module semantics
+and error messages are identical. The NATIVE flag records which backend
+serves the run; an unbuilt source checkout or KALEIDL_PURE=1 forces the
 pure-Python engine.
 
 Public surface mirroring the Ruby reference (testsuite audit,
@@ -1148,31 +1150,59 @@ class ProfileLoader:
         the YAML realization, anything else (`.lml`) through the LML
         realization — equivalent realizations derive the same instance
         data (MN 112 "Label style realizations"). When the native
-        module is installed the realization loaders delegate to it
-        (the optional accelerator); otherwise — and for any other
-        suffix — the pure loaders serve."""
+        module is installed the YAML loader delegates to it (the
+        optional accelerator); the LML file loader is the pure module
+        loader so `import` resolution behaves the same on both
+        backends."""
         suffix = Path(path).suffix.lower()
-        text = Path(path).read_text(encoding="utf-8")
         if suffix in (".yaml", ".yml"):
+            text = Path(path).read_text(encoding="utf-8")
             if NATIVE:
                 return _native_profile_load(
                     _native.load_yaml, text, ParseError
                 )
             return cls.load_yaml(text)
-        if NATIVE and suffix == ".lml":
-            return _native_profile_load(_native.load_lml, text, LmlError)
-        return cls.load_lml(text)
+        return cls.load_lml_file(path)
 
     @classmethod
     def load_lml(cls, text: str) -> Profile:
         """Parse LML source (the textual MN 112 realization) through
-        the sealed parsanol `lml` artifact."""
+        the sealed parsanol `lml` artifact. The source has no base
+        path: an `import` in it is an error (use `load_lml_file` or
+        `load_lml_with_base`)."""
         artifact = _lml_artifact()
         return profile_from_lml_tree(artifact.parse(text, "main"))
 
     @classmethod
     def load_lml_file(cls, path: str | Path) -> Profile:
-        return cls.load_lml(Path(path).read_text(encoding="utf-8"))
+        """Parse an LML profile file; its `import "path"` directives
+        resolve relative to the file's directory (kaleidl/kaleidl-rs#87)."""
+        return cls.load_lml_file_with_imports(path)[0]
+
+    @classmethod
+    def load_lml_file_with_imports(
+        cls, path: str | Path
+    ) -> tuple[Profile, list[str]]:
+        """`load_lml_file` and the files it composed, in composition
+        order (imported files before the importing file; the root file
+        last)."""
+        loader = _LmlLoader()
+        loader.load_file(path)
+        return loader.profile(), list(loader.composed)
+
+    @classmethod
+    def load_lml_with_base(cls, source: str, base_path: str | Path) -> Profile:
+        """Parse LML source with a base directory its `import` paths
+        resolve from — the string API's form of `load_lml_file`
+        (kaleidl/kaleidl-rs#87)."""
+        artifact = _lml_artifact()
+        module = lml_module_from_tree(artifact.parse(source, "main"))
+        loader = _LmlLoader()
+        base = os.fspath(base_path)
+        for import_path in module.imports:
+            loader.load_file(os.path.join(base, import_path))
+        loader.merge(module, "<source>")
+        return loader.profile()
 
 
 def load_profile(path: str | Path) -> Profile:
@@ -1188,6 +1218,16 @@ def load_lml(source: str) -> Profile:
 
 def load_lml_file(path: str | Path) -> Profile:
     return ProfileLoader.load_lml_file(path)
+
+
+def load_lml_with_base(source: str, base_path: str | Path) -> Profile:
+    return ProfileLoader.load_lml_with_base(source, base_path)
+
+
+def load_lml_file_with_imports(
+    path: str | Path,
+) -> tuple[Profile, list[str]]:
+    return ProfileLoader.load_lml_file_with_imports(path)
 
 
 COMPILED_PROFILE_SCHEMA = "kaleidl-profile-compiled/1"
@@ -1338,14 +1378,17 @@ class LmlError(KaleidlError):
 #
 # Provenance: parsanol/grammars grammars/ladl.parg (the `ladl` flavor,
 # the MN 112 LADL labeling-profile realization), artifact
-# sha256:96883b51d784aafc914a7cc1cfe0e5635382946a8ad27c972eb4370e5cb1d479,
-# compiled with parsanol 1.8.18.2. The registry's corpus freezes the
-# kaleidl golden fixtures. Re-vendor the artifact from parsanol/grammars
-# when its seal changes — never hand-edit it here. The seal is a
-# raw-byte digest, so the artifact travels as a vendored data file and
-# PargArtifact re-verifies it on every load.
+# sha256:1b1e67d30004c56b6dffc487ba901b95e9629a3d840c695462ec5ce4ba48e018,
+# compiled with parsanol 1.8.18.2. This seal carries the module syntax
+# of kaleidl/kaleidl-rs#87 on top of the previous ladl source: the
+# top-level `import "path"` directive and the `override` instance
+# keyword. The registry's corpus freezes the kaleidl golden fixtures.
+# Re-vendor the artifact from parsanol/grammars when its seal changes —
+# never hand-edit it here. The seal is a raw-byte digest, so the
+# artifact travels as a vendored data file and PargArtifact re-verifies
+# it on every load.
 LML_ARTIFACT_CHECKSUM = (
-    "sha256:96883b51d784aafc914a7cc1cfe0e5635382946a8ad27c972eb4370e5cb1d479"
+    "sha256:1b1e67d30004c56b6dffc487ba901b95e9629a3d840c695462ec5ce4ba48e018"
 )
 
 
@@ -1434,11 +1477,42 @@ def _is_blank_span(node: dict) -> bool:
     return "offset" in node and isinstance(value, str) and not value.strip()
 
 
-def profile_from_lml_tree(tree) -> Profile:
-    """Map a parsanol `lml` parse tree to the Profile the engine
-    consumes."""
-    entries: list[Instance] = []
+def _debug_quote(value: str) -> str:
+    """Quote a name or path the way the core's `{:?}` does in error
+    messages."""
+    return json.dumps(value, ensure_ascii=False)
+
+
+@dataclass
+class LmlInstanceDecl:
+    """One parsed instance declaration: its mapped data and whether the
+    `override` keyword preceded it (kaleidl/kaleidl-rs#87)."""
+    instance: Instance
+    override: bool
+
+
+@dataclass
+class LmlModule:
+    """One LML source's top-level statements (kaleidl/kaleidl-rs#87): its
+    `import "path"` directives in file order, and the instances it
+    declares."""
+    imports: list[str]
+    instances: list[LmlInstanceDecl]
+
+
+def lml_module_from_tree(tree) -> LmlModule:
+    """Map a parsanol `lml` parse tree to the module it declares (no
+    validation, no import resolution — profile_from_lml_tree and the
+    file loaders do that)."""
+    imports: list[str] = []
+    instances: list[LmlInstanceDecl] = []
     for node in _items(tree):
+        if isinstance(node, dict) and node.get("import") is not None:
+            path = _unquote(_span(node["import"], "string"))
+            if path == "":
+                raise LmlError("LML import: the path is empty")
+            imports.append(path)
+            continue
         inst = node.get("instance") if isinstance(node, dict) else None
         if not inst:
             # Comments are captured by the `ladl` artifact wherever `sp`
@@ -1470,11 +1544,121 @@ def profile_from_lml_tree(tree) -> Profile:
         instance_type = (inst.get("type") or {}).get("value") or isa_type
         if not name or not instance_type:
             raise LmlError("LML parse tree: instance needs name and type")
-        entries.append(
-            Instance(name=name, type=instance_type, properties=properties)
+        instances.append(
+            LmlInstanceDecl(
+                instance=Instance(
+                    name=name, type=instance_type, properties=properties
+                ),
+                override=inst.get("override") is not None,
+            )
         )
+    return LmlModule(imports=imports, instances=instances)
+
+
+def profile_from_lml_tree(tree) -> Profile:
+    """Map a parsanol `lml` parse tree to the Profile the engine
+    consumes. The tree is one LML source without a file path: an
+    `import` in it is an error (only the file loaders resolve imports —
+    use load_lml_file or load_lml_with_base)."""
+    module = lml_module_from_tree(tree)
+    if module.imports:
+        raise LmlError(
+            f"LML import {_debug_quote(module.imports[0])} requires a base "
+            "path: load the profile from a file (load_lml_file) or pass "
+            "its directory (load_lml_with_base)"
+        )
+    override = next(
+        (decl for decl in module.instances if decl.override), None
+    )
+    if override is not None:
+        raise LmlError(
+            f"override of instance {_debug_quote(override.instance.name)}: "
+            "no imported base instance to replace"
+        )
+    entries = [decl.instance for decl in module.instances]
     _validate_profile_entries(entries)
     return Profile(instances={entry.name: entry for entry in entries})
+
+
+class _LmlLoader:
+    """The loader state while an LML profile's imports compose
+    (kaleidl/kaleidl-rs#87): the instance list so far, each entry's
+    declaring file, the modules already merged (diamond imports load
+    once), and the stack being loaded (cycle detection)."""
+
+    def __init__(self):
+        self.instances: list[Instance] = []
+        self.origins: list[str] = []
+        self.index: dict[str, int] = {}
+        self.composed: list[str] = []
+        self.loaded: set[str] = set()
+        self.stack: list[str] = []
+
+    def load_file(self, path: str | Path) -> None:
+        path_text = os.fspath(path)
+        try:
+            canonical = os.path.realpath(path_text, strict=True)
+        except OSError as exc:
+            raise LmlError(f"cannot read {path_text}: {exc}") from exc
+        if canonical in self.stack:
+            chain = [*self.stack, canonical]
+            raise LmlError("LML import cycle: " + " -> ".join(chain))
+        if canonical in self.loaded:
+            return
+        try:
+            source = Path(canonical).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise LmlError(f"cannot read {canonical}: {exc}") from exc
+        tree = _lml_artifact().parse(source, "main")
+        module = lml_module_from_tree(tree)
+        directory = os.path.dirname(canonical)
+        self.stack.append(canonical)
+        for import_path in module.imports:
+            self.load_file(os.path.join(directory, import_path))
+        self.stack.pop()
+        self.merge(module, canonical)
+        self.loaded.add(canonical)
+        self.composed.append(canonical)
+
+    def merge(self, module: LmlModule, origin: str) -> None:
+        """Merge a module's own instances into the composition: an
+        `override` replaces the same-named instance at its position (the
+        instance type must not change); an unmarked duplicate name is a
+        duplicate-instance error naming both files."""
+        for decl in module.instances:
+            instance = decl.instance
+            name = instance.name
+            if decl.override:
+                at = self.index.get(name)
+                if at is None:
+                    raise LmlError(
+                        f"override of instance {_debug_quote(name)}: no "
+                        f"instance of that name is declared ({origin})"
+                    )
+                current = self.instances[at]
+                if current.type != instance.type:
+                    raise LmlError(
+                        f"override of instance {_debug_quote(name)} changes "
+                        f"its type from {_debug_quote(current.type)} to "
+                        f"{_debug_quote(instance.type)} ({origin})"
+                    )
+                self.instances[at] = instance
+            elif name in self.index:
+                at = self.index[name]
+                raise ParseError(
+                    "duplicate instance name in profile: "
+                    f"{name} (declared in {self.origins[at]} and {origin})"
+                )
+            else:
+                self.index[name] = len(self.instances)
+                self.instances.append(instance)
+                self.origins.append(origin)
+
+    def profile(self) -> Profile:
+        _validate_profile_entries(self.instances)
+        return Profile(
+            instances={entry.name: entry for entry in self.instances}
+        )
 
 
 @dataclass

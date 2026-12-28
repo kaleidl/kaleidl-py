@@ -4,6 +4,7 @@ vector set the YAML profile passes (vectors/expected), so any drift
 between the two loaders fails here, not downstream."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,13 @@ from kaleidl import (
     Element,
     LML_ARTIFACT_CHECKSUM,
     LmlError,
+    ParseError,
+    ProfileLoader,
     load_lml,
     load_lml_file,
+    load_lml_file_with_imports,
+    load_lml_with_base,
+    load_profile,
 )
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
@@ -69,7 +75,7 @@ def test_lml_vector_matches_the_yaml_vector(profile, document, expected):
 
 def test_the_artifact_seal_matches_the_published_snapshot():
     assert LML_ARTIFACT_CHECKSUM == (
-        "sha256:96883b51d784aafc914a7cc1cfe0e5635382946a8ad27c972eb4370e5cb1d479"
+        "sha256:1b1e67d30004c56b6dffc487ba901b95e9629a3d840c695462ec5ce4ba48e018"
     )
 
 
@@ -196,3 +202,174 @@ def test_a_document_of_blank_lines_is_the_empty_profile_and_round_trips():
     empty = load_lml("")
     assert profile_to_lml(empty) == "\n"
     assert len(load_lml(profile_to_lml(empty)).instances) == 0
+
+
+# LML modules (kaleidl/kaleidl-rs#87): `import "path"` adopts another LML
+# file's instances; `override` replaces the same-named instance at its
+# position (same type required). The loader resolves imports relative to
+# the importing file's directory, depth-first, diamond imports load once,
+# cycles are errors.
+BASE_MODULE = (
+    'LabelContext "C" {\n'
+    '  name = "c"\n'
+    "}\n"
+    'LabelTemplate "T" {\n'
+    '  pattern = "%n"\n'
+    "}\n"
+    'Labeller "L" {\n'
+    '  id = "l"\n'
+    '  type = "clause"\n'
+    "  context = ref:(C)\n"
+    "  template = ref:(T)\n"
+    "  sequence = ref:(DecimalNumericSequence)\n"
+    "}\n"
+)
+
+CHILD_MODULE = (
+    'import "base.lml"\n\n'
+    'override Labeller "L" {\n'
+    '  id = "l2"\n'
+    '  type = "clause"\n'
+    "  context = ref:(C)\n"
+    "  template = ref:(T)\n"
+    "  sequence = ref:(DecimalNumericSequence)\n"
+    "}\n\n"
+    'LabelTemplate "U" {\n'
+    '  pattern = "U%n"\n'
+    "}\n"
+)
+
+
+def test_an_lml_module_imports_and_an_override_replaces_in_place(tmp_path):
+    (tmp_path / "base.lml").write_text(BASE_MODULE, encoding="utf-8")
+    (tmp_path / "child.lml").write_text(CHILD_MODULE, encoding="utf-8")
+    profile = load_lml_file(tmp_path / "child.lml")
+    assert list(profile.instances) == ["C", "T", "L", "U"]
+    assert profile.instances["L"].properties["id"] == "l2"
+    # load_profile and ProfileLoader.load_file route through the same
+    # LML module loader.
+    assert load_profile(tmp_path / "child.lml") == profile
+    assert ProfileLoader.load_file(tmp_path / "child.lml") == profile
+
+
+def test_an_import_without_a_base_path_and_a_bare_override_are_errors():
+    with pytest.raises(LmlError) as excinfo:
+        load_lml('import "base.lml"\n')
+    assert str(excinfo.value) == (
+        'LML import "base.lml" requires a base path: load the profile '
+        "from a file (load_lml_file) or pass its directory "
+        "(load_lml_with_base)"
+    )
+    with pytest.raises(LmlError) as excinfo:
+        load_lml('override LabelStyle "S" {\n  name = "S"\n}\n')
+    assert str(excinfo.value) == (
+        'override of instance "S": no imported base instance to replace'
+    )
+    with pytest.raises(LmlError) as excinfo:
+        load_lml('import ""\n')
+    assert str(excinfo.value) == "LML import: the path is empty"
+
+
+def test_module_cycles_and_bad_overrides_and_bare_duplicates_are_refused(
+    tmp_path,
+):
+    cycle = tmp_path / "cycle"
+    cycle.mkdir()
+    (cycle / "a.lml").write_text('import "b.lml"\n', encoding="utf-8")
+    (cycle / "b.lml").write_text('import "a.lml"\n', encoding="utf-8")
+    with pytest.raises(LmlError) as excinfo:
+        load_lml_file(cycle / "a.lml")
+    a = os.path.realpath(cycle / "a.lml")
+    b = os.path.realpath(cycle / "b.lml")
+    assert str(excinfo.value) == f"LML import cycle: {a} -> {b} -> {a}"
+
+    base = tmp_path / "base.lml"
+    base.write_text(BASE_MODULE, encoding="utf-8")
+    with pytest.raises(LmlError) as excinfo:
+        load_lml_with_base(
+            'import "base.lml"\n\n'
+            'override LabelTemplate "Nope" {\n'
+            '  pattern = "%n"\n'
+            "}\n",
+            str(tmp_path),
+        )
+    assert str(excinfo.value) == (
+        'override of instance "Nope": no instance of that name is declared '
+        "(<source>)"
+    )
+    with pytest.raises(LmlError) as excinfo:
+        load_lml_with_base(
+            'import "base.lml"\n\n'
+            'override LabelStyle "L" {\n'
+            '  name = "S"\n'
+            "}\n",
+            str(tmp_path),
+        )
+    assert str(excinfo.value) == (
+        'override of instance "L" changes its type from "Labeller" to '
+        '"LabelStyle" (<source>)'
+    )
+    with pytest.raises(ParseError) as excinfo:
+        load_lml_with_base(
+            'import "base.lml"\n\n'
+            'LabelStyle "L" {\n'
+            '  name = "S"\n'
+            "}\n",
+            str(tmp_path),
+        )
+    assert str(excinfo.value) == (
+        "duplicate instance name in profile: L (declared in "
+        f"{os.path.realpath(base)} and <source>)"
+    )
+
+
+def test_a_diamond_import_loads_once(tmp_path):
+    (tmp_path / "base.lml").write_text(BASE_MODULE, encoding="utf-8")
+    (tmp_path / "b.lml").write_text('import "base.lml"\n', encoding="utf-8")
+    (tmp_path / "c.lml").write_text('import "base.lml"\n', encoding="utf-8")
+    profile = load_lml_with_base(
+        'import "b.lml"\nimport "c.lml"\n', str(tmp_path)
+    )
+    assert list(profile.instances) == ["C", "T", "L"]
+
+
+def test_nested_imports_resolve_relative_to_the_importing_file(tmp_path):
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    (sub / "inner.lml").write_text(
+        'LabelContext "C" {\n  name = "c"\n}\n', encoding="utf-8"
+    )
+    (sub / "base.lml").write_text(
+        'import "inner.lml"\n\n' 'LabelTemplate "T" {\n  pattern = "%n"\n}\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "child.lml").write_text(
+        'import "sub/base.lml"\n\n'
+        'Labeller "L" {\n'
+        '  id = "l"\n'
+        '  type = "clause"\n'
+        "  context = ref:(C)\n"
+        "  template = ref:(T)\n"
+        "  sequence = ref:(DecimalNumericSequence)\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    profile, composed = load_lml_file_with_imports(tmp_path / "child.lml")
+    assert list(profile.instances) == ["C", "T", "L"]
+    assert composed == [
+        os.path.realpath(sub / "inner.lml"),
+        os.path.realpath(sub / "base.lml"),
+        os.path.realpath(tmp_path / "child.lml"),
+    ]
+
+
+def test_a_missing_import_or_file_names_the_path_and_is_an_lml_error(tmp_path):
+    with pytest.raises(LmlError) as excinfo:
+        load_lml_with_base('import "absent.lml"\n', tmp_path)
+    missing = os.path.join(str(tmp_path), "absent.lml")
+    assert str(excinfo.value).startswith(f"cannot read {missing}: ")
+    with pytest.raises(LmlError) as excinfo:
+        load_lml_file(tmp_path / "absent.lml")
+    assert str(excinfo.value).startswith(
+        f"cannot read {os.path.join(str(tmp_path), 'absent.lml')}: "
+    )
