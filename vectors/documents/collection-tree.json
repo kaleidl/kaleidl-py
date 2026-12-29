@@ -1,0 +1,42 @@
+{
+  "name": "collection-tree",
+  "description": "A collection as one content tree (kaleidl/kaleidl-rs#103): two parts, each numbering its clauses through the part-scoped clause labeller; citations resolve their target's label by element id — a forward reference to a clause of the other part, a cross-part citation adding the target's carrier label, and a citation reading the target's assignment and hierarchical forms.",
+  "root": {
+    "type": "collection",
+    "id": "coll",
+    "context": "CollectionContext",
+    "children": [
+      {
+        "type": "part",
+        "id": "p1",
+        "context": "PartContext",
+        "children": [
+          { "type": "clause", "id": "p1_c1" },
+          {
+            "type": "clause",
+            "id": "p1_c2",
+            "children": [
+              { "type": "citation", "id": "p1_cit", "target": "p2_c1" },
+              { "type": "forms_citation", "id": "p1_forms", "target": "p2" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "part",
+        "id": "p2",
+        "context": "PartContext",
+        "children": [
+          { "type": "clause", "id": "p2_c1" },
+          {
+            "type": "clause",
+            "id": "p2_c2",
+            "children": [
+              { "type": "cross_citation", "id": "p2_cit", "target": "p1_c2" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

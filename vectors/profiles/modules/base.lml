@@ -1,0 +1,73 @@
+// The base module of the modules vector set (kaleidl/kaleidl-rs#87): the
+// document and clause contexts, the clause and subclause templates and
+// labellers, and the LabelStyle naming them. `child.lml` imports this
+// file and overrides some of its instances; the composed profile is
+// compared against its flattened twin `child.flat.lml`.
+LabelStyle "ModulesLabelStyle" {
+  name = "Modules Label Style"
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller"
+  ]
+  sequences = [ref:(DecimalNumericSequence)]
+  templates = [
+    ref:(ClauseLabelTemplate),
+    ref:(ClauseGlobalLabelTemplate),
+    ref:(SubclauseLabelTemplate),
+    ref:(SubclauseGlobalLabelTemplate)
+  ]
+  contexts = [
+    ref:(DocumentContext),
+    ref:(ClauseContext),
+    ref:(SubclauseContext)
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+}
+
+LabelContext "SubclauseContext" {
+  name = "subclause"
+  parent = ref:(ClauseContext)
+}
+
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "%n"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "Clause %n"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+}
+
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+LabelTemplate "SubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  global_template = ref:(SubclauseGlobalLabelTemplate)
+}

@@ -1,0 +1,138 @@
+{
+  "scope": {
+    "assignment": "1",
+    "reference": "Clause 1",
+    "hierarchical": "1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "clause_labeller"
+  },
+  "general": {
+    "assignment": "1.1",
+    "reference": "1.1",
+    "hierarchical": "1.1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "subclause_labeller"
+  },
+  "requirements": {
+    "assignment": "2",
+    "reference": "Clause 2",
+    "hierarchical": "2",
+    "sequence_value": "2",
+    "position": 2,
+    "labeller_id": "clause_labeller"
+  },
+  "fig_arch": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1",
+    "hierarchical": "1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "figure_labeller"
+  },
+  "tab_params": {
+    "assignment": "Table 1",
+    "reference": "Table 1",
+    "hierarchical": "1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "table_labeller"
+  },
+  "form_load": {
+    "assignment": "(1)",
+    "reference": "Formula (1)",
+    "hierarchical": "1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "formula_labeller"
+  },
+  "list_config": {
+    "assignment": "List 1",
+    "reference": "List 1",
+    "hierarchical": "1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "list_labeller"
+  },
+  "li_a": {
+    "assignment": "a)",
+    "reference": "a)",
+    "hierarchical": "a",
+    "sequence_value": "a",
+    "position": 1,
+    "labeller_id": "ordered_list_item_level1_labeller"
+  },
+  "note_single": {
+    "assignment": "NOTE",
+    "reference": "Clause 2, NOTE",
+    "hierarchical": "1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "note_labeller"
+  },
+  "compliance": {
+    "assignment": "3",
+    "reference": "Clause 3",
+    "hierarchical": "3",
+    "sequence_value": "3",
+    "position": 3,
+    "labeller_id": "clause_labeller"
+  },
+  "example_1": {
+    "assignment": "EXAMPLE",
+    "reference": "Clause 3, EXAMPLE",
+    "hierarchical": "1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "example_labeller"
+  },
+  "annex_a": {
+    "assignment": "Annex A",
+    "reference": "Annex A",
+    "hierarchical": "A",
+    "sequence_value": "A",
+    "position": 1,
+    "labeller_id": "annex_labeller"
+  },
+  "annex_a_intro": {
+    "assignment": "A.1",
+    "reference": "Clause A.1",
+    "hierarchical": "A.1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "annex_clause_labeller"
+  },
+  "fig_a1": {
+    "assignment": "Figure A.1",
+    "reference": "Figure A.1",
+    "hierarchical": "A.1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "annex_figure_labeller"
+  },
+  "fig_a1_a": {
+    "assignment": "Figure A.1 a)",
+    "reference": "Figure A.1 a)",
+    "hierarchical": "A.1.a",
+    "sequence_value": "a",
+    "position": 1,
+    "labeller_id": "subfigure_labeller"
+  },
+  "tab_a1": {
+    "assignment": "Table A.1",
+    "reference": "Table A.1",
+    "hierarchical": "A.1",
+    "sequence_value": "1",
+    "position": 1,
+    "labeller_id": "annex_table_labeller"
+  },
+  "annex_b": {
+    "assignment": "Annex B",
+    "reference": "Annex B",
+    "hierarchical": "B",
+    "sequence_value": "B",
+    "position": 2,
+    "labeller_id": "annex_labeller"
+  }
+}

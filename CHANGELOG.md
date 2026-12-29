@@ -6,6 +6,10 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Changed: vectors at kaleidl-testsuite v0.1.10 (the LML modules,
+  collection cross-references and label manifest tranche); CI pins
+  `TESTSUITE_REF` v0.1.10.
+
 ## [0.1.26] - 2026-12-28
 
 - Changed: the vendored `ladl` artifact follows parsanol/grammars'

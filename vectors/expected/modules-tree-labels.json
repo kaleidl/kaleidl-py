@@ -1,0 +1,14 @@
+{
+  "c1": {
+    "assignment": "§1",
+    "reference": "Clause §1"
+  },
+  "c1_s1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "c2": {
+    "assignment": "§2",
+    "reference": "Clause §2"
+  }
+}
