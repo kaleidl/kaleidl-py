@@ -126,6 +126,40 @@ types, malformed or unresolved `{ref:}` references, YAML aliases or
 custom tags, and repeated mapping keys. Failures raise `ParseError` for
 shape rejections or `ResolutionError` for an undefined reference.
 
+## Diagnostics and channels (Precono)
+
+Failures are also exposed as [Precono](https://www.precono.org/)
+diagnostics: a rescued `KaleidlError` carries its `precono.Diagnostic`
+record — `error.diagnostic` (or `diagnostic_for(error)`) — with the code
+`KALEIDL_PARSE_ERROR` (for `ParseError` and `LmlError`),
+`KALEIDL_RESOLUTION_ERROR` or `KALEIDL_SEQUENCE_EXHAUSTED`
+(`KALEIDL_ERROR` otherwise), severity `"error"`, the exception message,
+and source `"kaleidl"`. The library prints nothing.
+
+`precono_profile()` is the library's Precono profile fragment (source
+`kaleidl`, its code dictionary and the declared channel
+`kaleidl.profile`); `precono_channels()` lists the declared channels,
+and `precono.validate_profile(precono_profile())` returns no violations.
+
+Profile-load telemetry goes through the declared `kaleidl.profile`
+channel: a host installs a handler (`kaleidl.set_channel_handler(handler)`
+or `kaleidl.channel_handler = handler`, an object whose `handle` takes a
+`precono.LogEvent`), and the default `NullHandler` drops every event.
+
+```python
+import kaleidl
+
+class Handler:
+    def __init__(self):
+        self.events = []
+    def handle(self, event):
+        self.events.append(event)
+
+handler = Handler()
+kaleidl.set_channel_handler(handler)
+kaleidl.load_profile("iso_iec_label_style.lml")   # emits kaleidl.profile
+```
+
 ## Links
 
 - [Playground](https://www.kaleidl.org/playground) — try a profile in the browser
