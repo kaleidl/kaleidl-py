@@ -1,0 +1,133 @@
+# Collection cross-references (kaleidl/kaleidl-rs#103), in YAML (mn112/1).
+# Equivalent realization of collection_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: CollectionLabelStyle
+  type: LabelStyle
+  properties:
+    name: Collection Label Style
+    definition: "A two-level collection: parts, per-part clauses, and citations whose labels render their targets."
+    labellers:
+    - id:part_labeller
+    - id:clause_labeller
+    - id:citation_labeller
+    - id:cross_citation_labeller
+    - id:forms_citation_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    templates:
+    - ref: PartLabelTemplate
+    - ref: ClauseLabelTemplate
+    - ref: ClauseGlobalLabelTemplate
+    - ref: CitationLabelTemplate
+    - ref: CrossCitationLabelTemplate
+    - ref: FormsCitationLabelTemplate
+    contexts:
+    - ref: CollectionContext
+    - ref: PartContext
+- name: CollectionContext
+  type: LabelContext
+  properties:
+    name: collection
+    definition: Top-level context of the collection
+- name: PartContext
+  type: LabelContext
+  properties:
+    name: part
+    parent:
+      ref: CollectionContext
+    definition: Context for the parts of the collection
+- name: PartLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Part %n"
+    definition: The part label
+- name: ClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The clause label is the part number joined to the clause number
+- name: ClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Clause %pn.%n"
+    definition: The clause reference form carries the term word
+- name: CitationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "see %target"
+    definition: A citation renders its target's reference form
+- name: CrossCitationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "see %target of %target_parent"
+    definition: A cross-part citation adds the target's carrier label
+- name: FormsCitationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%target_assignment/%target_h"
+    definition: The target's assignment form and hierarchical path, side by side
+- name: PartLabeller
+  type: Labeller
+  properties:
+    id: part_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: CollectionContext
+    type: part
+    template:
+    - ref: PartLabelTemplate
+    definition: Labeller for the parts of the collection
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: PartContext
+    parent:
+      ref: PartLabeller
+    type: clause
+    template:
+    - ref: ClauseLabelTemplate
+    global_template:
+    - ref: ClauseGlobalLabelTemplate
+    definition: Labeller for clauses within a part
+- name: CitationLabeller
+  type: Labeller
+  properties:
+    id: citation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: PartContext
+    type: citation
+    template:
+    - ref: CitationLabelTemplate
+    definition: Labeller for a citation within a part
+- name: CrossCitationLabeller
+  type: Labeller
+  properties:
+    id: cross_citation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: PartContext
+    type: cross_citation
+    template:
+    - ref: CrossCitationLabelTemplate
+    definition: Labeller for a citation written with its target's carrier
+- name: FormsCitationLabeller
+  type: Labeller
+  properties:
+    id: forms_citation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: PartContext
+    type: forms_citation
+    template:
+    - ref: FormsCitationLabelTemplate
+    definition: Labeller for a citation reading the target's assignment and hierarchical forms

@@ -1,0 +1,60 @@
+instance ModulesLabelStyle < LabelStyle {
+  name = "Modules Label Style"
+  labellers = ["id:clause_labeller", "id:subclause_labeller"]
+  sequences = [ref:(DecimalNumericSequence)]
+  templates = [ref:(ClauseLabelTemplate), ref:(ClauseGlobalLabelTemplate), ref:(SubclauseLabelTemplate), ref:(SubclauseGlobalLabelTemplate)]
+  contexts = [ref:(DocumentContext), ref:(ClauseContext), ref:(SubclauseContext)]
+}
+
+instance DocumentContext < LabelContext {
+  name = "document"
+}
+
+instance ClauseContext < LabelContext {
+  name = "clause"
+  parent = ref:(DocumentContext)
+}
+
+instance SubclauseContext < LabelContext {
+  name = "subclause"
+  parent = ref:(ClauseContext)
+}
+
+instance ClauseLabelTemplate < LabelTemplate {
+  pattern = "§%n"
+}
+
+instance ClauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "Clause §%n"
+}
+
+instance ClauseLabeller < Labeller {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+}
+
+instance SubclauseLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+}
+
+instance SubclauseGlobalLabelTemplate < LabelTemplate {
+  pattern = "%pn.%n"
+}
+
+instance SubclauseLabeller < Labeller {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  global_template = ref:(SubclauseGlobalLabelTemplate)
+}
+
+instance ModulesExtraLabelTemplate < LabelTemplate {
+  pattern = "Extra %n"
+}

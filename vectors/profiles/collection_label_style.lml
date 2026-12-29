@@ -1,0 +1,124 @@
+// Collection cross-references (kaleidl/kaleidl-rs#103), in LML (the
+// SSOT; the YAML realization derives the same instance data). A
+// collection is one content tree: a part is an element that declares
+// a label context, clauses number per part through a labeller whose
+// parent is the part labeller, and a citation reads its target's label
+// through the `%target` placeholders — `%target` is the target's
+// reference form, `%target_parent` the global label of the target's
+// carrier ("of Part 1"), `%target_assignment` and `%target_h` the
+// target's other forms.
+
+LabelStyle "CollectionLabelStyle" {
+  name = "Collection Label Style"
+  definition "A two-level collection: parts, per-part clauses, and citations whose labels render their targets."
+  labellers = [
+    "id:part_labeller",
+    "id:clause_labeller",
+    "id:citation_labeller",
+    "id:cross_citation_labeller",
+    "id:forms_citation_labeller"
+  ]
+  sequences = [
+    DecimalNumericSequence
+  ]
+  templates = [
+    PartLabelTemplate,
+    ClauseLabelTemplate,
+    ClauseGlobalLabelTemplate,
+    CitationLabelTemplate,
+    CrossCitationLabelTemplate,
+    FormsCitationLabelTemplate
+  ]
+  contexts = [
+    CollectionContext,
+    PartContext
+  ]
+}
+
+LabelContext "CollectionContext" {
+  name = "collection"
+  definition "Top-level context of the collection"
+}
+
+LabelContext "PartContext" {
+  name = "part"
+  parent = ref:(CollectionContext)
+  definition "Context for the parts of the collection"
+}
+
+LabelTemplate "PartLabelTemplate" {
+  pattern = "Part %n"
+  definition "The part label"
+}
+
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The clause label is the part number joined to the clause number"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "Clause %pn.%n"
+  definition "The clause reference form carries the term word"
+}
+
+LabelTemplate "CitationLabelTemplate" {
+  pattern = "see %target"
+  definition "A citation renders its target's reference form"
+}
+
+LabelTemplate "CrossCitationLabelTemplate" {
+  pattern = "see %target of %target_parent"
+  definition "A cross-part citation adds the target's carrier label"
+}
+
+LabelTemplate "FormsCitationLabelTemplate" {
+  pattern = "%target_assignment/%target_h"
+  definition "The target's assignment form and hierarchical path, side by side"
+}
+
+Labeller "PartLabeller" {
+  id = "part_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(CollectionContext)
+  type = "part"
+  template = ref:(PartLabelTemplate)
+  definition "Labeller for the parts of the collection"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(PartContext)
+  parent = ref:(PartLabeller)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+  definition "Labeller for clauses within a part"
+}
+
+Labeller "CitationLabeller" {
+  id = "citation_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(PartContext)
+  type = "citation"
+  template = ref:(CitationLabelTemplate)
+  definition "Labeller for a citation within a part"
+}
+
+Labeller "CrossCitationLabeller" {
+  id = "cross_citation_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(PartContext)
+  type = "cross_citation"
+  template = ref:(CrossCitationLabelTemplate)
+  definition "Labeller for a citation written with its target's carrier"
+}
+
+Labeller "FormsCitationLabeller" {
+  id = "forms_citation_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(PartContext)
+  type = "forms_citation"
+  template = ref:(FormsCitationLabelTemplate)
+  definition "Labeller for a citation reading the target's assignment and hierarchical forms"
+}

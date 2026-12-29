@@ -1,0 +1,18 @@
+// The child module of the modules vector set (kaleidl/kaleidl-rs#87): it
+// imports `base.lml` and overrides the two clause templates — the
+// labels of the modules-tree document therefore differ from the base's
+// ("§1" / "Clause §1") — and adds one new template (appended after the
+// base's instances). Its flattened composition is `child.flat.lml`.
+import "base.lml"
+
+override LabelTemplate "ClauseLabelTemplate" {
+  pattern = "§%n"
+}
+
+override LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "Clause §%n"
+}
+
+LabelTemplate "ModulesExtraLabelTemplate" {
+  pattern = "Extra %n"
+}

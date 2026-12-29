@@ -1,0 +1,38 @@
+{
+  "p1": {
+    "assignment": "Part 1",
+    "reference": "Part 1"
+  },
+  "p1_c1": {
+    "assignment": "1.1",
+    "reference": "Clause 1.1"
+  },
+  "p1_c2": {
+    "assignment": "1.2",
+    "reference": "Clause 1.2"
+  },
+  "p1_cit": {
+    "assignment": "see Clause 2.1",
+    "reference": "see Clause 2.1"
+  },
+  "p1_forms": {
+    "assignment": "Part 2/2",
+    "reference": "Part 2/2"
+  },
+  "p2": {
+    "assignment": "Part 2",
+    "reference": "Part 2"
+  },
+  "p2_c1": {
+    "assignment": "2.1",
+    "reference": "Clause 2.1"
+  },
+  "p2_c2": {
+    "assignment": "2.2",
+    "reference": "Clause 2.2"
+  },
+  "p2_cit": {
+    "assignment": "see Clause 1.2 of Part 1",
+    "reference": "see Clause 1.2 of Part 1"
+  }
+}

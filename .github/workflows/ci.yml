@@ -22,8 +22,9 @@ concurrency:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.9, the isa-syntax conformance profile).
-  TESTSUITE_REF: "v0.1.9"
+  # v0.1.10, the LML modules, collection cross-references and label
+  # manifest tranche).
+  TESTSUITE_REF: "v0.1.10"
 
 jobs:
   test:

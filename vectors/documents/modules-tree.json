@@ -1,0 +1,20 @@
+{
+  "name": "modules-tree",
+  "description": "A profile whose child module imports a base module and overrides its clause templates (kaleidl/kaleidl-rs#87): the composed profile labels the clauses with the override's forms (\"§1\", \"Clause §1\") and the subclauses through the inherited templates; the composed profile and its flattened twin label identically.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "c1_s1", "context": "SubclauseContext" }
+        ]
+      },
+      { "type": "clause", "id": "c2", "context": "ClauseContext" }
+    ]
+  }
+}
