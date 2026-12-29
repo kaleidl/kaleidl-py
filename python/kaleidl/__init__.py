@@ -34,10 +34,21 @@ accessors (engine.result), the Profile named tables (style, typed
 lookups and *_names listings), the public sequence evaluation
 (value_for + Registry over BUILTIN_SEQUENCE_SPECS) and the
 ContentElement completeness (definition, add_child, depth-first each).
+
+Precono (kaleidl/kaleidl-py#100): a failure is exposed as a
+`precono.Diagnostic` value (`diagnostic_for(error)` / `error.diagnostic`)
+carrying a `KALEIDL_*` code declared by the `kaleidl` profile fragment
+(`PRECONO_PROFILE` / `precono_profile()`), and telemetry is emitted on
+the declared `kaleidl.profile` channel through a channel logger whose
+default `NullHandler` discards every event — the library prints nothing
+unless a host installs a handler.
 """
 
 from __future__ import annotations
 
+import contextlib
+import copy
+import datetime
 import functools
 import importlib.resources
 import json
@@ -47,11 +58,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+import precono
 import yaml
 
 
 class KaleidlError(Exception):
     """Base error class for all LADL failures (the gem's Kaleidl::Error)."""
+
+    @property
+    def diagnostic(self) -> precono.Diagnostic:
+        """This failure as a precono.Diagnostic record (Precono P4,
+        kaleidl/kaleidl-py#100): code KALEIDL_PARSE_ERROR for
+        ParseError/LmlError, KALEIDL_RESOLUTION_ERROR for
+        ResolutionError, KALEIDL_SEQUENCE_EXHAUSTED for
+        SequenceExhaustedError, KALEIDL_ERROR otherwise — severity
+        "error", source "kaleidl", message the exception message."""
+        return diagnostic_for(self)
 
 
 class ParseError(KaleidlError):
@@ -1362,8 +1384,16 @@ class ProfileLoader:
 def load_profile(path: str | Path) -> Profile:
     """Load a LADL profile from a file path, dispatching on the
     realization: `.lml` (the LML realization) or `.yaml`/`.yml` (the
-    YAML realization)."""
-    return ProfileLoader.load_file(path)
+    YAML realization). Emits the profile-load telemetry event on the
+    declared `kaleidl.profile` channel (attributes: the path)."""
+    profile = ProfileLoader.load_file(path)
+    log(
+        "kaleidl.profile",
+        "debug",
+        "profile loaded",
+        attributes={"path": os.fspath(path)},
+    )
+    return profile
 
 
 def load_lml(source: str) -> Profile:
@@ -2638,6 +2668,217 @@ class Engine:
         raise KaleidlError(
             f"unknown label context condition type: {kind!r}"
         )
+
+
+# --- Precono diagnostics and channels (kaleidl/kaleidl-py#100) ------------
+#
+# Precono (precono.org) is the shared diagnostics-and-channels data
+# model: a failure is a precono.Diagnostic value carrying a stable
+# KALEIDL_* code declared by the kaleidl profile fragment below, and
+# telemetry is emitted on the declared channels to a handler the host
+# installs. The default NullHandler discards every event — the library
+# prints nothing.
+
+PRECONO_SOURCE = "kaleidl"
+
+# The kaleidl library's Precono profile fragment: source "kaleidl", the
+# diagnostic codes the port raises and the declared channel
+# kaleidl.profile. Validated by precono.validate_profile; hosts
+# aggregate it into a precono.Registry. The port emits no lint findings,
+# so the lint codes the Ruby runtimes declare are absent.
+PRECONO_PROFILE = {
+    "profile": "kaleidl",
+    "profile_version": "0.1.0",
+    "schema_version": precono.SCHEMA_VERSION,
+    "source": PRECONO_SOURCE,
+    "description": (
+        "Kaleidl — the MN 112 (LADL) labeling engine: profile loading "
+        "and label assignment."
+    ),
+    "codes": {
+        "KALEIDL_ERROR": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "error",
+            "summary": "A Kaleidl failure that is not otherwise classified.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_PARSE_ERROR": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "error",
+            "summary": "A profile document could not be parsed.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_RESOLUTION_ERROR": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "error",
+            "summary": (
+                "A profile references an instance that is not declared."
+            ),
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_SEQUENCE_EXHAUSTED": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "error",
+            "summary": "A sequence cannot produce the requested position.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+    },
+    "channels": [
+        {
+            "name": "kaleidl.profile",
+            "level": "debug",
+            "source": PRECONO_SOURCE,
+            "description": "Profile loading and validation telemetry.",
+        },
+    ],
+}
+
+PRECONO_CHANNELS = PRECONO_PROFILE["channels"]
+
+
+def precono_profile() -> dict:
+    """The kaleidl library's Precono profile fragment (a copy: the
+    declarations belong to the library, not to the host)."""
+    return copy.deepcopy(PRECONO_PROFILE)
+
+
+def precono_channels() -> list:
+    """The channels the kaleidl profile declares (a copy)."""
+    return copy.deepcopy(PRECONO_CHANNELS)
+
+
+def diagnostic_for(error: BaseException) -> precono.Diagnostic:
+    """The precono.Diagnostic record for a Kaleidl failure: the error
+    class's code — KALEIDL_PARSE_ERROR for ParseError and LmlError (an
+    LML document that failed to load), KALEIDL_RESOLUTION_ERROR for
+    ResolutionError, KALEIDL_SEQUENCE_EXHAUSTED for
+    SequenceExhaustedError, KALEIDL_ERROR otherwise — severity "error",
+    source "kaleidl", message the error message."""
+    if isinstance(error, (ParseError, LmlError)):
+        code = "KALEIDL_PARSE_ERROR"
+    elif isinstance(error, ResolutionError):
+        code = "KALEIDL_RESOLUTION_ERROR"
+    elif isinstance(error, SequenceExhaustedError):
+        code = "KALEIDL_SEQUENCE_EXHAUSTED"
+    else:
+        code = "KALEIDL_ERROR"
+    return precono.Diagnostic(
+        code=code,
+        severity="error",
+        message=str(error),
+        source=PRECONO_SOURCE,
+    )
+
+
+class NullHandler:
+    """The default channel handler: drops every event. The library
+    prints nothing unless a host installs a handler."""
+
+    def handle(self, event: precono.LogEvent) -> None:
+        """Discard the event."""
+
+
+NULL_HANDLER = NullHandler()
+
+
+class ChannelLogger:
+    """Emits precono.LogEvent values on the profile's declared channels.
+
+    Only declared channels are accepted, and an event below its
+    channel's declared minimum level is dropped; both cases return None.
+    Events are handed to the installed handler (a NullHandler by
+    default)."""
+
+    LEVELS = precono.LEVELS
+
+    def __init__(self, channels, handler):
+        self._levels = {
+            channel["name"]: self.LEVELS.index(channel["level"])
+            for channel in channels
+        }
+        self._handler = handler if handler is not None else NULL_HANDLER
+
+    @property
+    def handler(self):
+        """The handler events are delivered to."""
+        return self._handler
+
+    @property
+    def channel_names(self) -> list[str]:
+        """The declared channel names."""
+        return list(self._levels)
+
+    def emit(
+        self,
+        channel: str,
+        level: str,
+        message: str | None = None,
+        attributes: dict | None = None,
+    ) -> precono.LogEvent | None:
+        """Emit ``level`` on a declared ``channel``; returns the
+        LogEvent, or None when the channel is undeclared or the level is
+        below the channel's declared minimum (or not a Precono level)."""
+        minimum = self._levels.get(channel)
+        rank = self.LEVELS.index(level) if level in self.LEVELS else None
+        if minimum is None or rank is None or rank < minimum:
+            return None
+        event = precono.LogEvent(
+            timestamp=datetime.datetime.now(datetime.timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            ),
+            channel=channel,
+            level=level,
+            message=message,
+            attributes=dict(attributes) if attributes is not None else None,
+        )
+        self._handler.handle(event)
+        return event
+
+
+# The channel handler the host has installed: an object whose
+# ``handle(event)`` receives precono.LogEvent values. NullHandler while
+# the host has not installed one.
+channel_handler = NULL_HANDLER
+
+
+def set_channel_handler(handler):
+    """Install the channel sink (an object whose ``handle`` takes a
+    precono.LogEvent); None restores the NullHandler. Returns the
+    installed handler."""
+    global channel_handler
+    channel_handler = NULL_HANDLER if handler is None else handler
+    return channel_handler
+
+
+@contextlib.contextmanager
+def with_channel_handler(handler):
+    """Run a block with ``handler`` as the channel sink, restoring the
+    previous handler afterwards; yields the installed handler."""
+    previous = channel_handler
+    set_channel_handler(handler)
+    try:
+        yield channel_handler
+    finally:
+        set_channel_handler(previous)
+
+
+def channel_logger() -> ChannelLogger:
+    """The channel logger over the profile's declared channels and the
+    installed channel handler."""
+    return ChannelLogger(PRECONO_CHANNELS, channel_handler)
+
+
+def log(
+    channel: str,
+    level: str = "debug",
+    message: str | None = None,
+    attributes: dict | None = None,
+) -> precono.LogEvent | None:
+    """Emit a telemetry event on a declared channel — e.g.
+    ``log("kaleidl.profile", "debug", "profile loaded", {"path": path})``.
+    Returns the precono.LogEvent, or None when the channel is undeclared
+    or the level is below its declared minimum."""
+    return channel_logger().emit(channel, level, message, attributes)
 
 
 # --- the native backend ---------------------------------------------------

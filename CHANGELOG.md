@@ -6,6 +6,21 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: Precono diagnostics and channels (Precono P4,
+  kaleidl/kaleidl-py#100): the `precono` (`~=0.1.1`, stdlib only)
+  dependency; the `kaleidl` profile fragment
+  (`precono_profile()` / `precono_channels()` / `PRECONO_PROFILE`,
+  source `kaleidl`, the `KALEIDL_ERROR`, `KALEIDL_PARSE_ERROR`,
+  `KALEIDL_RESOLUTION_ERROR` and `KALEIDL_SEQUENCE_EXHAUSTED` codes and
+  the declared `kaleidl.profile` channel — the port emits no lint
+  findings, so the Ruby runtimes' lint codes are not declared);
+  `diagnostic_for(error)` / `KaleidlError.diagnostic` returning a
+  `precono.Diagnostic` (code by error kind, severity `"error"`, source
+  `"kaleidl"`, message the exception message); the declared-channel
+  `ChannelLogger` (`log`, `channel_logger`, `set_channel_handler`,
+  `with_channel_handler`) with a `NullHandler` by default — the library
+  prints nothing unless a host installs a handler — and `load_profile`
+  emitting the `kaleidl.profile` event (attributes: the path).
 - Changed: vectors at kaleidl-testsuite v0.1.10 (the LML modules,
   collection cross-references and label manifest tranche); CI pins
   `TESTSUITE_REF` v0.1.10.
