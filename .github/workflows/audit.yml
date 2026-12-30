@@ -1,0 +1,39 @@
+name: audit
+
+# Advisory audit (kaleidl/kaleidl-py#105): pip-audit over the
+# project's declared dependencies (pyproject.toml) and over the
+# environment built from it, on every pull request, push to main and
+# weekly on the default branch.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pip-audit
+        run: pip install pip-audit==2.10.1
+      - name: Audit the project's declared dependencies
+        run: pip-audit .
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install the project and audit the installed environment
+        run: |
+          pip install .
+          pip-audit
