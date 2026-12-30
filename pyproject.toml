@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "kaleidl"
-version = "0.1.26"
+version = "0.1.27"
 description = "MN 112 labeling engine (Python port of kaleidl)"
 license = { text = "MIT" }
 keywords = ["mn-112", "ladl", "labeling", "numbering", "cross-reference", "standards", "document"]
