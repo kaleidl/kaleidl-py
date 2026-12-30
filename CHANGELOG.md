@@ -6,6 +6,8 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+## [0.1.28] - 2026-12-30
+
 - Added: profile lint (kaleidl/kaleidl-rs#101,
   kaleidl/kaleidl-py#103): `lint(profile)` / `Profile.lint()` return the
   five findings — `unreachable_instance`, `context_without_labeller`,
