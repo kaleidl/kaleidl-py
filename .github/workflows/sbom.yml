@@ -1,0 +1,38 @@
+name: sbom
+
+# CycloneDX SBOM for the package (kaleidl/kaleidl-py#105): generated
+# from the installed environment for every published release and
+# version tag, and on demand; uploaded as a workflow artifact.
+on:
+  release:
+    types: [published]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sbom-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install the project and cyclonedx-py
+        run: pip install . cyclonedx-bom==9.0.2
+      - name: Generate the CycloneDX SBOM
+        run: cyclonedx-py environment --pyproject pyproject.toml --mc-type library --of JSON -o sbom.cdx.json
+      - name: Upload the SBOM artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
