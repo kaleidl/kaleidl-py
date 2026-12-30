@@ -24,6 +24,14 @@ This project does not tag releases; versions are anchored on the version-bump co
   `fix` to `unreachable_instance` findings (a safe deletion anchored on
   an abstract `Location` `symbol`); `diagnostics_sarif` / `lint_sarif`
   project through Precono's `to_sarif`.
+- Added: the `kaleidl` command line (kaleidl/kaleidl-py#104): the
+  `kaleidl` console script (`[project.scripts]`, `kaleidl.cli:main`) and
+  `python -m kaleidl`, mirroring the Ruby CLI — `label` (JSON, text or
+  manifest, with `--catalog` and `--compiled`), `verify` (carried labels
+  or a `--labels` map, JSON output, exit 1 on drift), `compile`,
+  `to-lml`, `validate`, `lint` (text, `--format json` / `--json`, and
+  the SARIF 2.1.0 log with `--format sarif` / `--sarif`), `version` and
+  `help`.
 
 ## [0.1.27] - 2026-12-30
 
