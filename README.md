@@ -160,6 +160,38 @@ an abstract `Location` `symbol` — on `unreachable_instance` findings),
 and `lint_sarif(profile)` projects them through Precono's `to_sarif` to
 a SARIF 2.1.0 document.
 
+## Command line
+
+The package installs a `kaleidl` console script (also runnable as
+`python -m kaleidl`), mirroring the Ruby CLI:
+
+```sh
+kaleidl label PROFILE DOCUMENT                     # labels keyed by element id
+kaleidl label --format manifest PROFILE DOCUMENT   # with provenance
+kaleidl verify PROFILE DOCUMENT                    # check carried labels
+kaleidl compile PROFILE [OUT]                      # compiled profile form
+kaleidl to-lml PROFILE                             # canonical LML
+kaleidl validate PROFILE...                        # load each profile
+kaleidl lint [--format text|json|sarif] [--json] [--sarif] PROFILE...
+```
+
+`label` prints `{element_id: {assignment, reference}}` JSON by default
+(`--format text` prints `id<TAB>value<TAB>reference` lines, `--format
+manifest` adds each label's provenance); `--catalog FILE` passes a host
+label catalog (JSON message id to Fluent pattern) and `--compiled` reads
+a compiled profile. `verify` compares the labels a document carries —
+each element's `label` (or `kaleidl-assignment` / `kaleidl-reference`)
+field, or a `{id: label}` map given with `--labels` — against the
+profile and exits 1 on any drift. `lint` prints one finding per line, a
+`{path: [findings]}` JSON object with `--format json` (or `--json`), or
+the SARIF 2.1.0 log with `--format sarif` (or `--sarif`), and exits 1 on
+any `error` finding. A usage error exits 2, a failed run 1.
+
+A profile path ending in `.yaml` or `.yml` parses as YAML, anything else
+as LML. A document is JSON in the testsuite vectors' shape: a `root`
+element (or the bare element) carrying id, type, context, definition,
+number, target and children.
+
 ## Diagnostics and channels (Precono)
 
 Failures are also exposed as [Precono](https://www.precono.org/)
