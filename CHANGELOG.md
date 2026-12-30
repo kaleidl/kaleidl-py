@@ -6,6 +6,8 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-30
+
 - Added: Precono diagnostics and channels (Precono P4,
   kaleidl/kaleidl-py#100): the `precono` (`~=0.1.1`, stdlib only)
   dependency; the `kaleidl` profile fragment
