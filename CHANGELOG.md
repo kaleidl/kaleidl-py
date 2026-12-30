@@ -6,6 +6,25 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: profile lint (kaleidl/kaleidl-rs#101,
+  kaleidl/kaleidl-py#103): `lint(profile)` / `Profile.lint()` return the
+  five findings — `unreachable_instance`, `context_without_labeller`,
+  `labeller_without_template`, `duplicate_labeller_id` and
+  `sequence_shadows_builtin` — with the same codes, severities, messages
+  and ordering as the Rust core's `kaleidl::lint`, computed from the
+  profile alone; pure Python on both backends (no core pin bump).
+- Added: Precono 0.1.2 (schema 0.3.0) support (kaleidl/kaleidl-py#103):
+  the profile fragment declares the five lint codes, the
+  `kaleidl.instance` (public) and `kaleidl.path` (internal) extensions
+  and the `kaleidl.profile` channel as `internal`; every diagnostic and
+  log event carries its data classification (`public`, or `internal`
+  when it names the profile path); `diagnostic_for_finding` /
+  `lint_diagnostics` map each finding to its `KALEIDL_*` diagnostic
+  (the instance as `kaleidl.instance` metadata) and attach a validated
+  `fix` to `unreachable_instance` findings (a safe deletion anchored on
+  an abstract `Location` `symbol`); `diagnostics_sarif` / `lint_sarif`
+  project through Precono's `to_sarif`.
+
 ## [0.1.27] - 2026-12-30
 
 - Added: Precono diagnostics and channels (Precono P4,

@@ -126,6 +126,40 @@ types, malformed or unresolved `{ref:}` references, YAML aliases or
 custom tags, and repeated mapping keys. Failures raise `ParseError` for
 shape rejections or `ResolutionError` for an undefined reference.
 
+## Profile lint
+
+`lint(profile)` (or `profile.lint()`) reports the findings a reviewer
+wants before a profile ships, computed from the profile alone:
+
+- `unreachable_instance` (warning) — no path from the `LabelStyle`
+  reaches the instance (`{ref:}` objects at any depth and the plain-string
+  reference properties are followed, including the `id:<labeller_id>`
+  form);
+- `context_without_labeller` (warning) — a `LabelContext` no labeller is
+  bound to;
+- `labeller_without_template` (error) — a `Labeller` with no template;
+- `duplicate_labeller_id` (warning) — a labeller id declared by more
+  than one labeller;
+- `sequence_shadows_builtin` (warning) — a profile sequence named like a
+  built-in MN 112 sequence.
+
+Findings are `Finding(code, severity, instance, message)` records
+ordered most severe first, then by instance and code — the same codes,
+severities, messages and order as the Rust core's `kaleidl::lint`.
+
+```python
+from kaleidl import load_profile
+
+for finding in load_profile("my-style.yaml").lint():
+    print(finding.severity, finding.code, finding.instance, finding.message)
+```
+
+`lint_diagnostics(profile)` maps the findings to the declared `KALEIDL_*`
+Precono diagnostics (with a validated `fix` — a safe delete anchored on
+an abstract `Location` `symbol` — on `unreachable_instance` findings),
+and `lint_sarif(profile)` projects them through Precono's `to_sarif` to
+a SARIF 2.1.0 document.
+
 ## Diagnostics and channels (Precono)
 
 Failures are also exposed as [Precono](https://www.precono.org/)
@@ -134,17 +168,25 @@ record — `error.diagnostic` (or `diagnostic_for(error)`) — with the code
 `KALEIDL_PARSE_ERROR` (for `ParseError` and `LmlError`),
 `KALEIDL_RESOLUTION_ERROR` or `KALEIDL_SEQUENCE_EXHAUSTED`
 (`KALEIDL_ERROR` otherwise), severity `"error"`, the exception message,
-and source `"kaleidl"`. The library prints nothing.
+source `"kaleidl"` and classification `"public"`. The library prints
+nothing.
 
 `precono_profile()` is the library's Precono profile fragment (source
-`kaleidl`, its code dictionary and the declared channel
-`kaleidl.profile`); `precono_channels()` lists the declared channels,
-and `precono.validate_profile(precono_profile())` returns no violations.
+`kaleidl`, its code dictionary — the failure codes and the five lint
+codes — the `kaleidl.instance` (public) and `kaleidl.path` (internal)
+extension declarations, and the declared channel `kaleidl.profile`,
+classified `internal`); `precono_channels()` lists the declared
+channels, and `precono.validate_profile(precono_profile())` returns no
+violations.
 
 Profile-load telemetry goes through the declared `kaleidl.profile`
 channel: a host installs a handler (`kaleidl.set_channel_handler(handler)`
 or `kaleidl.channel_handler = handler`, an object whose `handle` takes a
 `precono.LogEvent`), and the default `NullHandler` drops every event.
+Every event carries its data classification: the most restrictive of the
+channel's declared classification and those of the profile extension
+attributes it names (`internal` for the `kaleidl.profile` channel, so a
+profile-load event is `internal`).
 
 ```python
 import kaleidl

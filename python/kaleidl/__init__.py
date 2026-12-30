@@ -35,13 +35,24 @@ lookups and *_names listings), the public sequence evaluation
 (value_for + Registry over BUILTIN_SEQUENCE_SPECS) and the
 ContentElement completeness (definition, add_child, depth-first each).
 
-Precono (kaleidl/kaleidl-py#100): a failure is exposed as a
-`precono.Diagnostic` value (`diagnostic_for(error)` / `error.diagnostic`)
-carrying a `KALEIDL_*` code declared by the `kaleidl` profile fragment
-(`PRECONO_PROFILE` / `precono_profile()`), and telemetry is emitted on
-the declared `kaleidl.profile` channel through a channel logger whose
-default `NullHandler` discards every event — the library prints nothing
-unless a host installs a handler.
+Profile lint (kaleidl/kaleidl-rs#101): `lint(profile)` / `Profile.lint()`
+reports the five checks — unreachable_instance, context_without_labeller,
+labeller_without_template, duplicate_labeller_id,
+sequence_shadows_builtin — with the same codes, severities and messages
+as the Rust core's `kaleidl::lint`.
+
+Precono (kaleidl/kaleidl-py#100, kaleidl/kaleidl-py#103): a failure is
+exposed as a `precono.Diagnostic` value (`diagnostic_for(error)` /
+`error.diagnostic`) carrying a `KALEIDL_*` code declared by the `kaleidl`
+profile fragment (`PRECONO_PROFILE` / `precono_profile()`); lint findings
+map to their `KALEIDL_*` codes via `diagnostic_for_finding` /
+`lint_diagnostics`, with a validated precono `fix` where a
+machine-applicable remedy exists, and `diagnostics_sarif` / `lint_sarif`
+project through Precono's `to_sarif`. Every diagnostic and channel event
+carries its data classification. Telemetry is emitted on the declared
+`kaleidl.profile` channel through a channel logger whose default
+`NullHandler` discards every event — the library prints nothing unless a
+host installs a handler.
 """
 
 from __future__ import annotations
@@ -383,6 +394,10 @@ class Profile:
         load_lml): `instance Name < Type { ... }` headers,
         `ref:(Name)` references, quoted strings and prose definitions."""
         return profile_to_lml(self)
+
+    def lint(self) -> list["Finding"]:
+        """The profile lint findings of this profile (see lint)."""
+        return lint(self)
 
 
 @dataclass
@@ -2670,30 +2685,289 @@ class Engine:
         )
 
 
+# --- Profile lint (kaleidl/kaleidl-rs#101) ---------------------------------
+#
+# The findings a reviewer wants before a profile ships, computed from the
+# profile alone — no document needed. The loaders already refuse what MN
+# 112 "Validation" rejects (dangling references, duplicate names, unknown
+# model types); the lint covers what loads and still smells: instances no
+# path from the style reaches, contexts no labeller labels in, ambiguous
+# labeller ids, labellers without a template, and profile sequences that
+# shadow a built-in. The rules and messages mirror kaleidl-rs/src/lint.rs.
+
+# The properties whose values name other instances (as `{ref:}` objects
+# or plain strings) — the references reachability walks. A style's
+# `labellers` list may name a labeller by its `id` property instead
+# (`id:clause_labeller`), the form the resolver accepts too.
+_LINT_REFERENCE_KEYS = (
+    "labellers",
+    "contexts",
+    "templates",
+    "sequences",
+    "elements",
+    "labels",
+    "parent",
+    "context",
+    "sequence",
+    "template",
+    "global_template",
+    "label",
+)
+
+
+@dataclass
+class Finding:
+    """One profile lint finding: the check's stable code
+    (`unreachable_instance`, `context_without_labeller`,
+    `labeller_without_template`, `duplicate_labeller_id`,
+    `sequence_shadows_builtin`), its severity (`error` — labeling an
+    element the finding is about fails; `warning` — a house-style
+    smell), the instance it names (when it is about one) and the
+    message. The same records as the Rust core's `kaleidl::Finding`."""
+
+    code: str
+    severity: str
+    instance: str | None
+    message: str
+
+    @property
+    def diagnostic(self) -> precono.Diagnostic:
+        """This finding as a precono.Diagnostic (see
+        diagnostic_for_finding): its check code mapped to its KALEIDL_*
+        profile code, its severity and message, its instance carried as
+        the `kaleidl.instance` extension attribute, and a validated
+        machine-applicable fix where one exists."""
+        return diagnostic_for_finding(self)
+
+
+def _collect_lint_refs(value, out: list[str]) -> None:
+    """Every `{"ref": "Name"}` in a property tree, at any depth."""
+    if isinstance(value, dict):
+        if len(value) == 1 and isinstance(value.get("ref"), str):
+            out.append(value["ref"])
+            return
+        for nested in value.values():
+            _collect_lint_refs(nested, out)
+    elif isinstance(value, list):
+        for item in value:
+            _collect_lint_refs(item, out)
+
+
+def _lint_references(instance: Instance) -> list[str]:
+    """Every reference an instance carries: the `{ref:}` objects anywhere
+    in its properties, plus the plain strings under the reference keys."""
+    out: list[str] = []
+    _collect_lint_refs(instance.properties, out)
+    for key in _LINT_REFERENCE_KEYS:
+        if key not in instance.properties:
+            continue
+        value = instance.properties[key]
+        items = value if isinstance(value, list) else [value]
+        for item in items:
+            if isinstance(item, str):
+                out.append(item)
+    return out
+
+
+def _lint_reached(profile: Profile) -> set[str] | None:
+    """The names of the instances reachable from the LabelStyle through
+    references. None when the profile declares no style — nothing is
+    reachable then, and nothing is reported as dead either."""
+    queue = [
+        instance.name
+        for instance in profile.instances.values()
+        if instance.type == "LabelStyle"
+    ]
+    if not queue:
+        return None
+    reached: set[str] = set()
+    while queue:
+        name = queue.pop()
+        if name in reached:
+            continue
+        reached.add(name)
+        instance = profile.instances.get(name)
+        if instance is None:
+            continue
+        for reference in _lint_references(instance):
+            target = None
+            if reference.startswith("id:"):
+                identifier = reference[3:]
+                target = next(
+                    (
+                        candidate.name
+                        for candidate in profile.instances.values()
+                        if candidate.type == "Labeller"
+                        and isinstance(candidate.properties.get("id"), str)
+                        and candidate.properties.get("id") == identifier
+                    ),
+                    None,
+                )
+            if target is None and reference in profile.instances:
+                target = reference
+            if target is not None:
+                queue.append(target)
+    return reached
+
+
+def _has_lint_refs(instance: Instance, key: str) -> bool:
+    """Whether a reference-list property holds at least one item, the
+    way the core's `Instance::refs(key).is_empty()` decides it."""
+    if key not in instance.properties:
+        return False
+    value = instance.properties[key]
+    items = value if isinstance(value, list) else [value]
+    return len(items) > 0
+
+
+def lint(profile: Profile) -> list[Finding]:
+    """Lints a loaded profile: the findings a reviewer wants before a
+    profile ships, computed from the profile alone. The five checks are
+    `unreachable_instance` (no path from the style reaches the
+    instance), `context_without_labeller`, `labeller_without_template`,
+    `duplicate_labeller_id` and `sequence_shadows_builtin`, with the
+    same codes, severities and messages as the Rust core's
+    `kaleidl::lint`. Ordered most severe first, then by the instance
+    they name and the check code."""
+    findings: list[Finding] = []
+
+    reached = _lint_reached(profile)
+    if reached is not None:
+        for instance in profile.instances.values():
+            if instance.name not in reached:
+                findings.append(Finding(
+                    code="unreachable_instance",
+                    severity="warning",
+                    instance=instance.name,
+                    message=(
+                        f"{instance.type} {_debug_quote(instance.name)} is "
+                        "not reachable from the style — no context, "
+                        "labeller or template references it"
+                    ),
+                ))
+
+    labeled_contexts = [
+        instance.ref("context")
+        for instance in profile.instances.values()
+        if instance.type == "Labeller"
+    ]
+    for instance in profile.instances.values():
+        if instance.type == "LabelContext":
+            if instance.name not in labeled_contexts:
+                findings.append(Finding(
+                    code="context_without_labeller",
+                    severity="warning",
+                    instance=instance.name,
+                    message=(
+                        f"label context {_debug_quote(instance.name)} has "
+                        "no labeller bound to it — an element declaring "
+                        "it takes the nearest ancestor's label"
+                    ),
+                ))
+        elif instance.type == "Labeller":
+            if not _has_lint_refs(instance, "template"):
+                findings.append(Finding(
+                    code="labeller_without_template",
+                    severity="error",
+                    instance=instance.name,
+                    message=(
+                        f"labeller {_debug_quote(instance.name)} has no "
+                        "label template — labeling an element it labels "
+                        "fails"
+                    ),
+                ))
+        elif (
+            instance.type in ("NumericSequence", "CharacterSequence")
+            and instance.name in BUILTIN_SEQUENCE_SPECS
+        ):
+            findings.append(Finding(
+                code="sequence_shadows_builtin",
+                severity="warning",
+                instance=instance.name,
+                message=(
+                    f"sequence {_debug_quote(instance.name)} shadows the "
+                    "built-in sequence of the same name"
+                ),
+            ))
+
+    first_by_labeller_id: dict[str, str] = {}
+    for instance in profile.instances.values():
+        if instance.type != "Labeller":
+            continue
+        identifier = instance.properties.get("id")
+        if not isinstance(identifier, str):
+            continue
+        first = first_by_labeller_id.get(identifier)
+        if first is not None:
+            findings.append(Finding(
+                code="duplicate_labeller_id",
+                severity="warning",
+                instance=instance.name,
+                message=(
+                    f"labeller id {_debug_quote(identifier)} is also "
+                    f"declared by {_debug_quote(first)} — a label's "
+                    "labeller_id does not say which labeller assigned it"
+                ),
+            ))
+        else:
+            first_by_labeller_id[identifier] = instance.name
+
+    findings.sort(
+        key=lambda finding: (
+            0 if finding.severity == "error" else 1,
+            finding.instance is not None,
+            finding.instance or "",
+            finding.code,
+        )
+    )
+    return findings
+
+
 # --- Precono diagnostics and channels (kaleidl/kaleidl-py#100) ------------
 #
 # Precono (precono.org) is the shared diagnostics-and-channels data
 # model: a failure is a precono.Diagnostic value carrying a stable
-# KALEIDL_* code declared by the kaleidl profile fragment below, and
-# telemetry is emitted on the declared channels to a handler the host
-# installs. The default NullHandler discards every event — the library
-# prints nothing.
+# KALEIDL_* code declared by the kaleidl profile fragment below, lint
+# findings map to their KALEIDL_* codes (with a validated machine-
+# applicable fix where one exists), and telemetry is emitted on the
+# declared channels to a handler the host installs. Every diagnostic and
+# channel event carries its data classification. The default NullHandler
+# discards every event — the library prints nothing.
 
 PRECONO_SOURCE = "kaleidl"
 
+# The classification of a message that names no profile path: its
+# content is public.
+PUBLIC_CLASSIFICATION = "public"
+
+# The classification of a profile path: the path is a filesystem
+# location, so `kaleidl.path` and the `kaleidl.profile` channel that
+# reports one are internal.
+PATH_CLASSIFICATION = "internal"
+
+# The profile lint check code to the KALEIDL_* profile diagnostic code
+# (kaleidl/kaleidl-rs#127).
+LINT_CODES = {
+    "unreachable_instance": "KALEIDL_UNREACHABLE_INSTANCE",
+    "context_without_labeller": "KALEIDL_CONTEXT_WITHOUT_LABELLER",
+    "labeller_without_template": "KALEIDL_LABELLER_WITHOUT_TEMPLATE",
+    "duplicate_labeller_id": "KALEIDL_DUPLICATE_LABELLER_ID",
+    "sequence_shadows_builtin": "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
+}
+
 # The kaleidl library's Precono profile fragment: source "kaleidl", the
-# diagnostic codes the port raises and the declared channel
-# kaleidl.profile. Validated by precono.validate_profile; hosts
-# aggregate it into a precono.Registry. The port emits no lint findings,
-# so the lint codes the Ruby runtimes declare are absent.
+# diagnostic codes the port raises and the lint findings map to, the
+# namespaced extension attributes (each with its data classification)
+# and the declared channel kaleidl.profile. Validated by
+# precono.validate_profile; hosts aggregate it into a precono.Registry.
 PRECONO_PROFILE = {
     "profile": "kaleidl",
     "profile_version": "0.1.0",
     "schema_version": precono.SCHEMA_VERSION,
     "source": PRECONO_SOURCE,
     "description": (
-        "Kaleidl — the MN 112 (LADL) labeling engine: profile loading "
-        "and label assignment."
+        "Kaleidl — the MN 112 (LADL) labeling engine: LADL profile "
+        "loading, linting and labeling of content trees."
     ),
     "codes": {
         "KALEIDL_ERROR": {
@@ -2722,6 +2996,59 @@ PRECONO_PROFILE = {
             "summary": "A sequence cannot produce the requested position.",
             "doc_url": "https://www.kaleidl.org/",
         },
+        "KALEIDL_UNREACHABLE_INSTANCE": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "warning",
+            "summary": (
+                "A profile instance is not reachable from the label style."
+            ),
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_CONTEXT_WITHOUT_LABELLER": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "warning",
+            "summary": "A label context has no labeller.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_LABELLER_WITHOUT_TEMPLATE": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "warning",
+            "summary": "A labeller has no label template.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_DUPLICATE_LABELLER_ID": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "warning",
+            "summary": "More than one labeller shares the same model id.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_SEQUENCE_SHADOWS_BUILTIN": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "warning",
+            "summary": (
+                "A profile sequence shadows a built-in MN 112 sequence."
+            ),
+            "doc_url": "https://www.kaleidl.org/",
+        },
+    },
+    "extensions": {
+        "kaleidl.instance": {
+            "type": "string",
+            "description": (
+                "Profile instance name involved in the diagnostic, e.g. a "
+                "lint finding's instance."
+            ),
+            "applies_to": ["Diagnostic"],
+            "classification": PUBLIC_CLASSIFICATION,
+        },
+        "kaleidl.path": {
+            "type": "string",
+            "description": (
+                "Profile file path involved in the diagnostic or event."
+            ),
+            "applies_to": ["Diagnostic", "LogEvent"],
+            "classification": PATH_CLASSIFICATION,
+        },
     },
     "channels": [
         {
@@ -2729,6 +3056,7 @@ PRECONO_PROFILE = {
             "level": "debug",
             "source": PRECONO_SOURCE,
             "description": "Profile loading and validation telemetry.",
+            "classification": PATH_CLASSIFICATION,
         },
     ],
 }
@@ -2747,13 +3075,34 @@ def precono_channels() -> list:
     return copy.deepcopy(PRECONO_CHANNELS)
 
 
+def _classification_with(attributes: dict | None, floor: str) -> str:
+    """The data classification of a message given the attributes it
+    carries: the most restrictive classification the profile declares
+    for them, or ``floor`` when none is more restrictive. Only keys the
+    profile declares as extensions (`<profile>.<attribute>`) carry a
+    label; any other attribute leaves the classification at ``floor``."""
+    labels = [floor]
+    if attributes is not None:
+        extensions = PRECONO_PROFILE["extensions"]
+        for key in attributes:
+            declaration = extensions.get(key)
+            if (
+                isinstance(declaration, dict)
+                and declaration.get("classification") is not None
+            ):
+                labels.append(declaration["classification"])
+    resolved = precono.most_restrictive_classification(*labels)
+    return resolved if resolved is not None else floor
+
+
 def diagnostic_for(error: BaseException) -> precono.Diagnostic:
     """The precono.Diagnostic record for a Kaleidl failure: the error
     class's code — KALEIDL_PARSE_ERROR for ParseError and LmlError (an
     LML document that failed to load), KALEIDL_RESOLUTION_ERROR for
     ResolutionError, KALEIDL_SEQUENCE_EXHAUSTED for
     SequenceExhaustedError, KALEIDL_ERROR otherwise — severity "error",
-    source "kaleidl", message the error message."""
+    source "kaleidl", message the error message, classification
+    "public" (a failure names no profile path)."""
     if isinstance(error, (ParseError, LmlError)):
         code = "KALEIDL_PARSE_ERROR"
     elif isinstance(error, ResolutionError):
@@ -2762,12 +3111,93 @@ def diagnostic_for(error: BaseException) -> precono.Diagnostic:
         code = "KALEIDL_SEQUENCE_EXHAUSTED"
     else:
         code = "KALEIDL_ERROR"
-    return precono.Diagnostic(
-        code=code,
-        severity="error",
-        message=str(error),
-        source=PRECONO_SOURCE,
+    return precono.Diagnostic.from_dict({
+        "code": code,
+        "severity": "error",
+        "message": str(error),
+        "source": PRECONO_SOURCE,
+        "classification": PUBLIC_CLASSIFICATION,
+    })
+
+
+def _finding_fix(finding: Finding) -> dict | None:
+    """The machine-applicable fix for a lint finding, when one exists.
+
+    An `unreachable_instance` finding deletes the instance: the edit is
+    anchored on an abstract precono.Location carrying the instance name
+    as its `symbol`, and carries no replacement (deletion). Nothing in
+    the style reaches the instance, so deleting it changes no label. The
+    other lint findings have no single deterministic edit — a missing
+    template, an ambiguous labeller id or a shadowed sequence needs a
+    human choice — and carry no fix."""
+    if finding.code != "unreachable_instance" or finding.instance is None:
+        return None
+    location = precono.Location.from_dict({"symbol": finding.instance})
+    return {
+        "applicability": "safe",
+        "confidence": 0.9,
+        "rationale": (
+            f"Instance {_debug_quote(finding.instance)} is not reachable "
+            "from the label style — no context, labeller or template "
+            "references it — so deleting it changes no label."
+        ),
+        "edits": [{"location": location.to_dict()}],
+        "links": ["https://www.precono.org/docs/"],
+    }
+
+
+def diagnostic_for_finding(finding: Finding) -> precono.Diagnostic:
+    """The precono.Diagnostic record for a lint finding: the finding's
+    check code mapped to its declared KALEIDL_* profile code, its
+    severity and message, its instance carried as the `kaleidl.instance`
+    extension attribute, and a validated machine-applicable fix where
+    one exists."""
+    code = LINT_CODES.get(finding.code, "KALEIDL_ERROR")
+    metadata = (
+        {"kaleidl.instance": finding.instance}
+        if finding.instance is not None else None
     )
+    payload = {
+        "code": code,
+        "severity": finding.severity,
+        "message": finding.message,
+        "source": PRECONO_SOURCE,
+        "classification": _classification_with(
+            metadata, PUBLIC_CLASSIFICATION
+        ),
+    }
+    if metadata is not None:
+        payload["metadata"] = metadata
+    fix = _finding_fix(finding)
+    if fix is not None:
+        payload["fix"] = fix
+    return precono.Diagnostic.from_dict(payload)
+
+
+def lint_diagnostics(profile_or_findings) -> list[precono.Diagnostic]:
+    """The precono.Diagnostic records for the lint findings of a profile
+    — or of a list of Finding values (see lint) — one per finding, built
+    by diagnostic_for_finding: its KALEIDL_* code, its severity and
+    message, its `kaleidl.instance` extension attribute, its data
+    classification and, where one exists, a validated fix."""
+    if isinstance(profile_or_findings, Profile):
+        findings = lint(profile_or_findings)
+    else:
+        findings = list(profile_or_findings)
+    return [diagnostic_for_finding(finding) for finding in findings]
+
+
+def diagnostics_sarif(diagnostics) -> dict:
+    """A SARIF 2.1.0 log for diagnostics — a Diagnostic, Diagnostics, a
+    list of them or a `{"diagnostics": [...]}` mapping — projected
+    through the SDK's precono.to_sarif."""
+    return precono.to_sarif(diagnostics)
+
+
+def lint_sarif(profile: Profile) -> dict:
+    """The SARIF 2.1.0 log for every lint finding of profile, projected
+    through the SDK's precono.to_sarif (see diagnostics_sarif)."""
+    return diagnostics_sarif(lint_diagnostics(profile))
 
 
 class NullHandler:
@@ -2786,14 +3216,22 @@ class ChannelLogger:
 
     Only declared channels are accepted, and an event below its
     channel's declared minimum level is dropped; both cases return None.
-    Events are handed to the installed handler (a NullHandler by
-    default)."""
+    Each event carries its data classification: the most restrictive of
+    the channel's declared classification and those of the profile
+    extension attributes the event carries. Events are handed to the
+    installed handler (a NullHandler by default)."""
 
     LEVELS = precono.LEVELS
 
     def __init__(self, channels, handler):
         self._levels = {
             channel["name"]: self.LEVELS.index(channel["level"])
+            for channel in channels
+        }
+        self._classifications = {
+            channel["name"]: channel.get(
+                "classification", PUBLIC_CLASSIFICATION
+            )
             for channel in channels
         }
         self._handler = handler if handler is not None else NULL_HANDLER
@@ -2822,15 +3260,21 @@ class ChannelLogger:
         rank = self.LEVELS.index(level) if level in self.LEVELS else None
         if minimum is None or rank is None or rank < minimum:
             return None
-        event = precono.LogEvent(
-            timestamp=datetime.datetime.now(datetime.timezone.utc).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"
+        payload = {
+            "timestamp": datetime.datetime.now(
+                datetime.timezone.utc
+            ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "channel": channel,
+            "level": level,
+            "classification": _classification_with(
+                attributes, self._classifications[channel]
             ),
-            channel=channel,
-            level=level,
-            message=message,
-            attributes=dict(attributes) if attributes is not None else None,
-        )
+        }
+        if message is not None:
+            payload["message"] = message
+        if attributes is not None:
+            payload["attributes"] = dict(attributes)
+        event = precono.LogEvent.from_dict(payload)
         self._handler.handle(event)
         return event
 

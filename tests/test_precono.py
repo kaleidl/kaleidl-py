@@ -1,11 +1,14 @@
 """Precono (P4): diagnostics as API data and declared channels
-(kaleidl/kaleidl-py#100).
+(kaleidl/kaleidl-py#100), and the 0.1.2 additions — data
+classification, machine-applicable lint fixes and the SARIF
+projection (kaleidl/kaleidl-py#103).
 
 A Kaleidl failure is a ``precono.Diagnostic`` value carrying a stable
 ``KALEIDL_*`` code declared by the ``kaleidl`` profile fragment
 (``kaleidl.precono_profile()`` / ``diagnostic_for(error)`` /
-``error.diagnostic``). Telemetry goes only to the declared channels of
-that fragment (``kaleidl.profile``) through the installed channel
+``error.diagnostic``); lint findings map to their ``KALEIDL_*`` codes
+via ``lint_diagnostics``. Telemetry goes only to the declared channels
+of that fragment (``kaleidl.profile``) through the installed channel
 handler — a ``NullHandler`` by default, so the library prints nothing.
 """
 
@@ -26,6 +29,11 @@ from kaleidl import (
     ResolutionError,
     SequenceExhaustedError,
     diagnostic_for,
+    diagnostic_for_finding,
+    diagnostics_sarif,
+    lint,
+    lint_diagnostics,
+    lint_sarif,
     load_lml,
     load_profile,
 )
@@ -37,7 +45,68 @@ CODES = (
     "KALEIDL_PARSE_ERROR",
     "KALEIDL_RESOLUTION_ERROR",
     "KALEIDL_SEQUENCE_EXHAUSTED",
+    "KALEIDL_UNREACHABLE_INSTANCE",
+    "KALEIDL_CONTEXT_WITHOUT_LABELLER",
+    "KALEIDL_LABELLER_WITHOUT_TEMPLATE",
+    "KALEIDL_DUPLICATE_LABELLER_ID",
+    "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
 )
+
+DEFAULT_SEVERITIES = {
+    "KALEIDL_ERROR": "error",
+    "KALEIDL_PARSE_ERROR": "error",
+    "KALEIDL_RESOLUTION_ERROR": "error",
+    "KALEIDL_SEQUENCE_EXHAUSTED": "error",
+    "KALEIDL_UNREACHABLE_INSTANCE": "warning",
+    "KALEIDL_CONTEXT_WITHOUT_LABELLER": "warning",
+    "KALEIDL_LABELLER_WITHOUT_TEMPLATE": "warning",
+    "KALEIDL_DUPLICATE_LABELLER_ID": "warning",
+    "KALEIDL_SEQUENCE_SHADOWS_BUILTIN": "warning",
+}
+
+# A profile with one instance of every lint finding (the same shape the
+# core's tests/lint.rs uses).
+SMELLY = """
+schema: mn112/1
+instances:
+- name: Style
+  type: LabelStyle
+  properties:
+    name: "Lint style"
+    contexts: [ref: DocContext]
+    labellers: ["id:clause_labeller"]
+- name: DocContext
+  type: LabelContext
+  properties: { name: doc }
+- name: EmptyContext
+  type: LabelContext
+  properties: { name: empty }
+- name: clause_labeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    context: {ref: DocContext}
+    type: clause
+    sequence: {ref: DecimalNumericSequence}
+    template: [ref: ClauseTemplate]
+- name: other_labeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    context: {ref: DocContext}
+    type: subclause
+    sequence: {ref: DecimalNumericSequence}
+    template: [ref: ClauseTemplate]
+- name: dead_labeller
+  type: Labeller
+  properties: { id: dead, context: {ref: DocContext}, type: figure }
+- name: ClauseTemplate
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: DecimalNumericSequence
+  type: NumericSequence
+  properties: { format: decimal }
+"""
 
 TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
@@ -68,9 +137,9 @@ def test_the_profile_fragment_validates_and_declares_the_codes_and_channel():
     assert profile["profile"] == "kaleidl"
     assert profile["schema_version"] == precono.SCHEMA_VERSION
     assert set(profile["codes"]) == set(CODES)
-    for entry in profile["codes"].values():
+    for code, entry in profile["codes"].items():
         assert entry["source"] == "kaleidl"
-        assert entry["default_severity"] == "error"
+        assert entry["default_severity"] == DEFAULT_SEVERITIES[code]
     assert kaleidl.precono_channels() == profile["channels"]
     assert [channel["name"] for channel in profile["channels"]] == [
         "kaleidl.profile"
@@ -78,6 +147,7 @@ def test_the_profile_fragment_validates_and_declares_the_codes_and_channel():
     channel = profile["channels"][0]
     assert channel["level"] == "debug"
     assert channel["source"] == "kaleidl"
+    assert channel["classification"] == "internal"
     assert precono.validate("channel", channel) == []
 
     registry = precono.Registry([profile])
@@ -86,12 +156,43 @@ def test_the_profile_fragment_validates_and_declares_the_codes_and_channel():
     assert registry.channels() == profile["channels"]
 
 
+def test_the_profile_fragment_declares_classified_extensions():
+    profile = kaleidl.precono_profile()
+    extensions = profile["extensions"]
+    assert set(extensions) == {"kaleidl.instance", "kaleidl.path"}
+    assert extensions["kaleidl.instance"] == {
+        "type": "string",
+        "description": (
+            "Profile instance name involved in the diagnostic, e.g. a "
+            "lint finding's instance."
+        ),
+        "applies_to": ["Diagnostic"],
+        "classification": "public",
+    }
+    assert extensions["kaleidl.path"] == {
+        "type": "string",
+        "description": "Profile file path involved in the diagnostic or event.",
+        "applies_to": ["Diagnostic", "LogEvent"],
+        "classification": "internal",
+    }
+    for key, declaration in extensions.items():
+        assert key.startswith("kaleidl.")
+        assert precono.validate_profile(
+            {**profile, "extensions": {key: declaration}}
+        ) == []
+
+
 def test_the_exposed_profile_is_a_copy_the_host_cannot_corrupt():
     profile = kaleidl.precono_profile()
     profile["codes"].pop("KALEIDL_ERROR")
     profile["channels"].clear()
+    profile["extensions"].clear()
     assert set(kaleidl.PRECONO_PROFILE["codes"]) == set(CODES)
     assert [c["name"] for c in kaleidl.PRECONO_CHANNELS] == ["kaleidl.profile"]
+    assert set(kaleidl.PRECONO_PROFILE["extensions"]) == {
+        "kaleidl.instance",
+        "kaleidl.path",
+    }
     assert precono.validate_profile(kaleidl.precono_profile()) == []
 
 
@@ -113,6 +214,8 @@ def test_maps_each_error_class_to_its_kaleidl_diagnostic(error_class, code):
     assert diagnostic.severity == "error"
     assert diagnostic.source == "kaleidl"
     assert diagnostic.message == "something went wrong"
+    assert diagnostic.classification == "public"
+    assert diagnostic.fix is None
     assert diagnostic_for(error) == diagnostic
     payload = diagnostic.to_dict()
     assert precono.validate("diagnostic", payload) == []
@@ -158,6 +261,7 @@ def test_emits_profile_load_telemetry_on_the_declared_channel(profile_name):
     assert event.level == "debug"
     assert event.message == "profile loaded"
     assert event.attributes == {"path": str(path)}
+    assert event.classification == "internal"
     assert TIMESTAMP.match(event.timestamp)
     payload = event.to_dict()
     assert precono.validate("log_event", payload) == []
@@ -231,3 +335,169 @@ def test_the_library_prints_nothing_by_default(capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == ""
+
+
+def _smelly_profile():
+    return ProfileLoader.load_yaml(SMELLY)
+
+
+def test_lint_findings_map_to_their_declared_codes():
+    profile = _smelly_profile()
+    findings = lint(profile)
+    diagnostics = lint_diagnostics(profile)
+    assert len(findings) == len(diagnostics) == 7
+    assert [diagnostic.code for diagnostic in diagnostics] == [
+        "KALEIDL_LABELLER_WITHOUT_TEMPLATE",
+        "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
+        "KALEIDL_CONTEXT_WITHOUT_LABELLER",
+        "KALEIDL_UNREACHABLE_INSTANCE",
+        "KALEIDL_UNREACHABLE_INSTANCE",
+        "KALEIDL_DUPLICATE_LABELLER_ID",
+        "KALEIDL_UNREACHABLE_INSTANCE",
+    ]
+    registry = precono.Registry([kaleidl.precono_profile()])
+    for finding, diagnostic in zip(findings, diagnostics):
+        assert diagnostic.code == kaleidl.LINT_CODES[finding.code]
+        assert diagnostic.severity == finding.severity
+        assert diagnostic.message == finding.message
+        assert diagnostic.source == "kaleidl"
+        assert diagnostic.classification == "public"
+        assert diagnostic.metadata == {"kaleidl.instance": finding.instance}
+        assert diagnostic == finding.diagnostic
+        assert diagnostic == diagnostic_for_finding(finding)
+        payload = diagnostic.to_dict()
+        assert precono.validate("diagnostic", payload) == []
+        assert registry.validate("diagnostic", payload) == []
+        assert precono.Diagnostic.from_dict(payload) == diagnostic
+    # lint_diagnostics takes the findings list as well as the profile.
+    assert lint_diagnostics(findings) == diagnostics
+
+
+def test_diagnostics_and_events_carry_consistent_classification():
+    # Failures carry no profile path: public.
+    for error_class in (
+        KaleidlError,
+        ParseError,
+        ResolutionError,
+        SequenceExhaustedError,
+        LmlError,
+    ):
+        diagnostic = diagnostic_for(error_class("something went wrong"))
+        assert diagnostic.classification == "public"
+        assert precono.validate("diagnostic", diagnostic.to_dict()) == []
+    # Lint findings carry only kaleidl.instance (public).
+    diagnostics = lint_diagnostics(_smelly_profile())
+    assert diagnostics
+    assert all(
+        diagnostic.classification == "public" for diagnostic in diagnostics
+    )
+
+    # Channel events carry the declared channel classification: the
+    # profile path is internal, whether the event names it through the
+    # `path` attribute or the declared `kaleidl.path` extension.
+    handler = RecordingHandler()
+    logger = ChannelLogger(kaleidl.PRECONO_CHANNELS, handler)
+    event = logger.emit("kaleidl.profile", "info", "loaded", {"path": "p.lml"})
+    assert event.classification == "internal"
+    structural = logger.emit(
+        "kaleidl.profile", "warn", "profile path", {"kaleidl.path": "p.lml"}
+    )
+    assert structural.classification == "internal"
+    # A public extension key never lowers the channel's internal floor.
+    instance_event = logger.emit(
+        "kaleidl.profile", "info", "instance", {"kaleidl.instance": "X"}
+    )
+    assert instance_event.classification == "internal"
+    # On a public channel a classified extension still sets the label.
+    public = ChannelLogger(
+        [{
+            "name": "kaleidl.profile",
+            "level": "debug",
+            "source": "kaleidl",
+            "classification": "public",
+        }],
+        handler,
+    )
+    public_instance = public.emit(
+        "kaleidl.profile", "info", "instance", {"kaleidl.instance": "X"}
+    )
+    assert public_instance.classification == "public"
+    public_path = public.emit(
+        "kaleidl.profile", "info", "path", {"kaleidl.path": "p.lml"}
+    )
+    assert public_path.classification == "internal"
+
+    registry = precono.Registry([kaleidl.precono_profile()])
+    for emitted in (event, structural, instance_event, public_instance, public_path):
+        payload = emitted.to_dict()
+        assert precono.validate("log_event", payload) == []
+        assert registry.validate("log_event", payload) == []
+
+
+def test_unreachable_instance_findings_carry_a_safe_delete_fix():
+    profile = _smelly_profile()
+    unreachable_instances = []
+    for finding in lint(profile):
+        diagnostic = finding.diagnostic
+        if finding.code == "unreachable_instance":
+            instance = finding.instance
+            assert instance is not None
+            unreachable_instances.append(instance)
+            fix = diagnostic.fix
+            assert fix is not None
+            assert fix["applicability"] == "safe"
+            assert 0.0 <= fix["confidence"] <= 1.0
+            assert fix["rationale"]
+            assert len(fix["edits"]) == 1
+            edit = fix["edits"][0]
+            assert edit["location"] == {"symbol": instance}
+            assert precono.validate("location", edit["location"]) == []
+            assert "replacement" not in edit, "the edit deletes the instance"
+            assert any("://" in link for link in fix["links"])
+            # The fix round-trips through the SDK's validated constructor.
+            round_tripped = precono.Diagnostic.from_dict(diagnostic.to_dict())
+            assert round_tripped.fix == fix
+        else:
+            assert diagnostic.fix is None, (
+                f"{finding.code} has no machine-applicable fix"
+            )
+    assert unreachable_instances == [
+        "EmptyContext",
+        "dead_labeller",
+        "other_labeller",
+    ]
+
+
+def test_lint_sarif_projects_the_sdk_sarif_document():
+    profile = _smelly_profile()
+    findings = lint(profile)
+    diagnostics = lint_diagnostics(profile)
+    sarif = lint_sarif(profile)
+    assert diagnostics_sarif(diagnostics) == sarif
+    assert sarif == precono.to_sarif(
+        {"diagnostics": [diagnostic.to_dict() for diagnostic in diagnostics]}
+    )
+
+    assert sarif["version"] == "2.1.0"
+    assert "sarif" in sarif["$schema"]
+    run = sarif["runs"][0]
+    assert run["tool"]["driver"]["name"] == "precono"
+    rule_ids = [rule["id"] for rule in run["tool"]["driver"]["rules"]]
+    for expected in (
+        "KALEIDL_UNREACHABLE_INSTANCE",
+        "KALEIDL_CONTEXT_WITHOUT_LABELLER",
+        "KALEIDL_LABELLER_WITHOUT_TEMPLATE",
+        "KALEIDL_DUPLICATE_LABELLER_ID",
+        "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
+    ):
+        assert expected in rule_ids, f"{expected} in {rule_ids!r}"
+    results = run["results"]
+    assert len(results) == len(findings) == 7
+    assert results[0]["ruleId"] == "KALEIDL_LABELLER_WITHOUT_TEMPLATE"
+    assert results[0]["level"] == "error"
+    warnings = [
+        result for result in results
+        if result["ruleId"] == "KALEIDL_UNREACHABLE_INSTANCE"
+    ]
+    assert len(warnings) == 3
+    assert all(result["level"] == "warning" for result in warnings)
