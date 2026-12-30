@@ -625,7 +625,9 @@ def test_a_load_failure_is_reported_and_exits_1(capsys, tmp_path):
     assert status == 1
     assert out == ""
     assert err.startswith("kaleidl: ")
-    assert str(missing) in err
+    # The OS error message repr-quotes the path (backslashes escaped on
+    # Windows), so match the file name rather than the rendered path.
+    assert missing.name in err
 
     bad = tmp_path / "bad.yaml"
     bad.write_text("not: [valid", encoding="utf-8")
