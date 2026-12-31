@@ -1,0 +1,293 @@
+# Vendored from metanorma/metanorma-ietf@c0bdf9e (lib/metanorma/ietf/label_style.lml, 2026-11-26): the mn112/1
+# realization of ietf_label_style.lml. See docs/flavors.md.
+schema: mn112/1
+instances:
+- name: IETFLabelStyle
+  type: LabelStyle
+  properties:
+    name: IETF Label Style
+    definition: "The IETF label style originates from and implements the requirements of:\n    * the RFC XML v3 vocabulary (RFC 7991) as rendered by xml2rfc\n    * the idnits submission checks.\n\n    This style defines the labeling scheme used by Internet-Drafts and RFCs."
+    labellers:
+    - id:clause_labeller
+    - id:subclause_labeller
+    - id:annex_labeller
+    - id:annex_clause_labeller
+    - id:annex_subclause_labeller
+    - id:figure_labeller
+    - id:annex_figure_labeller
+    - id:table_labeller
+    - id:annex_table_labeller
+    - id:note_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    - ref: AlphaUpperNumericSequence
+    templates:
+    - ref: ClauseLabelTemplate
+    - ref: ClauseGlobalLabelTemplate
+    - ref: SubclauseLabelTemplate
+    - ref: SubclauseGlobalLabelTemplate
+    - ref: AnnexLabelTemplate
+    - ref: AnnexGlobalLabelTemplate
+    - ref: AnnexClauseLabelTemplate
+    - ref: AnnexClauseGlobalLabelTemplate
+    - ref: AnnexSubclauseLabelTemplate
+    - ref: AnnexSubclauseGlobalLabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: AnnexFigureLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: AnnexTableLabelTemplate
+    - ref: NoteLabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: ClauseContext
+    - ref: SubclauseContext
+    - ref: AnnexContext
+    - ref: AnnexClauseContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for Internet-Drafts
+- name: ClauseContext
+  type: LabelContext
+  properties:
+    name: clause
+    parent:
+      ref: DocumentContext
+    definition: Context for sections within the document
+- name: SubclauseContext
+  type: LabelContext
+  properties:
+    name: subclause
+    parent:
+      ref: ClauseContext
+    definition: Context for subsections within sections
+- name: AnnexContext
+  type: LabelContext
+  properties:
+    name: annex
+    parent:
+      ref: DocumentContext
+    definition: Context for appendices within the document
+- name: AnnexClauseContext
+  type: LabelContext
+  properties:
+    name: annex_clause
+    parent:
+      ref: AnnexContext
+    definition: Context for sections within appendices
+- name: ClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: '%n.'
+    definition: Template for section heading labels
+- name: ClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Section %n
+    definition: Template for section cross-references
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: clause
+    template:
+      ref: ClauseLabelTemplate
+    global_template:
+      ref: ClauseGlobalLabelTemplate
+    definition: Labeller for sections in the document
+- name: SubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: '%pn.%n.'
+    definition: Template for subsection heading labels
+- name: SubclauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Section %pn.%n
+    definition: Template for subsection cross-references
+- name: SubclauseLabeller
+  type: Labeller
+  properties:
+    id: subclause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    parent:
+      ref: ClauseLabeller
+    type: subclause
+    template:
+      ref: SubclauseLabelTemplate
+    global_template:
+      ref: SubclauseGlobalLabelTemplate
+    definition: Labeller for subsections within sections
+- name: AnnexLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Appendix %n.
+    definition: Template for appendix heading labels
+- name: AnnexGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Appendix %n
+    definition: Template for appendix cross-references
+- name: AnnexLabeller
+  type: Labeller
+  properties:
+    id: annex_labeller
+    sequence:
+      ref: AlphaUpperNumericSequence
+    context:
+      ref: DocumentContext
+    type: annex
+    template:
+      ref: AnnexLabelTemplate
+    global_template:
+      ref: AnnexGlobalLabelTemplate
+    definition: Labeller for appendices in the document
+- name: AnnexClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: '%pn.%n.'
+    definition: Template for appendix section heading labels
+- name: AnnexClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Appendix %pn.%n
+    definition: Template for appendix section cross-references
+- name: AnnexClauseLabeller
+  type: Labeller
+  properties:
+    id: annex_clause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: AnnexContext
+    parent:
+      ref: AnnexLabeller
+    type: clause
+    template:
+      ref: AnnexClauseLabelTemplate
+    global_template:
+      ref: AnnexClauseGlobalLabelTemplate
+    definition: Labeller for sections within appendices
+- name: AnnexSubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: '%pn.%n.'
+    definition: Template for appendix subsection heading labels
+- name: AnnexSubclauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Appendix %pn.%n
+    definition: Template for appendix subsection cross-references
+- name: AnnexSubclauseLabeller
+  type: Labeller
+  properties:
+    id: annex_subclause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: AnnexClauseContext
+    parent:
+      ref: AnnexClauseLabeller
+    type: subclause
+    template:
+      ref: AnnexSubclauseLabelTemplate
+    global_template:
+      ref: AnnexSubclauseGlobalLabelTemplate
+    definition: Labeller for subsections within appendix sections
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Figure %n
+    definition: Template for figure caption labels
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: figure
+    template:
+      ref: FigureLabelTemplate
+    definition: Labeller for figures in the document
+- name: AnnexFigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Figure %pn.%n
+    definition: Template for figure caption labels in appendices
+- name: AnnexFigureLabeller
+  type: Labeller
+  properties:
+    id: annex_figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: AnnexContext
+    parent:
+      ref: AnnexLabeller
+    type: figure
+    template:
+      ref: AnnexFigureLabelTemplate
+    definition: Labeller for figures in appendices
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Table %n
+    definition: Template for table caption labels
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: table
+    template:
+      ref: TableLabelTemplate
+    definition: Labeller for tables in the document
+- name: AnnexTableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Table %pn.%n
+    definition: Template for table caption labels in appendices
+- name: AnnexTableLabeller
+  type: Labeller
+  properties:
+    id: annex_table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: AnnexContext
+    parent:
+      ref: AnnexLabeller
+    type: table
+    template:
+      ref: AnnexTableLabelTemplate
+    definition: Labeller for tables in appendices
+- name: NoteLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: Note
+    definition: Template for notes
+- name: NoteLabeller
+  type: Labeller
+  properties:
+    id: note_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    type: note
+    template:
+      ref: NoteLabelTemplate
+    definition: Labeller for notes (bare, unnumbered)

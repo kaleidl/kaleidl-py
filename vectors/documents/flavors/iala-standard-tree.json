@@ -1,0 +1,109 @@
+{
+  "name": "iala-standard-tree",
+  "description": "Metanorma IALA-family flavor walk: two body clauses with a subclause, single and repeated notes, per-chapter figures and tables, and two annexes with an annex clause, annex subclause, annex figure and annex table.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c1_s1"
+          },
+          {
+            "type": "subclause",
+            "id": "c1_s2"
+          },
+          {
+            "type": "note",
+            "id": "c1_n1"
+          },
+          {
+            "type": "note",
+            "id": "c1_n2"
+          },
+          {
+            "type": "figure",
+            "id": "c1_f1"
+          },
+          {
+            "type": "table",
+            "id": "c1_t1"
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "note",
+            "id": "c2_n1"
+          },
+          {
+            "type": "figure",
+            "id": "c2_f1"
+          },
+          {
+            "type": "table",
+            "id": "c2_t1"
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "a1",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "a1_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "a1_c1_s1"
+              },
+              {
+                "type": "subclause",
+                "id": "a1_c1_s2"
+              }
+            ]
+          },
+          {
+            "type": "figure",
+            "id": "a1_f1"
+          },
+          {
+            "type": "table",
+            "id": "a1_t1"
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "a2",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "a2_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "a2_c1_s1"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

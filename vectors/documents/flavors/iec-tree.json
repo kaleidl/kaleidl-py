@@ -1,0 +1,288 @@
+{
+  "name": "iec-tree",
+  "description": "Metanorma flavor walk: a flavor profile's full labeller set on one document — two body clauses to the second level with single and repeated notes/examples, figures (one with subfigures), tables, formulas, an unordered and a four-level ordered list, and two annexes with an annex clause, annex subclause, annex notes/examples, annex figure, table, formula and list.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c1_s1",
+            "context": "SubclauseContext",
+            "children": [
+              {
+                "type": "note",
+                "id": "c1_s1_n1"
+              },
+              {
+                "type": "example",
+                "id": "c1_s1_x1"
+              }
+            ]
+          },
+          {
+            "type": "subclause",
+            "id": "c1_s2",
+            "context": "SubclauseContext",
+            "children": [
+              {
+                "type": "note",
+                "id": "c1_s2_n1"
+              },
+              {
+                "type": "note",
+                "id": "c1_s2_n2"
+              },
+              {
+                "type": "example",
+                "id": "c1_s2_x1"
+              },
+              {
+                "type": "example",
+                "id": "c1_s2_x2"
+              }
+            ]
+          },
+          {
+            "type": "note",
+            "id": "c1_n1"
+          },
+          {
+            "type": "example",
+            "id": "c1_x1"
+          },
+          {
+            "type": "figure",
+            "id": "c1_f1"
+          },
+          {
+            "type": "table",
+            "id": "c1_t1"
+          },
+          {
+            "type": "formula",
+            "id": "c1_eq1"
+          },
+          {
+            "type": "list",
+            "id": "c1_L1",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "c1_li_u1"
+              },
+              {
+                "type": "list_item_unordered",
+                "id": "c1_li_u2"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "c1_li_1",
+                "children": [
+                  {
+                    "type": "list_item_ordered_level2",
+                    "id": "c1_li_1_1",
+                    "children": [
+                      {
+                        "type": "list_item_ordered_level3",
+                        "id": "c1_li_1_1_1",
+                        "children": [
+                          {
+                            "type": "list_item_ordered_level4",
+                            "id": "c1_li_1_1_1_1"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "c1_li_2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c2_s1",
+            "context": "SubclauseContext",
+            "children": [
+              {
+                "type": "note",
+                "id": "c2_s1_n1"
+              },
+              {
+                "type": "note",
+                "id": "c2_s1_n2"
+              },
+              {
+                "type": "example",
+                "id": "c2_s1_x1"
+              },
+              {
+                "type": "example",
+                "id": "c2_s1_x2"
+              }
+            ]
+          },
+          {
+            "type": "note",
+            "id": "c2_n1"
+          },
+          {
+            "type": "note",
+            "id": "c2_n2"
+          },
+          {
+            "type": "example",
+            "id": "c2_x1"
+          },
+          {
+            "type": "example",
+            "id": "c2_x2"
+          },
+          {
+            "type": "figure",
+            "id": "c2_f1",
+            "children": [
+              {
+                "type": "subfigure",
+                "id": "c2_f1_a"
+              },
+              {
+                "type": "subfigure",
+                "id": "c2_f1_b"
+              }
+            ]
+          },
+          {
+            "type": "table",
+            "id": "c2_t1"
+          },
+          {
+            "type": "formula",
+            "id": "c2_eq1"
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "a1",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "a1_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "subclause",
+                "id": "a1_c1_s1",
+                "children": [
+                  {
+                    "type": "note",
+                    "id": "a1_c1_s1_n1"
+                  }
+                ]
+              },
+              {
+                "type": "subclause",
+                "id": "a1_c1_s2",
+                "children": [
+                  {
+                    "type": "note",
+                    "id": "a1_c1_s2_n1"
+                  },
+                  {
+                    "type": "note",
+                    "id": "a1_c1_s2_n2"
+                  }
+                ]
+              },
+              {
+                "type": "note",
+                "id": "a1_c1_n1"
+              },
+              {
+                "type": "note",
+                "id": "a1_c1_n2"
+              },
+              {
+                "type": "example",
+                "id": "a1_c1_x1"
+              },
+              {
+                "type": "example",
+                "id": "a1_c1_x2"
+              }
+            ]
+          },
+          {
+            "type": "figure",
+            "id": "a1_f1"
+          },
+          {
+            "type": "table",
+            "id": "a1_t1"
+          },
+          {
+            "type": "formula",
+            "id": "a1_eq1"
+          },
+          {
+            "type": "list",
+            "id": "a1_L1",
+            "context": "ListContext",
+            "children": [
+              {
+                "type": "list_item_unordered",
+                "id": "a1_li_u1"
+              },
+              {
+                "type": "list_item_ordered_level1",
+                "id": "a1_li_1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "a2",
+        "context": "AnnexContext",
+        "children": [
+          {
+            "type": "clause",
+            "id": "a2_c1",
+            "context": "AnnexClauseContext",
+            "children": [
+              {
+                "type": "note",
+                "id": "a2_c1_n1"
+              },
+              {
+                "type": "example",
+                "id": "a2_c1_x1"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
