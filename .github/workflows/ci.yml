@@ -22,8 +22,8 @@ concurrency:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.13, the wave-5 snapshot).
-  TESTSUITE_REF: "v0.1.13"
+  # v0.1.14, the wave-6 snapshot).
+  TESTSUITE_REF: "v0.1.14"
 
 jobs:
   test:

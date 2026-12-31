@@ -1,0 +1,834 @@
+// ISO/IEC Label Style Definition in LutaML — clause-prefixed variant
+// Based on LADL specification in document.adoc and the ISO/IEC
+// Directives, Part 2:2021 alternative clause-prefixed numbering
+// permission (27.3 formulae, 28.3.1 figures, 29.3 tables).
+//
+// The variant differs from iso_iec_label_style only in the body-clause
+// figure, table and formula numbering: each carries the clause number
+// as a prefix, joined to the clause-local sequence by a hyphen
+// (Figure 6-1, Table 6-1, Formula (6-1)), per the IEC Academy webinar
+// Q&A on Part 2:2021 ("The separator used shall be the hyphen").
+// Clause/subclause/annex/note/example/list/footnote/bibliography
+// numbering, and annex figure/table/formula numbering (Figure A.1,
+// Table A.1, Formula (A.1)), are unchanged.
+
+// Main label style instance for the clause-prefixed ISO/IEC variant
+LabelStyle "ISOIECClausePrefixedLabelStyle" {
+  name = "ISO/IEC Clause-Prefixed Label Style"
+  definition {
+    The ISO/IEC clause-prefixed label style implements the ISO/IEC
+    Directives, Part 2 alternative clause-prefixed numbering system for
+    figures, tables and formulae (27.3, 28.3.1, 29.3): an asset in a
+    body clause is numbered with the clause number as a prefix, a hyphen
+    separator and the sequence within the clause (Figure 6-1,
+    Table 6-1, Formula (6-1)). All other labeling follows the
+    ISO/IEC Directives, Part 2 default style.
+  }
+
+  // References to all labellers defined in this style
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:annex_labeller",
+    "id:annex_clause_labeller",
+    "id:annex_subclause_labeller",
+    "id:annex_note_labeller",
+    "id:annex_example_labeller",
+    "id:subclause_note_labeller",
+    "id:subclause_example_labeller",
+    "id:figure_labeller",
+    "id:annex_figure_labeller",
+    "id:subfigure_labeller",
+    "id:table_labeller",
+    "id:annex_table_labeller",
+    "id:figure_note_labeller",
+    "id:table_note_labeller",
+    "id:note_labeller",
+    "id:note_to_entry_labeller",
+    "id:example_labeller",
+    "id:formula_labeller",
+    "id:annex_formula_labeller",
+    "id:list_labeller",
+    "id:annex_list_labeller",
+    "id:unordered_list_item_labeller",
+    "id:ordered_list_item_level1_labeller",
+    "id:ordered_list_item_level2_labeller",
+    "id:ordered_list_item_level3_labeller",
+    "id:ordered_list_item_level4_labeller",
+    "id:footnote_labeller",
+    "id:bibliography_item_labeller",
+    "id:introduction_subclause_labeller"
+  ]
+
+  // References to all sequences used in this style
+  sequences = [
+    ref:(DecimalNumericSequence),
+    ref:(AlphaLowerNumericSequence),
+    ref:(AlphaUpperNumericSequence),
+    ref:(RomanLowerNumericSequence)
+  ]
+
+  // References to all templates used in this style
+  templates = [
+    ref:(ClauseLabelTemplate),
+    ref:(ClauseGlobalLabelTemplate),
+    ref:(SubclauseLabelTemplate),
+    ref:(SubclauseGlobalLabelTemplate),
+    ref:(AnnexLabelTemplate),
+    ref:(AnnexGlobalLabelTemplate),
+    ref:(AnnexClauseLabelTemplate),
+    ref:(AnnexClauseGlobalLabelTemplate),
+    ref:(AnnexSubclauseLabelTemplate),
+    ref:(AnnexSubclauseGlobalLabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(FigureGlobalLabelTemplate),
+    ref:(AnnexFigureLabelTemplate),
+    ref:(AnnexFigureGlobalLabelTemplate),
+    ref:(SubfigureLabelTemplate),
+    ref:(SubfigureGlobalLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(TableGlobalLabelTemplate),
+    ref:(AnnexTableLabelTemplate),
+    ref:(AnnexTableGlobalLabelTemplate),
+    ref:(NoteSingleLabelTemplate),
+    ref:(NoteMultipleLabelTemplate),
+    ref:(NoteSingleGlobalLabelTemplate),
+    ref:(NoteMultipleGlobalLabelTemplate),
+    ref:(NoteToEntryLabelTemplate),
+    ref:(NoteToEntryGlobalLabelTemplate),
+    ref:(FootnoteLabelTemplate),
+    ref:(FootnoteGlobalLabelTemplate),
+    ref:(BibliographyItemLabelTemplate),
+    ref:(BibliographyItemGlobalLabelTemplate),
+    ref:(IntroSubclauseLabelTemplate),
+    ref:(IntroSubclauseGlobalLabelTemplate),
+    ref:(ExampleSingleLabelTemplate),
+    ref:(ExampleMultipleLabelTemplate),
+    ref:(ExampleSingleGlobalLabelTemplate),
+    ref:(ExampleMultipleGlobalLabelTemplate),
+    ref:(FormulaLabelTemplate),
+    ref:(FormulaGlobalLabelTemplate),
+    ref:(AnnexFormulaLabelTemplate),
+    ref:(AnnexFormulaGlobalLabelTemplate),
+    ref:(ListLabelTemplate),
+    ref:(ListGlobalLabelTemplate),
+    ref:(AnnexListLabelTemplate),
+    ref:(AnnexListGlobalLabelTemplate),
+    ref:(UnorderedListItemLabelTemplate),
+    ref:(OrderedListItemLevel1LabelTemplate),
+    ref:(OrderedListItemLevel2LabelTemplate),
+    ref:(OrderedListItemLevel3LabelTemplate),
+    ref:(OrderedListItemLevel4LabelTemplate)
+  ]
+
+  // References to all contexts used in this style
+  contexts = [
+    ref:(DocumentContext),
+    ref:(ClauseContext),
+    ref:(SubclauseContext),
+    ref:(AnnexContext),
+    ref:(AnnexClauseContext),
+    ref:(ListContext),
+    ref:(FigureContext),
+    ref:(TableContext),
+    ref:(TermEntryContext),
+    ref:(BibliographyContext),
+    ref:(IntroductionContext)
+  ]
+}
+
+// Define the document context
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for ISO/IEC documents"
+}
+
+// Clause labeling
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context for clauses within the main document"
+}
+
+LabelContext "SubclauseContext" {
+  name = "subclause"
+  parent = ref:(ClauseContext)
+  definition "Context for subclauses within clauses"
+}
+
+// Clause templates
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "%n"
+  definition "Template for local clause references"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "Clause %n"
+  definition "Template for global clause references"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+  definition "Labeller for clauses in the main document"
+}
+
+// Subclause templates
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "Template for local subclause references"
+}
+
+LabelTemplate "SubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "Template for global subclause references"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  global_template = ref:(SubclauseGlobalLabelTemplate)
+  definition "Labeller for subclauses within clauses"
+}
+
+// Annex labeling
+LabelContext "AnnexContext" {
+  name = "annex"
+  parent = ref:(DocumentContext)
+  definition "Context for annexes within the document"
+}
+
+LabelContext "AnnexClauseContext" {
+  name = "annex_clause"
+  parent = ref:(AnnexContext)
+  definition "Context for clauses within annexes"
+}
+
+LabelTemplate "AnnexLabelTemplate" {
+  pattern = "Annex %n"
+  definition "Template for local annex references"
+}
+
+LabelTemplate "AnnexGlobalLabelTemplate" {
+  pattern = "Annex %n"
+  definition "Template for global annex references"
+}
+
+Labeller "AnnexLabeller" {
+  id = "annex_labeller"
+  sequence = ref:(AlphaUpperNumericSequence)
+  context = ref:(DocumentContext)
+  type = "annex"
+  template = ref:(AnnexLabelTemplate)
+  global_template = ref:(AnnexGlobalLabelTemplate)
+  definition "Labeller for annexes in the document"
+}
+
+LabelTemplate "AnnexClauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "Template for local annex clause references"
+}
+
+LabelTemplate "AnnexClauseGlobalLabelTemplate" {
+  pattern = "Clause %pn.%n"
+  definition "Template for global annex clause references"
+}
+
+Labeller "AnnexClauseLabeller" {
+  id = "annex_clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "clause"
+  template = ref:(AnnexClauseLabelTemplate)
+  global_template = ref:(AnnexClauseGlobalLabelTemplate)
+  definition "Labeller for clauses within annexes"
+}
+
+// Annex subclauses: annex clause descendants label hierarchically
+// (A.1.1, A.1.1.1), per the ISO/IEC Directives Part 2.
+LabelTemplate "AnnexSubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "Template for local annex subclause references"
+}
+
+LabelTemplate "AnnexSubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "Template for global annex subclause references"
+}
+
+Labeller "AnnexSubclauseLabeller" {
+  id = "annex_subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexClauseContext)
+  parent = ref:(AnnexClauseLabeller)
+  type = "subclause"
+  template = ref:(AnnexSubclauseLabelTemplate)
+  global_template = ref:(AnnexSubclauseGlobalLabelTemplate)
+  definition "Labeller for subclauses within annex clauses"
+}
+
+// Notes and examples inside annexes: bound to the annex clause context
+// so they label (and restart per annex clause) instead of falling
+// through to the main-document labellers.
+Labeller "AnnexNoteLabeller" {
+  id = "annex_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexClauseContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within annex clauses"
+}
+
+Labeller "AnnexExampleLabeller" {
+  id = "annex_example_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexClauseContext)
+  type = "example"
+  template = [ref:(ExampleSingleLabelTemplate), ref:(ExampleMultipleLabelTemplate)]
+  global_template = [ref:(ExampleSingleGlobalLabelTemplate), ref:(ExampleMultipleGlobalLabelTemplate)]
+  definition "Labeller for examples within annex clauses"
+}
+
+// Figure labeling: clause-prefixed in body clauses (28.3.1 alternative
+// system): the clause number, a hyphen, then the sequence in the clause.
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "Figure %pn-%n"
+  definition "Template for local figure references in body clauses (clause-prefixed)"
+}
+
+LabelTemplate "FigureGlobalLabelTemplate" {
+  pattern = "Figure %pn-%n"
+  definition "Template for global figure references in body clauses (clause-prefixed)"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  parent_separator = "-"
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  global_template = ref:(FigureGlobalLabelTemplate)
+  definition "Labeller for figures in body clauses, numbered per clause (Figure 6-1)"
+}
+
+LabelTemplate "AnnexFigureLabelTemplate" {
+  pattern = "Figure %pn.%n"
+  definition "Template for local figure references in annexes"
+}
+
+LabelTemplate "AnnexFigureGlobalLabelTemplate" {
+  pattern = "Figure %pn.%n"
+  definition "Template for global figure references in annexes"
+}
+
+Labeller "AnnexFigureLabeller" {
+  id = "annex_figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "figure"
+  template = ref:(AnnexFigureLabelTemplate)
+  global_template = ref:(AnnexFigureGlobalLabelTemplate)
+  definition "Labeller for figures in annexes"
+}
+
+// Subfigure labeling
+LabelTemplate "SubfigureLabelTemplate" {
+  pattern = "Figure %pn %n)"
+  definition "Template for local subfigure references"
+}
+
+LabelTemplate "SubfigureGlobalLabelTemplate" {
+  pattern = "Figure %pn %n)"
+  definition "Template for global subfigure references"
+}
+
+Labeller "SubfigureLabeller" {
+  id = "subfigure_labeller"
+  sequence = ref:(AlphaLowerNumericSequence)
+  context = ref:(DocumentContext)
+  parent = ref:(FigureLabeller)
+  type = "subfigure"
+  template = ref:(SubfigureLabelTemplate)
+  global_template = ref:(SubfigureGlobalLabelTemplate)
+  definition "Labeller for subfigures in the document"
+}
+
+// Table labeling: clause-prefixed in body clauses (29.3 alternative
+// system).
+LabelTemplate "TableLabelTemplate" {
+  pattern = "Table %pn-%n"
+  definition "Template for local table references in body clauses (clause-prefixed)"
+}
+
+LabelTemplate "TableGlobalLabelTemplate" {
+  pattern = "Table %pn-%n"
+  definition "Template for global table references in body clauses (clause-prefixed)"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  parent_separator = "-"
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  global_template = ref:(TableGlobalLabelTemplate)
+  definition "Labeller for tables in body clauses, numbered per clause (Table 6-1)"
+}
+
+LabelTemplate "AnnexTableLabelTemplate" {
+  pattern = "Table %pn.%n"
+  definition "Template for local table references in annexes"
+}
+
+LabelTemplate "AnnexTableGlobalLabelTemplate" {
+  pattern = "Table %pn.%n"
+  definition "Template for global table references in annexes"
+}
+
+Labeller "AnnexTableLabeller" {
+  id = "annex_table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "table"
+  template = ref:(AnnexTableLabelTemplate)
+  global_template = ref:(AnnexTableGlobalLabelTemplate)
+  definition "Labeller for tables in annexes"
+}
+
+// Note labeling
+LabelTemplate "NoteSingleLabelTemplate" {
+  pattern = "NOTE"
+  definition "Template for single note references"
+}
+
+LabelTemplate "NoteMultipleLabelTemplate" {
+  pattern = "NOTE %n"
+  definition "Template for multiple note references"
+  condition = {
+    type = "element_count_gt"
+    threshold = 1
+  }
+}
+
+LabelTemplate "NoteSingleGlobalLabelTemplate" {
+  pattern = "%parent, NOTE"
+  definition "Template for global single note references"
+}
+
+LabelTemplate "NoteMultipleGlobalLabelTemplate" {
+  pattern = "%parent, NOTE %n"
+  definition "Template for global multiple note references"
+  condition = {
+    type = "element_count_gt"
+    threshold = 1
+  }
+}
+
+Labeller "NoteLabeller" {
+  id = "note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes in clauses with conditional templates based on note count"
+}
+
+// Notes count per subdivision: the numbering restarts for each new
+// clause or subclause (24.3, Table 8), so notes inside subclauses bind
+// to SubclauseContext rather than continuing the enclosing clause's
+// counter.
+Labeller "SubclauseNoteLabeller" {
+  id = "subclause_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(SubclauseContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within subclauses (counter restarts per subclause)"
+}
+
+// Example labeling
+LabelTemplate "ExampleSingleLabelTemplate" {
+  pattern = "EXAMPLE"
+  definition "Template for single example references"
+}
+
+LabelTemplate "ExampleMultipleLabelTemplate" {
+  pattern = "EXAMPLE %n"
+  definition "Template for multiple example references"
+  condition = {
+    type = "element_count_gt"
+    threshold = 1
+  }
+}
+
+LabelTemplate "ExampleSingleGlobalLabelTemplate" {
+  pattern = "%parent, EXAMPLE"
+  definition "Template for global single example references"
+}
+
+LabelTemplate "ExampleMultipleGlobalLabelTemplate" {
+  pattern = "%parent, EXAMPLE %n"
+  definition "Template for global multiple example references"
+  condition = {
+    type = "element_count_gt"
+    threshold = 1
+  }
+}
+
+Labeller "ExampleLabeller" {
+  id = "example_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "example"
+  template = [ref:(ExampleSingleLabelTemplate), ref:(ExampleMultipleLabelTemplate)]
+  global_template = [ref:(ExampleSingleGlobalLabelTemplate), ref:(ExampleMultipleGlobalLabelTemplate)]
+  definition "Labeller for examples in clauses with conditional templates based on example count"
+}
+
+// Examples count per subdivision like notes (25.3).
+Labeller "SubclauseExampleLabeller" {
+  id = "subclause_example_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(SubclauseContext)
+  type = "example"
+  template = [ref:(ExampleSingleLabelTemplate), ref:(ExampleMultipleLabelTemplate)]
+  global_template = [ref:(ExampleSingleGlobalLabelTemplate), ref:(ExampleMultipleGlobalLabelTemplate)]
+  definition "Labeller for examples within subclauses (counter restarts per subclause)"
+}
+
+// Formula labeling: clause-prefixed in body clauses (27.3 alternative
+// system): the parenthesised clause number, a hyphen, then the sequence
+// in the clause — Formula (6-1).
+LabelTemplate "FormulaLabelTemplate" {
+  pattern = "(%pn-%n)"
+  definition "Template for local formula references in body clauses (clause-prefixed)"
+}
+
+LabelTemplate "FormulaGlobalLabelTemplate" {
+  pattern = "Formula (%pn-%n)"
+  definition "Template for global formula references in body clauses (clause-prefixed)"
+}
+
+Labeller "FormulaLabeller" {
+  id = "formula_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  parent_separator = "-"
+  type = "formula"
+  template = ref:(FormulaLabelTemplate)
+  global_template = ref:(FormulaGlobalLabelTemplate)
+  definition "Labeller for formulas in body clauses, numbered per clause (Formula (6-1))"
+}
+
+LabelTemplate "AnnexFormulaLabelTemplate" {
+  pattern = "(%pn.%n)"
+  definition "Template for local formula references in annexes"
+}
+
+LabelTemplate "AnnexFormulaGlobalLabelTemplate" {
+  pattern = "Formula (%pn.%n)"
+  definition "Template for global formula references in annexes"
+}
+
+Labeller "AnnexFormulaLabeller" {
+  id = "annex_formula_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "formula"
+  template = ref:(AnnexFormulaLabelTemplate)
+  global_template = ref:(AnnexFormulaGlobalLabelTemplate)
+  definition "Labeller for formulas in annexes"
+}
+
+// List labeling
+LabelContext "ListContext" {
+  name = "list"
+  parent = ref:(ClauseContext)
+  definition "Context for lists within clauses"
+}
+
+LabelTemplate "ListLabelTemplate" {
+  pattern = "List %n"
+  definition "Template for local list references in the main document"
+}
+
+LabelTemplate "ListGlobalLabelTemplate" {
+  pattern = "List %n"
+  definition "Template for global list references in the main document"
+}
+
+Labeller "ListLabeller" {
+  id = "list_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "list"
+  template = ref:(ListLabelTemplate)
+  global_template = ref:(ListGlobalLabelTemplate)
+  definition "Labeller for lists in the main document"
+}
+
+LabelTemplate "AnnexListLabelTemplate" {
+  pattern = "List %pn.%n"
+  definition "Template for local list references in annexes"
+}
+
+LabelTemplate "AnnexListGlobalLabelTemplate" {
+  pattern = "List %pn.%n"
+  definition "Template for global list references in annexes"
+}
+
+Labeller "AnnexListLabeller" {
+  id = "annex_list_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "list"
+  template = ref:(AnnexListLabelTemplate)
+  global_template = ref:(AnnexListGlobalLabelTemplate)
+  definition "Labeller for lists in annexes"
+}
+
+// List item labeling - unordered
+LabelTemplate "UnorderedListItemLabelTemplate" {
+  pattern = "—"
+  definition "Template for unordered list items at all levels"
+}
+
+Labeller "UnorderedListItemLabeller" {
+  id = "unordered_list_item_labeller"
+  sequence = ref:(DecimalNumericSequence)  // Not used but required
+  context = ref:(ListContext)
+  type = "list_item_unordered"
+  template = ref:(UnorderedListItemLabelTemplate)
+  definition "Labeller for unordered list items"
+}
+
+// List item labeling - ordered, level 1 (a), b), c)...)
+LabelTemplate "OrderedListItemLevel1LabelTemplate" {
+  pattern = "%n)"
+  definition "Template for first level ordered list items"
+}
+
+Labeller "OrderedListItemLevel1Labeller" {
+  id = "ordered_list_item_level1_labeller"
+  sequence = ref:(AlphaLowerNumericSequence)
+  context = ref:(ListContext)
+  type = "list_item_ordered_level1"
+  template = ref:(OrderedListItemLevel1LabelTemplate)
+  definition "Labeller for first level ordered list items"
+}
+
+// List item labeling - ordered, level 2 (1), 2), 3)...)
+LabelTemplate "OrderedListItemLevel2LabelTemplate" {
+  pattern = "%n)"
+  definition "Template for second level ordered list items"
+}
+
+Labeller "OrderedListItemLevel2Labeller" {
+  id = "ordered_list_item_level2_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ListContext)
+  parent = ref:(OrderedListItemLevel1Labeller)
+  type = "list_item_ordered_level2"
+  template = ref:(OrderedListItemLevel2LabelTemplate)
+  definition "Labeller for second level ordered list items"
+}
+
+// List item labeling - ordered, level 3 (i), ii), iii)...)
+LabelTemplate "OrderedListItemLevel3LabelTemplate" {
+  pattern = "%n)"
+  definition "Template for third level ordered list items"
+}
+
+Labeller "OrderedListItemLevel3Labeller" {
+  id = "ordered_list_item_level3_labeller"
+  sequence = ref:(RomanLowerNumericSequence)
+  context = ref:(ListContext)
+  parent = ref:(OrderedListItemLevel2Labeller)
+  type = "list_item_ordered_level3"
+  template = ref:(OrderedListItemLevel3LabelTemplate)
+  definition "Labeller for third level ordered list items"
+}
+
+// List item labeling - ordered, level 4 (a), b), c)... - repeats first level)
+LabelTemplate "OrderedListItemLevel4LabelTemplate" {
+  pattern = "%n)"
+  definition "Template for fourth level ordered list items"
+}
+
+Labeller "OrderedListItemLevel4Labeller" {
+  id = "ordered_list_item_level4_labeller"
+  sequence = ref:(AlphaLowerNumericSequence)
+  context = ref:(ListContext)
+  parent = ref:(OrderedListItemLevel3Labeller)
+  type = "list_item_ordered_level4"
+  template = ref:(OrderedListItemLevel4LabelTemplate)
+  definition "Labeller for fourth level ordered list items"
+}
+
+// Labeling categories required by the ISO/IEC Directives, Part 2 that
+// bind to their own element context rather than the text of a clause:
+// notes to figures (28.5.4), notes to tables (29.5.1), notes to
+// terminological entries (16.5.9), footnotes (26.3), numbered
+// bibliography entries (21.4) and Introduction subclauses (13.4).
+
+LabelContext "FigureContext" {
+  name = "figure"
+  parent = ref:(DocumentContext)
+  definition "Context for figures and the notes they carry"
+}
+
+LabelContext "TableContext" {
+  name = "table"
+  parent = ref:(DocumentContext)
+  definition "Context for tables and the notes they carry"
+}
+
+LabelContext "TermEntryContext" {
+  name = "term_entry"
+  parent = ref:(ClauseContext)
+  definition "Context for terminological entries within the terms clause"
+}
+
+LabelContext "BibliographyContext" {
+  name = "bibliography"
+  parent = ref:(DocumentContext)
+  definition "Context for the bibliography and its numbered entries"
+}
+
+LabelContext "IntroductionContext" {
+  name = "introduction"
+  parent = ref:(DocumentContext)
+  definition "Context for the unnumbered Introduction and its numbered subclauses"
+}
+
+// Notes to figures number independently from the notes to the text and
+// restart for each new figure; a single note is unnumbered (28.5.4).
+Labeller "FigureNoteLabeller" {
+  id = "figure_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(FigureContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within figures (counter restarts per figure)"
+}
+
+// Notes to tables follow the same rules as notes to figures (29.5.1).
+Labeller "TableNoteLabeller" {
+  id = "table_note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(TableContext)
+  type = "note"
+  template = [ref:(NoteSingleLabelTemplate), ref:(NoteMultipleLabelTemplate)]
+  global_template = [ref:(NoteSingleGlobalLabelTemplate), ref:(NoteMultipleGlobalLabelTemplate)]
+  definition "Labeller for notes within tables (counter restarts per table)"
+}
+
+// Notes to entry are always numbered, even when a single one, and
+// restart within each terminological entry (16.5.9).
+LabelTemplate "NoteToEntryLabelTemplate" {
+  pattern = "Note %n to entry"
+  definition "Template for notes to terminological entries"
+}
+
+LabelTemplate "NoteToEntryGlobalLabelTemplate" {
+  pattern = "%parent, Note %n to entry"
+  definition "Template for global references to notes to terminological entries"
+}
+
+Labeller "NoteToEntryLabeller" {
+  id = "note_to_entry_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(TermEntryContext)
+  type = "note"
+  template = ref:(NoteToEntryLabelTemplate)
+  global_template = ref:(NoteToEntryGlobalLabelTemplate)
+  definition "Labeller for notes to terminological entries (always numbered)"
+}
+
+// Footnotes are numbered sequentially throughout the document; the
+// designation is the bare number (26.3, 26.4).
+LabelTemplate "FootnoteLabelTemplate" {
+  pattern = "%n"
+  definition "Template for footnote designations"
+}
+
+LabelTemplate "FootnoteGlobalLabelTemplate" {
+  pattern = "%n"
+  definition "Template for global references to footnotes"
+}
+
+Labeller "FootnoteLabeller" {
+  id = "footnote_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "footnote"
+  template = ref:(FootnoteLabelTemplate)
+  global_template = ref:(FootnoteGlobalLabelTemplate)
+  definition "Labeller for footnotes (sequential throughout the document)"
+}
+
+// Bibliography entries may be numbered to simplify cross-referencing;
+// the reference form is the bracketed number (21.4).
+LabelTemplate "BibliographyItemLabelTemplate" {
+  pattern = "[%n]"
+  definition "Template for numbered bibliography entries"
+}
+
+LabelTemplate "BibliographyItemGlobalLabelTemplate" {
+  pattern = "[%n]"
+  definition "Template for global references to numbered bibliography entries"
+}
+
+Labeller "BibliographyItemLabeller" {
+  id = "bibliography_item_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(BibliographyContext)
+  type = "bibliography_item"
+  template = ref:(BibliographyItemLabelTemplate)
+  global_template = ref:(BibliographyItemGlobalLabelTemplate)
+  definition "Labeller for numbered bibliography entries"
+}
+
+// The Introduction itself carries no clause number; where it is
+// subdivided, its subclauses are numbered 0.1, 0.2 (13.4).
+LabelTemplate "IntroSubclauseLabelTemplate" {
+  pattern = "0.%n"
+  definition "Template for first level Introduction subclauses"
+}
+
+LabelTemplate "IntroSubclauseGlobalLabelTemplate" {
+  pattern = "0.%n"
+  definition "Template for global references to Introduction subclauses"
+}
+
+Labeller "IntroductionSubclauseLabeller" {
+  id = "introduction_subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(IntroductionContext)
+  type = "subclause"
+  template = ref:(IntroSubclauseLabelTemplate)
+  global_template = ref:(IntroSubclauseGlobalLabelTemplate)
+  definition "Labeller for Introduction subclauses (0.1, 0.2, ...)"
+}

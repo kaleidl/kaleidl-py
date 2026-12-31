@@ -4,6 +4,42 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.31] - 2026-12-31
+
+- Added: JSON-LD label manifest export (kaleidl/kaleidl-py#130):
+  `Result.manifest_jsonld()` projects the label manifest as the
+  `kaleidl-label-manifest-jsonld/1` `LabelManifest` envelope — keys in
+  the fixed serialization order `@context`, `@type`, `schema`, `labels`,
+  each entry an `ElementLabel` carrying `@type`, `element`, then the
+  manifest record's `assignment`, `reference`, `hierarchical`,
+  `sequence_value`, `position`, `labeller_id` and `anchor` — in the
+  manifest's own order and under its rules (idless elements omitted; a
+  repeated id keeps its first position and takes the last label); it is
+  derived only from `manifest()` and adds no labeling semantics.
+  `Result.manifest_jsonld_json()` serializes it as 2-space pretty JSON
+  with a trailing newline (`ensure_ascii=False`), mirroring
+  `manifest_json()`. CLI: `kaleidl label --format jsonld` prints the
+  JSON-LD manifest.
+
+- Changed: `label_report` message quoting is aligned with the Rust core
+  (kaleidl/kaleidl-py#132): the values interpolated into reachable
+  error messages — render `%pn`/`%parent`/`%self` and `{key}` template
+  messages, resolver messages (label style, labeller context, undefined
+  sequence, undefined parent labeller, no label template), sequence
+  messages (undefined base sequence, unknown labeling format, unknown
+  expansion_rule, unsupported sequence), catalog message references,
+  undefined instance references, and the unknown label context condition
+  type — use the core's double-quoted `{:?}` style instead of Python's
+  single-quoted `repr`, and a missing or non-string condition type
+  normalizes to the empty string, so both backends emit the same
+  message.
+
+- Changed: the native core is re-pinned to kaleidl-rs 0.1.31 (591206d);
+  vectors at kaleidl-testsuite v0.1.14 (the clause-prefixed profile
+  `iso_iec_clause_prefixed_label_style`, the JSON-LD label manifest
+  expected maps and the render-error report vector); CI pins
+  `TESTSUITE_REF` v0.1.14.
+
 ## [0.1.30] - 2026-12-31
 
 - Added: CLI `kaleidl label-report [--catalog FILE] [--format json|text]

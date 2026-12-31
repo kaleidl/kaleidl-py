@@ -1,0 +1,51 @@
+{
+  "name": "render-error-tree",
+  "description": "Render-time resolution errors (kaleidl/kaleidl-testsuite#155): a tree labeled under render_error_label_style with an orphan_subclause whose %pn.%n labeller declares no parent labeller (o1), a vocab_term whose {missing_term} token is in neither the labels dictionary nor the default vocabulary (v1), a second orphan_subclause (o2), and a subclause under an annex whose parent labeller is not in scope (s3, the seed-14 shape), surrounded by clauses, a parent-bound subclause, a figure and notes that render with labels and anchors — pinning that the report's labels and anchors keep the elements that rendered (including a note nested inside a failing element) and its errors are in document order.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "s1", "context": "SubclauseContext" },
+          {
+            "type": "orphan_subclause",
+            "id": "o1",
+            "children": [
+              { "type": "note", "id": "n_child" }
+            ]
+          },
+          { "type": "vocab_term", "id": "v1" },
+          { "type": "figure", "id": "f1" },
+          { "type": "note", "id": "n1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "orphan_subclause", "id": "o2" },
+          { "type": "subclause", "id": "s2", "context": "SubclauseContext" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "a1",
+        "context": "AnnexContext",
+        "children": [
+          { "type": "subclause", "id": "s3", "context": "SubclauseContext" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c3",
+        "context": "ClauseContext"
+      }
+    ]
+  }
+}

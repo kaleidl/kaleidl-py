@@ -1,0 +1,192 @@
+// Render-time resolution errors (kaleidl/kaleidl-testsuite#155), in LML
+// (the SSOT; the YAML realization derives the same instance data). A
+// normal clause/subclause/annex/figure/note tree surrounds three
+// failing labellers: an orphan_subclause labeller whose `%pn.%n`
+// template declares no parent labeller; the subclause labeller, whose
+// parent labeller ClauseLabeller is in scope under a clause but absent
+// under an annex (the seed-14 shape); and a vocab_term labeller whose
+// `{missing_term} %n` token is in neither the labels dictionary nor the
+// default vocabulary. The clause's reference form `{clause} %n` resolves
+// through the default vocabulary; the normal labellers carry anchors so
+// the report's labels and anchors stay non-empty around the failures.
+
+LabelStyle "RenderErrorLabelStyle" {
+  name = "Render Error Label Style"
+  definition "A style whose labellers exercise render-time resolution errors: a %pn template on a labeller with no parent labeller, a %pn template whose parent labeller is not in scope (a subclause under an annex), and a {key} vocabulary token absent from the default vocabulary, surrounded by normal clause, subclause, annex, figure and note labellers with labels and anchors."
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:orphan_subclause_labeller",
+    "id:annex_labeller",
+    "id:figure_labeller",
+    "id:note_labeller",
+    "id:missing_vocab_labeller"
+  ]
+  sequences = [
+    DecimalNumericSequence,
+    AlphaUpperNumericSequence
+  ]
+  templates = [
+    ClauseLabelTemplate,
+    ClauseGlobalLabelTemplate,
+    SubclauseLabelTemplate,
+    OrphanLabelTemplate,
+    AnnexLabelTemplate,
+    AnnexGlobalLabelTemplate,
+    FigureLabelTemplate,
+    FigureGlobalLabelTemplate,
+    NoteLabelTemplate,
+    MissingVocabLabelTemplate
+  ]
+  contexts = [
+    DocumentContext,
+    ClauseContext,
+    SubclauseContext,
+    AnnexContext
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context of one clause"
+}
+
+LabelContext "SubclauseContext" {
+  name = "subclause"
+  parent = ref:(ClauseContext)
+  definition "Context of one subclause: the subclause labeller binds it"
+}
+
+LabelContext "AnnexContext" {
+  name = "annex"
+  parent = ref:(DocumentContext)
+  definition "Context of one annex"
+}
+
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "%n"
+  definition "The bare clause value"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "{clause} %n"
+  definition "The clause reference form carries the term word through the default vocabulary"
+}
+
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "A dotted descendant of its parent clause"
+}
+
+LabelTemplate "OrphanLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "A %pn template on a labeller with no parent labeller"
+}
+
+LabelTemplate "AnnexLabelTemplate" {
+  pattern = "Annex %n"
+  definition "The annex assignment form"
+}
+
+LabelTemplate "AnnexGlobalLabelTemplate" {
+  pattern = "Annex %n"
+  definition "The annex reference form"
+}
+
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "Figure %n"
+  definition "A figure label"
+}
+
+LabelTemplate "FigureGlobalLabelTemplate" {
+  pattern = "Figure %n"
+  definition "A figure reference"
+}
+
+LabelTemplate "NoteLabelTemplate" {
+  pattern = "NOTE"
+  definition "A note label: the sequence is consumed by the anchor, not the template"
+}
+
+LabelTemplate "MissingVocabLabelTemplate" {
+  pattern = "{missing_term} %n"
+  definition "A term word absent from both the labels dictionary and the default vocabulary"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+  anchor = "clause-%h"
+  definition "Clauses anchor their hierarchical path"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(SubclauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  anchor = "subclause-%h"
+  definition "A dotted descendant under a clause; under an annex no parent labeller is in scope, so %pn fails"
+}
+
+Labeller "OrphanSubclauseLabeller" {
+  id = "orphan_subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "orphan_subclause"
+  template = ref:(OrphanLabelTemplate)
+  definition "Declares no parent labeller: its %pn.%n template always fails"
+}
+
+Labeller "AnnexLabeller" {
+  id = "annex_labeller"
+  sequence = ref:(AlphaUpperNumericSequence)
+  context = ref:(AnnexContext)
+  type = "annex"
+  template = ref:(AnnexLabelTemplate)
+  global_template = ref:(AnnexGlobalLabelTemplate)
+  anchor = "annex-%h"
+  definition "Annexes letter-number from the document"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  global_template = ref:(FigureGlobalLabelTemplate)
+  anchor = "figure-%n"
+  definition "Figures count per clause"
+}
+
+Labeller "NoteLabeller" {
+  id = "note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "note"
+  template = ref:(NoteLabelTemplate)
+  anchor = "note-%n"
+  definition "Notes count per clause; the anchor consumes the sequence"
+}
+
+Labeller "MissingVocabLabeller" {
+  id = "missing_vocab_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "vocab_term"
+  template = ref:(MissingVocabLabelTemplate)
+  definition "A {missing_term} token that resolves in neither the labels dictionary nor the default vocabulary"
+}

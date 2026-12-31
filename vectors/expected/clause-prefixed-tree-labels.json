@@ -1,0 +1,86 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "c1_f1": {
+    "assignment": "Figure 1-1",
+    "reference": "Figure 1-1"
+  },
+  "c1_f2": {
+    "assignment": "Figure 1-2",
+    "reference": "Figure 1-2"
+  },
+  "c1_t1": {
+    "assignment": "Table 1-1",
+    "reference": "Table 1-1"
+  },
+  "c1_t2": {
+    "assignment": "Table 1-2",
+    "reference": "Table 1-2"
+  },
+  "c1_eq1": {
+    "assignment": "(1-1)",
+    "reference": "Formula (1-1)"
+  },
+  "c1_eq2": {
+    "assignment": "(1-2)",
+    "reference": "Formula (1-2)"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "c2_f1": {
+    "assignment": "Figure 2-1",
+    "reference": "Figure 2-1"
+  },
+  "c3": {
+    "assignment": "3",
+    "reference": "Clause 3"
+  },
+  "c3_s1": {
+    "assignment": "3.1",
+    "reference": "3.1"
+  },
+  "c3_s1_f1": {
+    "assignment": "Figure 3-1",
+    "reference": "Figure 3-1"
+  },
+  "c3_s1_f1_n1": {
+    "assignment": "NOTE",
+    "reference": "Figure 3-1, NOTE"
+  },
+  "c3_s1_f1_a": {
+    "assignment": "Figure 3-1 a)",
+    "reference": "Figure 3-1 a)"
+  },
+  "c3_t1": {
+    "assignment": "Table 3-1",
+    "reference": "Table 3-1"
+  },
+  "c3_eq1": {
+    "assignment": "(3-1)",
+    "reference": "Formula (3-1)"
+  },
+  "ax_a": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "ax_a_c1": {
+    "assignment": "A.1",
+    "reference": "Clause A.1"
+  },
+  "ax_a_f1": {
+    "assignment": "Figure A.1",
+    "reference": "Figure A.1"
+  },
+  "ax_a_t1": {
+    "assignment": "Table A.1",
+    "reference": "Table A.1"
+  },
+  "ax_a_eq1": {
+    "assignment": "(A.1)",
+    "reference": "Formula (A.1)"
+  }
+}
