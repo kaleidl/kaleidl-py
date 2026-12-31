@@ -51,6 +51,11 @@ This project does not tag releases; versions are anchored on the version-bump co
     per element id) and `kaleidl lint-document DOCUMENT [--format
     text|json|sarif]`; `label --format manifest` includes `anchor`.
 
+- Added: trust artifacts: `CITATION.cff` (CFF 1.2.0), CI coverage
+  reporting (a `coverage` job running both the native and
+  `KALEIDL_PURE=1` suites into one report published to the job
+  summary) and the CI check that `CITATION.cff` parses as YAML.
+
 - Changed: the native engine core is re-pinned to kaleidl-rs 375fa10
   (anchors, document lint and error-tolerant labeling,
   kaleidl/kaleidl-rs#136; and the `resolve_targets` marker check now
