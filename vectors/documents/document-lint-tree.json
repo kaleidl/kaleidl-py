@@ -1,0 +1,24 @@
+{
+  "name": "document-lint-tree",
+  "description": "Document lint (kaleidl/kaleidl-rs#136): a content tree with every finding rule — missing_element_id (an element with no id key and one with an empty id, element null), duplicate_element_id (the second and third occurrences of an id), self_target, and dangling_target (with an element id and without one, element null) — in depth-first pre-order with the per-element rule order missing, duplicate, self, dangling; a forward target that resolves and a target to an existing id report nothing.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "children": [
+      {
+        "type": "clause",
+        "id": "dup",
+        "target": "ghost",
+        "children": [
+          { "type": "note" },
+          { "type": "note", "id": "" }
+        ]
+      },
+      { "type": "clause", "id": "loop", "target": "loop" },
+      { "type": "clause", "id": "dup", "target": "later" },
+      { "type": "note", "id": "", "target": "ghost" },
+      { "type": "clause", "id": "dup", "target": "dup" },
+      { "type": "clause", "id": "later", "target": "doc" }
+    ]
+  }
+}

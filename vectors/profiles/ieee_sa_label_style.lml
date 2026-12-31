@@ -1,0 +1,234 @@
+// IEEE-SA label style, in LML (the SSOT; the YAML realization derives
+// the same instance data). Representative starting point for IEEE-SA
+// standards numbering (IEEE Standards Style Manual): decimal clauses to
+// three levels, lettered annexes with decimal sub-clauses, figures and
+// tables, parenthesized equations with "Equation (N)" references, and
+// unnumbered notes. Not a normative reproduction of the style manual.
+
+LabelStyle "IEEESALabelStyle" {
+  name = "IEEE-SA Label Style"
+  definition "IEEE-SA numbering: clauses (1, 1.1, 1.1.1), lettered annexes (Annex A, A.1), figures and tables, parenthesized equations (1) with Equation (1) references, and unnumbered notes."
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:subsubclause_labeller",
+    "id:annex_labeller",
+    "id:annex_clause_labeller",
+    "id:figure_labeller",
+    "id:table_labeller",
+    "id:equation_labeller",
+    "id:note_labeller"
+  ]
+  sequences = [
+    ref:(DecimalNumericSequence),
+    ref:(AlphaUpperNumericSequence)
+  ]
+  templates = [
+    ref:(ClauseLabelTemplate),
+    ref:(ClauseGlobalLabelTemplate),
+    ref:(SubclauseLabelTemplate),
+    ref:(SubclauseGlobalLabelTemplate),
+    ref:(SubsubclauseLabelTemplate),
+    ref:(SubsubclauseGlobalLabelTemplate),
+    ref:(AnnexLabelTemplate),
+    ref:(AnnexClauseLabelTemplate),
+    ref:(AnnexClauseGlobalLabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(EquationLabelTemplate),
+    ref:(EquationGlobalLabelTemplate),
+    ref:(NoteLabelTemplate),
+    ref:(NoteGlobalLabelTemplate)
+  ]
+  contexts = [
+    ref:(DocumentContext),
+    ref:(ClauseContext),
+    ref:(AnnexContext)
+  ]
+}
+
+// Contexts
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for an IEEE-SA standard"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context for the sub-levels of a clause and the notes it carries"
+}
+
+LabelContext "AnnexContext" {
+  name = "annex"
+  parent = ref:(DocumentContext)
+  definition "Context for the clauses of an annex"
+}
+
+// Clauses: 1, 1.1, 1.1.1
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "%n"
+  definition "The clause number"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "Clause %n"
+  definition "The clause reference form"
+}
+
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The subclause number under its clause"
+}
+
+LabelTemplate "SubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The subclause reference form"
+}
+
+LabelTemplate "SubsubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The subsubclause number under its subclause"
+}
+
+LabelTemplate "SubsubclauseGlobalLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The subsubclause reference form"
+}
+
+// Annexes: Annex A, A.1
+LabelTemplate "AnnexLabelTemplate" {
+  pattern = "Annex %n"
+  definition "The lettered annex designation"
+}
+
+LabelTemplate "AnnexClauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The clause number within its annex"
+}
+
+LabelTemplate "AnnexClauseGlobalLabelTemplate" {
+  pattern = "Clause %pn.%n"
+  definition "The annex clause reference form"
+}
+
+// Figures, tables, equations and notes
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "Figure %n"
+  definition "The figure designation"
+}
+
+LabelTemplate "TableLabelTemplate" {
+  pattern = "Table %n"
+  definition "The table designation"
+}
+
+LabelTemplate "EquationLabelTemplate" {
+  pattern = "(%n)"
+  definition "The parenthesized equation designation"
+}
+
+LabelTemplate "EquationGlobalLabelTemplate" {
+  pattern = "Equation (%n)"
+  definition "The equation reference form"
+}
+
+LabelTemplate "NoteLabelTemplate" {
+  pattern = "NOTE"
+  definition "The unnumbered note designation"
+}
+
+LabelTemplate "NoteGlobalLabelTemplate" {
+  pattern = "%parent, NOTE"
+  definition "The note reference form: the carrier clause's reference and NOTE"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+  definition "Labeller for top-level clauses"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  global_template = ref:(SubclauseGlobalLabelTemplate)
+  definition "Labeller for subclauses within a clause"
+}
+
+Labeller "SubsubclauseLabeller" {
+  id = "subsubclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(SubclauseLabeller)
+  type = "subsubclause"
+  template = ref:(SubsubclauseLabelTemplate)
+  global_template = ref:(SubsubclauseGlobalLabelTemplate)
+  definition "Labeller for subsubclauses within a subclause"
+}
+
+Labeller "AnnexLabeller" {
+  id = "annex_labeller"
+  sequence = ref:(AlphaUpperNumericSequence)
+  context = ref:(DocumentContext)
+  type = "annex"
+  template = ref:(AnnexLabelTemplate)
+  definition "Labeller for lettered annexes"
+}
+
+Labeller "AnnexClauseLabeller" {
+  id = "annex_clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AnnexContext)
+  parent = ref:(AnnexLabeller)
+  type = "clause"
+  template = ref:(AnnexClauseLabelTemplate)
+  global_template = ref:(AnnexClauseGlobalLabelTemplate)
+  definition "Labeller for clauses within an annex"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  definition "Labeller for figures"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  definition "Labeller for tables"
+}
+
+Labeller "EquationLabeller" {
+  id = "equation_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "equation"
+  template = ref:(EquationLabelTemplate)
+  global_template = ref:(EquationGlobalLabelTemplate)
+  definition "Labeller for equations"
+}
+
+Labeller "NoteLabeller" {
+  id = "note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "note"
+  template = ref:(NoteLabelTemplate)
+  global_template = ref:(NoteGlobalLabelTemplate)
+  definition "Labeller for unnumbered notes within a clause"
+}

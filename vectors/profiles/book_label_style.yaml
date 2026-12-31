@@ -1,0 +1,198 @@
+# Book label style, in YAML (mn112/1).
+# Equivalent realization of book_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: BookLabelStyle
+  type: LabelStyle
+  properties:
+    name: Book Label Style
+    definition: "Book numbering: Roman parts (Part I), chapters (Chapter 1), chapter-scoped sections, figures and tables (Section 1.1, Figure 1.1, Table 1.1), per-chapter footnotes and numbered list items."
+    labellers:
+    - id:part_labeller
+    - id:chapter_labeller
+    - id:section_labeller
+    - id:figure_labeller
+    - id:table_labeller
+    - id:footnote_labeller
+    - id:list_item_level1_labeller
+    - id:list_item_level2_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    - ref: RomanUpperNumericSequence
+    - ref: AlphaLowerNumericSequence
+    templates:
+    - ref: PartLabelTemplate
+    - ref: ChapterLabelTemplate
+    - ref: SectionLabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: FootnoteLabelTemplate
+    - ref: ListItemLevel1LabelTemplate
+    - ref: ListItemLevel2LabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: ChapterContext
+    - ref: ListContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for a book
+- name: ChapterContext
+  type: LabelContext
+  properties:
+    name: chapter
+    parent:
+      ref: DocumentContext
+    definition: Context for the sections, figures, tables and footnotes of a chapter
+- name: ListContext
+  type: LabelContext
+  properties:
+    name: list
+    parent:
+      ref: DocumentContext
+    definition: Context for the items of a numbered list
+- name: PartLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Part %n"
+    definition: The Roman-numbered part designation
+- name: ChapterLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Chapter %n"
+    definition: The chapter designation
+- name: SectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Section %pn.%n"
+    definition: The chapter-scoped section designation
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Figure %pn.%n"
+    definition: The chapter-scoped figure designation
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Table %pn.%n"
+    definition: The chapter-scoped table designation
+- name: FootnoteLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The chapter-scoped footnote designation
+- name: ListItemLevel1LabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n."
+    definition: The first-level numbered list item
+- name: ListItemLevel2LabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n."
+    definition: The second-level lettered list item
+- name: PartLabeller
+  type: Labeller
+  properties:
+    id: part_labeller
+    sequence:
+      ref: RomanUpperNumericSequence
+    context:
+      ref: DocumentContext
+    type: part
+    template:
+    - ref: PartLabelTemplate
+    definition: Labeller for Roman-numbered parts
+- name: ChapterLabeller
+  type: Labeller
+  properties:
+    id: chapter_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: chapter
+    template:
+    - ref: ChapterLabelTemplate
+    definition: Labeller for numbered chapters
+- name: SectionLabeller
+  type: Labeller
+  properties:
+    id: section_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ChapterContext
+    parent:
+      ref: ChapterLabeller
+    type: section
+    template:
+    - ref: SectionLabelTemplate
+    definition: Labeller for sections within a chapter
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ChapterContext
+    parent:
+      ref: ChapterLabeller
+    type: figure
+    template:
+    - ref: FigureLabelTemplate
+    definition: Labeller for figures within a chapter
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ChapterContext
+    parent:
+      ref: ChapterLabeller
+    type: table
+    template:
+    - ref: TableLabelTemplate
+    definition: Labeller for tables within a chapter
+- name: FootnoteLabeller
+  type: Labeller
+  properties:
+    id: footnote_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ChapterContext
+    type: footnote
+    template:
+    - ref: FootnoteLabelTemplate
+    definition: Labeller for footnotes (numbered within the chapter)
+- name: ListItemLevel1Labeller
+  type: Labeller
+  properties:
+    id: list_item_level1_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ListContext
+    type: list_item_level1
+    template:
+    - ref: ListItemLevel1LabelTemplate
+    definition: Labeller for numbered list items
+- name: ListItemLevel2Labeller
+  type: Labeller
+  properties:
+    id: list_item_level2_labeller
+    sequence:
+      ref: AlphaLowerNumericSequence
+    context:
+      ref: ListContext
+    parent:
+      ref: ListItemLevel1Labeller
+    type: list_item_level2
+    template:
+    - ref: ListItemLevel2LabelTemplate
+    definition: Labeller for lettered list items within a numbered item

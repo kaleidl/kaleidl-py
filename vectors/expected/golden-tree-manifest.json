@@ -5,7 +5,8 @@
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "clause_labeller"
+    "labeller_id": "clause_labeller",
+    "anchor": null
   },
   "general": {
     "assignment": "1.1",
@@ -13,7 +14,8 @@
     "hierarchical": "1.1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "subclause_labeller"
+    "labeller_id": "subclause_labeller",
+    "anchor": null
   },
   "requirements": {
     "assignment": "2",
@@ -21,7 +23,8 @@
     "hierarchical": "2",
     "sequence_value": "2",
     "position": 2,
-    "labeller_id": "clause_labeller"
+    "labeller_id": "clause_labeller",
+    "anchor": null
   },
   "fig_arch": {
     "assignment": "Figure 1",
@@ -29,7 +32,8 @@
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "figure_labeller"
+    "labeller_id": "figure_labeller",
+    "anchor": null
   },
   "tab_params": {
     "assignment": "Table 1",
@@ -37,7 +41,8 @@
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "table_labeller"
+    "labeller_id": "table_labeller",
+    "anchor": null
   },
   "form_load": {
     "assignment": "(1)",
@@ -45,7 +50,8 @@
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "formula_labeller"
+    "labeller_id": "formula_labeller",
+    "anchor": null
   },
   "list_config": {
     "assignment": "List 1",
@@ -53,7 +59,8 @@
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "list_labeller"
+    "labeller_id": "list_labeller",
+    "anchor": null
   },
   "li_a": {
     "assignment": "a)",
@@ -61,7 +68,8 @@
     "hierarchical": "a",
     "sequence_value": "a",
     "position": 1,
-    "labeller_id": "ordered_list_item_level1_labeller"
+    "labeller_id": "ordered_list_item_level1_labeller",
+    "anchor": null
   },
   "note_single": {
     "assignment": "NOTE",
@@ -69,7 +77,8 @@
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "note_labeller"
+    "labeller_id": "note_labeller",
+    "anchor": null
   },
   "compliance": {
     "assignment": "3",
@@ -77,7 +86,8 @@
     "hierarchical": "3",
     "sequence_value": "3",
     "position": 3,
-    "labeller_id": "clause_labeller"
+    "labeller_id": "clause_labeller",
+    "anchor": null
   },
   "example_1": {
     "assignment": "EXAMPLE",
@@ -85,7 +95,8 @@
     "hierarchical": "1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "example_labeller"
+    "labeller_id": "example_labeller",
+    "anchor": null
   },
   "annex_a": {
     "assignment": "Annex A",
@@ -93,7 +104,8 @@
     "hierarchical": "A",
     "sequence_value": "A",
     "position": 1,
-    "labeller_id": "annex_labeller"
+    "labeller_id": "annex_labeller",
+    "anchor": null
   },
   "annex_a_intro": {
     "assignment": "A.1",
@@ -101,7 +113,8 @@
     "hierarchical": "A.1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "annex_clause_labeller"
+    "labeller_id": "annex_clause_labeller",
+    "anchor": null
   },
   "fig_a1": {
     "assignment": "Figure A.1",
@@ -109,7 +122,8 @@
     "hierarchical": "A.1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "annex_figure_labeller"
+    "labeller_id": "annex_figure_labeller",
+    "anchor": null
   },
   "fig_a1_a": {
     "assignment": "Figure A.1 a)",
@@ -117,7 +131,8 @@
     "hierarchical": "A.1.a",
     "sequence_value": "a",
     "position": 1,
-    "labeller_id": "subfigure_labeller"
+    "labeller_id": "subfigure_labeller",
+    "anchor": null
   },
   "tab_a1": {
     "assignment": "Table A.1",
@@ -125,7 +140,8 @@
     "hierarchical": "A.1",
     "sequence_value": "1",
     "position": 1,
-    "labeller_id": "annex_table_labeller"
+    "labeller_id": "annex_table_labeller",
+    "anchor": null
   },
   "annex_b": {
     "assignment": "Annex B",
@@ -133,6 +149,7 @@
     "hierarchical": "B",
     "sequence_value": "B",
     "position": 2,
-    "labeller_id": "annex_labeller"
+    "labeller_id": "annex_labeller",
+    "anchor": null
   }
 }

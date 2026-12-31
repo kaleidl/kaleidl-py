@@ -1,0 +1,70 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "c1_1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "c1_1_1": {
+    "assignment": "1.1.1",
+    "reference": "1.1.1"
+  },
+  "c1_2": {
+    "assignment": "1.2",
+    "reference": "1.2"
+  },
+  "fig1": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "tab1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "eq1": {
+    "assignment": "(1)",
+    "reference": "Equation (1)"
+  },
+  "note1": {
+    "assignment": "NOTE",
+    "reference": "Clause 1, NOTE"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "c2_1": {
+    "assignment": "2.1",
+    "reference": "2.1"
+  },
+  "eq2": {
+    "assignment": "(2)",
+    "reference": "Equation (2)"
+  },
+  "note2": {
+    "assignment": "NOTE",
+    "reference": "Clause 2, NOTE"
+  },
+  "annex_a": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "ac1": {
+    "assignment": "A.1",
+    "reference": "Clause A.1"
+  },
+  "fig2": {
+    "assignment": "Figure 2",
+    "reference": "Figure 2"
+  },
+  "tab2": {
+    "assignment": "Table 2",
+    "reference": "Table 2"
+  },
+  "annex_b": {
+    "assignment": "Annex B",
+    "reference": "Annex B"
+  }
+}

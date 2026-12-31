@@ -1,0 +1,127 @@
+// Anchors (kaleidl/kaleidl-rs#136), in LML (the SSOT; the YAML
+// realization derives the same instance data). A clause declares a
+// hierarchical anchor (`clause-%h`); notes count per clause through
+// the clause context, so the second clause renders the same base
+// anchors again and the engine suffixes the collisions (`note-1-2`,
+// `note-2-2`); an example declares an empty anchor pattern (no anchor,
+// no error); a subclause declares no anchor at all; a reference anchors
+// from its target's hierarchical path (`ref-%target_h`).
+
+LabelStyle "AnchorsLabelStyle" {
+  name = "Anchors Label Style"
+  definition "A style whose labellers exercise anchors: hierarchical clause anchors, a per-clause resetting note sequence with collision suffixing, an empty anchor, a labeller without anchor, and a target-derived anchor."
+  labellers = [
+    "id:clause_labeller",
+    "id:subclause_labeller",
+    "id:note_labeller",
+    "id:example_labeller",
+    "id:reference_labeller"
+  ]
+  sequences = [
+    DecimalNumericSequence
+  ]
+  templates = [
+    ClauseLabelTemplate,
+    ClauseGlobalLabelTemplate,
+    SubclauseLabelTemplate,
+    NoteLabelTemplate,
+    ExampleLabelTemplate,
+    ReferenceLabelTemplate
+  ]
+  contexts = [
+    DocumentContext,
+    ClauseContext
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context"
+}
+
+LabelContext "ClauseContext" {
+  name = "clause"
+  parent = ref:(DocumentContext)
+  definition "Context of one clause: the note sequence restarts in every clause"
+}
+
+LabelTemplate "ClauseLabelTemplate" {
+  pattern = "%n"
+  definition "The bare clause value"
+}
+
+LabelTemplate "ClauseGlobalLabelTemplate" {
+  pattern = "Clause %n"
+  definition "The clause reference form carries the term word"
+}
+
+LabelTemplate "SubclauseLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "A dotted descendant"
+}
+
+LabelTemplate "NoteLabelTemplate" {
+  pattern = "NOTE"
+  definition "A note label: the sequence is consumed by the anchor, not the template"
+}
+
+LabelTemplate "ExampleLabelTemplate" {
+  pattern = "EXAMPLE"
+  definition "An example label"
+}
+
+LabelTemplate "ReferenceLabelTemplate" {
+  pattern = "see %target"
+  definition "A reference renders its target's reference form"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "clause"
+  template = ref:(ClauseLabelTemplate)
+  global_template = ref:(ClauseGlobalLabelTemplate)
+  anchor = "clause-%h"
+  definition "Clauses anchor their hierarchical path"
+}
+
+Labeller "SubclauseLabeller" {
+  id = "subclause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  parent = ref:(ClauseLabeller)
+  type = "subclause"
+  template = ref:(SubclauseLabelTemplate)
+  definition "Declares no anchor: its elements get no anchor"
+}
+
+Labeller "NoteLabeller" {
+  id = "note_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "note"
+  template = ref:(NoteLabelTemplate)
+  anchor = "note-%n"
+  definition "Notes count per clause: the second clause renders the same base anchors, which collide and are suffixed"
+}
+
+Labeller "ExampleLabeller" {
+  id = "example_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "example"
+  template = ref:(ExampleLabelTemplate)
+  anchor = ""
+  definition "An anchor pattern that renders empty: the element gets no anchor and no error"
+}
+
+Labeller "ReferenceLabeller" {
+  id = "reference_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ClauseContext)
+  type = "reference"
+  template = ref:(ReferenceLabelTemplate)
+  anchor = "ref-%target_h"
+  definition "A reference anchors from its target's hierarchical path"
+}

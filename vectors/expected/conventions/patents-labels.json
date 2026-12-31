@@ -1,0 +1,62 @@
+{
+  "fig1": {
+    "assignment": "FIG. 1",
+    "reference": "FIG. 1"
+  },
+  "rs1": {
+    "assignment": "10",
+    "reference": "10"
+  },
+  "rs2": {
+    "assignment": "12",
+    "reference": "12"
+  },
+  "fig2": {
+    "assignment": "FIG. 2",
+    "reference": "FIG. 2"
+  },
+  "emb1": {
+    "assignment": "Embodiment 1",
+    "reference": "Embodiment 1"
+  },
+  "tab1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "ex1": {
+    "assignment": "Example 1",
+    "reference": "Example 1"
+  },
+  "cit1": {
+    "assignment": "claim 1",
+    "reference": "claim 1"
+  },
+  "emb2": {
+    "assignment": "Embodiment 2",
+    "reference": "Embodiment 2"
+  },
+  "ex2": {
+    "assignment": "Example 2",
+    "reference": "Example 2"
+  },
+  "c1": {
+    "assignment": "claim 1",
+    "reference": "claim 1"
+  },
+  "c2": {
+    "assignment": "claim 2",
+    "reference": "claim 2"
+  },
+  "cr1": {
+    "assignment": "according to claim 1",
+    "reference": "according to claim 1"
+  },
+  "c3": {
+    "assignment": "claim 3",
+    "reference": "claim 3"
+  },
+  "cr2": {
+    "assignment": "according to claim 2",
+    "reference": "according to claim 2"
+  }
+}

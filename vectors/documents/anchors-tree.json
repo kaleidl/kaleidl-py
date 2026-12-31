@@ -1,0 +1,32 @@
+{
+  "name": "anchors-tree",
+  "description": "Anchors (kaleidl/kaleidl-rs#136): clauses anchor their hierarchical path (clause-1, clause-2); notes count per clause through the clause context, so the second clause renders the same base anchors note-1 and note-2 again and they collide and take the suffixes note-1-2 and note-2-2; an example declares an empty anchor pattern and gets no anchor (no error); a subclause declares no anchor; a reference anchors from its target's hierarchical path (ref-2).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "s1", "context": "ClauseContext" },
+          { "type": "note", "id": "n1" },
+          { "type": "note", "id": "n2" },
+          { "type": "example", "id": "e1" },
+          { "type": "reference", "id": "r1", "target": "c2" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "note", "id": "n3" },
+          { "type": "note", "id": "n4" }
+        ]
+      }
+    ]
+  }
+}

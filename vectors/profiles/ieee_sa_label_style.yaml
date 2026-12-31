@@ -1,0 +1,262 @@
+# IEEE-SA label style, in YAML (mn112/1).
+# Equivalent realization of ieee_sa_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: IEEESALabelStyle
+  type: LabelStyle
+  properties:
+    name: IEEE-SA Label Style
+    definition: "IEEE-SA numbering: clauses (1, 1.1, 1.1.1), lettered annexes (Annex A, A.1), figures and tables, parenthesized equations (1) with Equation (1) references, and unnumbered notes."
+    labellers:
+    - id:clause_labeller
+    - id:subclause_labeller
+    - id:subsubclause_labeller
+    - id:annex_labeller
+    - id:annex_clause_labeller
+    - id:figure_labeller
+    - id:table_labeller
+    - id:equation_labeller
+    - id:note_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    - ref: AlphaUpperNumericSequence
+    templates:
+    - ref: ClauseLabelTemplate
+    - ref: ClauseGlobalLabelTemplate
+    - ref: SubclauseLabelTemplate
+    - ref: SubclauseGlobalLabelTemplate
+    - ref: SubsubclauseLabelTemplate
+    - ref: SubsubclauseGlobalLabelTemplate
+    - ref: AnnexLabelTemplate
+    - ref: AnnexClauseLabelTemplate
+    - ref: AnnexClauseGlobalLabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: EquationLabelTemplate
+    - ref: EquationGlobalLabelTemplate
+    - ref: NoteLabelTemplate
+    - ref: NoteGlobalLabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: ClauseContext
+    - ref: AnnexContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for an IEEE-SA standard
+- name: ClauseContext
+  type: LabelContext
+  properties:
+    name: clause
+    parent:
+      ref: DocumentContext
+    definition: Context for the sub-levels of a clause and the notes it carries
+- name: AnnexContext
+  type: LabelContext
+  properties:
+    name: annex
+    parent:
+      ref: DocumentContext
+    definition: Context for the clauses of an annex
+- name: ClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The clause number
+- name: ClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Clause %n"
+    definition: The clause reference form
+- name: SubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The subclause number under its clause
+- name: SubclauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The subclause reference form
+- name: SubsubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The subsubclause number under its subclause
+- name: SubsubclauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The subsubclause reference form
+- name: AnnexLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Annex %n"
+    definition: The lettered annex designation
+- name: AnnexClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The clause number within its annex
+- name: AnnexClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Clause %pn.%n"
+    definition: The annex clause reference form
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Figure %n"
+    definition: The figure designation
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Table %n"
+    definition: The table designation
+- name: EquationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "(%n)"
+    definition: The parenthesized equation designation
+- name: EquationGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Equation (%n)"
+    definition: The equation reference form
+- name: NoteLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "NOTE"
+    definition: The unnumbered note designation
+- name: NoteGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%parent, NOTE"
+    definition: "The note reference form: the carrier clause's reference and NOTE"
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: clause
+    template:
+    - ref: ClauseLabelTemplate
+    global_template:
+    - ref: ClauseGlobalLabelTemplate
+    definition: Labeller for top-level clauses
+- name: SubclauseLabeller
+  type: Labeller
+  properties:
+    id: subclause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    parent:
+      ref: ClauseLabeller
+    type: subclause
+    template:
+    - ref: SubclauseLabelTemplate
+    global_template:
+    - ref: SubclauseGlobalLabelTemplate
+    definition: Labeller for subclauses within a clause
+- name: SubsubclauseLabeller
+  type: Labeller
+  properties:
+    id: subsubclause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    parent:
+      ref: SubclauseLabeller
+    type: subsubclause
+    template:
+    - ref: SubsubclauseLabelTemplate
+    global_template:
+    - ref: SubsubclauseGlobalLabelTemplate
+    definition: Labeller for subsubclauses within a subclause
+- name: AnnexLabeller
+  type: Labeller
+  properties:
+    id: annex_labeller
+    sequence:
+      ref: AlphaUpperNumericSequence
+    context:
+      ref: DocumentContext
+    type: annex
+    template:
+    - ref: AnnexLabelTemplate
+    definition: Labeller for lettered annexes
+- name: AnnexClauseLabeller
+  type: Labeller
+  properties:
+    id: annex_clause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: AnnexContext
+    parent:
+      ref: AnnexLabeller
+    type: clause
+    template:
+    - ref: AnnexClauseLabelTemplate
+    global_template:
+    - ref: AnnexClauseGlobalLabelTemplate
+    definition: Labeller for clauses within an annex
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: figure
+    template:
+    - ref: FigureLabelTemplate
+    definition: Labeller for figures
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: table
+    template:
+    - ref: TableLabelTemplate
+    definition: Labeller for tables
+- name: EquationLabeller
+  type: Labeller
+  properties:
+    id: equation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: equation
+    template:
+    - ref: EquationLabelTemplate
+    global_template:
+    - ref: EquationGlobalLabelTemplate
+    definition: Labeller for equations
+- name: NoteLabeller
+  type: Labeller
+  properties:
+    id: note_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    type: note
+    template:
+    - ref: NoteLabelTemplate
+    global_template:
+    - ref: NoteGlobalLabelTemplate
+    definition: Labeller for unnumbered notes within a clause

@@ -1,0 +1,70 @@
+{
+  "t1": {
+    "assignment": "Title I",
+    "reference": "Title I"
+  },
+  "ch1": {
+    "assignment": "Chapter 1",
+    "reference": "Chapter 1"
+  },
+  "pt1": {
+    "assignment": "Part 1",
+    "reference": "Part 1"
+  },
+  "s1": {
+    "assignment": "§ 1",
+    "reference": "section 1"
+  },
+  "s1_a": {
+    "assignment": "(a)",
+    "reference": "section 1(a)"
+  },
+  "s1_a_1": {
+    "assignment": "(1)",
+    "reference": "section 1(a)(1)"
+  },
+  "s1_a_1_i": {
+    "assignment": "(i)",
+    "reference": "section 1(a)(1)(i)"
+  },
+  "s1_a_1_cite": {
+    "assignment": "see section 2(a)",
+    "reference": "see section 2(a)"
+  },
+  "s1_a_2": {
+    "assignment": "(2)",
+    "reference": "section 1(a)(2)"
+  },
+  "s1_b": {
+    "assignment": "(b)",
+    "reference": "section 1(b)"
+  },
+  "s2": {
+    "assignment": "§ 2",
+    "reference": "section 2"
+  },
+  "s2_a": {
+    "assignment": "(a)",
+    "reference": "section 2(a)"
+  },
+  "t2": {
+    "assignment": "Title II",
+    "reference": "Title II"
+  },
+  "ch2": {
+    "assignment": "Chapter 1",
+    "reference": "Chapter 1"
+  },
+  "pt2": {
+    "assignment": "Part 1",
+    "reference": "Part 1"
+  },
+  "s3": {
+    "assignment": "§ 1",
+    "reference": "section 1"
+  },
+  "s3_a": {
+    "assignment": "(a)",
+    "reference": "section 1(a)"
+  }
+}

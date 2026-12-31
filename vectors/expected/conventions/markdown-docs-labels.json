@@ -1,0 +1,62 @@
+{
+  "h1_1": {
+    "assignment": "1",
+    "reference": "1"
+  },
+  "h1_1_1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "h1_1_1_1": {
+    "assignment": "1.1.1",
+    "reference": "1.1.1"
+  },
+  "h1_1_1_1_1": {
+    "assignment": "1.1.1.1",
+    "reference": "1.1.1.1"
+  },
+  "fig1": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "tab1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "lst1": {
+    "assignment": "Listing 1",
+    "reference": "Listing 1"
+  },
+  "eq1": {
+    "assignment": "(1)",
+    "reference": "Equation (1)"
+  },
+  "xref1": {
+    "assignment": "2.1",
+    "reference": "2.1"
+  },
+  "h1_1_2": {
+    "assignment": "1.2",
+    "reference": "1.2"
+  },
+  "h1_2": {
+    "assignment": "2",
+    "reference": "2"
+  },
+  "h1_2_1": {
+    "assignment": "2.1",
+    "reference": "2.1"
+  },
+  "lst2": {
+    "assignment": "Listing 2",
+    "reference": "Listing 2"
+  },
+  "fig2": {
+    "assignment": "Figure 2",
+    "reference": "Figure 2"
+  },
+  "tab2": {
+    "assignment": "Table 2",
+    "reference": "Table 2"
+  }
+}

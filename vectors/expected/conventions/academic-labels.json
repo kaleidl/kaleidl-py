@@ -1,0 +1,62 @@
+{
+  "s1": {
+    "assignment": "1",
+    "reference": "Section 1"
+  },
+  "s1_1": {
+    "assignment": "1.1",
+    "reference": "Section 1.1"
+  },
+  "th1": {
+    "assignment": "Theorem 1",
+    "reference": "Theorem 1"
+  },
+  "eq1": {
+    "assignment": "(1)",
+    "reference": "Equation (1)"
+  },
+  "fig1": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "s2": {
+    "assignment": "2",
+    "reference": "Section 2"
+  },
+  "s2_1": {
+    "assignment": "2.1",
+    "reference": "Section 2.1"
+  },
+  "th2": {
+    "assignment": "Theorem 2",
+    "reference": "Theorem 2"
+  },
+  "lem1": {
+    "assignment": "Lemma 1",
+    "reference": "Lemma 1"
+  },
+  "def1": {
+    "assignment": "Definition 1",
+    "reference": "Definition 1"
+  },
+  "prop1": {
+    "assignment": "Proposition 1",
+    "reference": "Proposition 1"
+  },
+  "eq2": {
+    "assignment": "(2)",
+    "reference": "Equation (2)"
+  },
+  "tab1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "fig2": {
+    "assignment": "Figure 2",
+    "reference": "Figure 2"
+  },
+  "ref1": {
+    "assignment": "see Theorem 2",
+    "reference": "see Theorem 2"
+  }
+}

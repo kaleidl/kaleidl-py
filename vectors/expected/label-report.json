@@ -1,0 +1,38 @@
+{
+  "labels": {
+    "c1": {
+      "assignment": "1",
+      "reference": "Clause 1"
+    },
+    "n1": {
+      "assignment": "NOTE",
+      "reference": "NOTE"
+    },
+    "r_good": {
+      "assignment": "see Clause 2",
+      "reference": "see Clause 2"
+    },
+    "c2": {
+      "assignment": "2",
+      "reference": "Clause 2"
+    }
+  },
+  "anchors": {
+    "c1": "clause-1",
+    "n1": "note-1",
+    "r_good": "ref-2",
+    "c2": "clause-2"
+  },
+  "errors": [
+    {
+      "element": "r_no_target",
+      "code": "KALEIDL_RESOLUTION_ERROR",
+      "message": "template \"see %target\" uses %target but the element has no target"
+    },
+    {
+      "element": "r_dangling",
+      "code": "KALEIDL_RESOLUTION_ERROR",
+      "message": "target reference names no labeled element: \"ghost\""
+    }
+  ]
+}

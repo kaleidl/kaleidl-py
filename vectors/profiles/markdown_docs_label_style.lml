@@ -1,0 +1,183 @@
+// Markdown / technical documentation label style, in LML (the SSOT; the
+// YAML realization derives the same instance data). Representative
+// starting point for Markdown and technical docs numbering: four
+// heading levels (1, 1.1, 1.1.1, 1.1.1.1), continuous figures, tables,
+// code listings ("Listing 1") and parenthesized equations, and
+// cross-references rendered from their target. Not a normative
+// reproduction of any documentation style guide.
+
+LabelStyle "MarkdownDocsLabelStyle" {
+  name = "Markdown Docs Label Style"
+  definition "Markdown and technical documentation numbering: four heading levels (1, 1.1, 1.1.1, 1.1.1.1), figures, tables, code listings (Listing 1), equations (1) and target-rendered cross-references."
+  labellers = [
+    "id:heading1_labeller",
+    "id:heading2_labeller",
+    "id:heading3_labeller",
+    "id:heading4_labeller",
+    "id:figure_labeller",
+    "id:table_labeller",
+    "id:listing_labeller",
+    "id:equation_labeller",
+    "id:xref_labeller"
+  ]
+  sequences = [
+    ref:(DecimalNumericSequence)
+  ]
+  templates = [
+    ref:(Heading1LabelTemplate),
+    ref:(Heading2LabelTemplate),
+    ref:(Heading3LabelTemplate),
+    ref:(Heading4LabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(ListingLabelTemplate),
+    ref:(EquationLabelTemplate),
+    ref:(EquationGlobalLabelTemplate),
+    ref:(XrefLabelTemplate)
+  ]
+  contexts = [
+    ref:(DocumentContext)
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for a Markdown or technical document"
+}
+
+// Headings: 1, 1.1, 1.1.1, 1.1.1.1
+LabelTemplate "Heading1LabelTemplate" {
+  pattern = "%n"
+  definition "The first-level heading number"
+}
+
+LabelTemplate "Heading2LabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The second-level heading number"
+}
+
+LabelTemplate "Heading3LabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The third-level heading number"
+}
+
+LabelTemplate "Heading4LabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The fourth-level heading number"
+}
+
+// Figures, tables, listings, equations and cross-references
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "Figure %n"
+  definition "The continuous figure designation"
+}
+
+LabelTemplate "TableLabelTemplate" {
+  pattern = "Table %n"
+  definition "The continuous table designation"
+}
+
+LabelTemplate "ListingLabelTemplate" {
+  pattern = "Listing %n"
+  definition "The continuous code listing designation"
+}
+
+LabelTemplate "EquationLabelTemplate" {
+  pattern = "(%n)"
+  definition "The parenthesized equation designation"
+}
+
+LabelTemplate "EquationGlobalLabelTemplate" {
+  pattern = "Equation (%n)"
+  definition "The equation reference form"
+}
+
+LabelTemplate "XrefLabelTemplate" {
+  pattern = "%target"
+  definition "A cross-reference rendered as the target's reference form"
+}
+
+Labeller "Heading1Labeller" {
+  id = "heading1_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "heading1"
+  template = ref:(Heading1LabelTemplate)
+  definition "Labeller for top-level headings"
+}
+
+Labeller "Heading2Labeller" {
+  id = "heading2_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  parent = ref:(Heading1Labeller)
+  type = "heading2"
+  template = ref:(Heading2LabelTemplate)
+  definition "Labeller for second-level headings"
+}
+
+Labeller "Heading3Labeller" {
+  id = "heading3_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  parent = ref:(Heading2Labeller)
+  type = "heading3"
+  template = ref:(Heading3LabelTemplate)
+  definition "Labeller for third-level headings"
+}
+
+Labeller "Heading4Labeller" {
+  id = "heading4_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  parent = ref:(Heading3Labeller)
+  type = "heading4"
+  template = ref:(Heading4LabelTemplate)
+  definition "Labeller for fourth-level headings"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  definition "Labeller for figures"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  definition "Labeller for tables"
+}
+
+Labeller "ListingLabeller" {
+  id = "listing_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "listing"
+  template = ref:(ListingLabelTemplate)
+  definition "Labeller for code listings"
+}
+
+Labeller "EquationLabeller" {
+  id = "equation_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "equation"
+  template = ref:(EquationLabelTemplate)
+  global_template = ref:(EquationGlobalLabelTemplate)
+  definition "Labeller for equations"
+}
+
+Labeller "XrefLabeller" {
+  id = "xref_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "xref"
+  template = ref:(XrefLabelTemplate)
+  definition "Labeller for cross-references rendered from their target's reference form"
+}

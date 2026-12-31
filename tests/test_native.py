@@ -30,6 +30,7 @@ from kaleidl import (  # noqa: E402
     Engine,
     Element,
     ProfileLoader,
+    ResolutionError,
 )
 
 if not kaleidl.NATIVE:
@@ -291,17 +292,56 @@ instances:
 """
 
 
-def test_an_anchor_naming_a_target_stays_on_the_pure_walk():
-    # kaleidl-rs 581c994: the core's strict target resolution runs only
-    # when a local or global template carries a marker, so an anchor
-    # that is the sole %target reader falls back to the pure walk.
+def test_the_native_core_serves_anchor_profiles_naming_targets():
+    # kaleidl-rs 375fa10 (#145): resolve_targets includes anchor_base in
+    # the marker check, so an anchor pattern that is the sole %target*
+    # reader is served by the native core like any other anchor profile.
+    assert NATIVE is True
     profile = ProfileLoader.load_yaml(ANCHOR_TARGET_PROFILE)
     tree = Element(type="document", id="doc", context="DocContext", children=[
         Element(type="clause", id="a"),
         Element(type="citation", id="c", target="a"),
     ])
     engine = Engine(profile).label(tree)
-    assert engine._native_session is None
+    assert engine._native_session is not None
     anchors = engine.result.anchors_by_element_id()
     assert anchors == {"a": "clause-1", "c": "cite-Clause 1"}
-    assert run_pure(profile, tree).result.anchors_by_element_id() == anchors
+    pure = run_pure(profile, tree)
+    assert pure._native_session is None
+    assert pure.result.anchors_by_element_id() == anchors
+    assert engine.result.manifest() == pure.result.manifest()
+
+
+def test_an_anchor_only_target_marker_with_a_dangling_target_errors_on_both():
+    profile = ProfileLoader.load_yaml(ANCHOR_TARGET_PROFILE)
+    tree = Element(type="document", id="doc", context="DocContext", children=[
+        Element(type="clause", id="a"),
+        Element(type="citation", id="c", target="missing"),
+    ])
+    with pytest.raises(
+        RuntimeError,
+        match="target reference names no labeled element",
+    ):
+        native.label(
+            native.load_yaml(ANCHOR_TARGET_PROFILE),
+            {
+                "id": "doc",
+                "type": "document",
+                "context": "DocContext",
+                "children": [
+                    {"id": "a", "type": "clause", "children": []},
+                    {"id": "c", "type": "citation", "target": "missing",
+                     "children": []},
+                ],
+            },
+        )
+    with pytest.raises(
+        ResolutionError,
+        match="target reference names no labeled element",
+    ):
+        Engine(profile).label(tree)
+    with pytest.raises(
+        ResolutionError,
+        match="target reference names no labeled element",
+    ):
+        run_pure(profile, tree)

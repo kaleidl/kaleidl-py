@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
-## [Unreleased]
+## [0.1.29] - 2026-12-31
 
 - Added: the convention profile library (kaleidl/kaleidl-testsuite#121,
   kaleidl/kaleidl-py#113): `conventions()` returns the seven built-in
@@ -51,17 +51,26 @@ This project does not tag releases; versions are anchored on the version-bump co
     per element id) and `kaleidl lint-document DOCUMENT [--format
     text|json|sarif]`; `label --format manifest` includes `anchor`.
 
-- Changed: the native engine core is re-pinned to kaleidl-rs 581c994
+- Added: trust artifacts: `CITATION.cff` (CFF 1.2.0), CI coverage
+  reporting (a `coverage` job running both the native and
+  `KALEIDL_PURE=1` suites into one report published to the job
+  summary) and the CI check that `CITATION.cff` parses as YAML.
+
+- Changed: the native engine core is re-pinned to kaleidl-rs 375fa10
   (anchors, document lint and error-tolerant labeling,
-  kaleidl/kaleidl-rs#136). The PyO3 binding's label map carries
-  `anchor`, so the native backend now serves anchor profiles —
-  `Label.anchor`, `Result.anchors_by_element_id()` and relabel parity
-  all come from the core — instead of falling back to the pure walk.
-  An anchor pattern that names `%target*` directly still runs in the
-  pure walk: the core's strict target resolution at this rev only runs
-  when a local or global template carries a marker, so an anchor that
-  is the sole target reader would keep its unresolved marker and skip
-  the missing-target error.
+  kaleidl/kaleidl-rs#136; and the `resolve_targets` marker check now
+  includes the anchor, kaleidl/kaleidl-rs#145). The PyO3 binding's
+  label map carries `anchor`, so the native backend now serves anchor
+  profiles — `Label.anchor`, `Result.anchors_by_element_id()` and
+  relabel parity all come from the core — instead of falling back to
+  the pure walk. An anchor pattern that names `%target*` directly is
+  served by the native core too: its markers resolve, and a dangling
+  target errors with the same diagnostic as the pure walk (the narrow
+  pure-walk fallback from the last pin bump is gone).
+- Changed: vectors at kaleidl-testsuite v0.1.11 (the convention
+  profiles, anchors/document-lint/label-report engine-feature vectors
+  and the conformance kit; no vectors removed); CI pins
+  `TESTSUITE_REF` v0.1.11.
 
 ## [0.1.28] - 2026-12-30
 

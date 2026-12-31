@@ -1,0 +1,244 @@
+# Academic article label style, in YAML (mn112/1).
+# Equivalent realization of academic_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: AcademicLabelStyle
+  type: LabelStyle
+  properties:
+    name: Academic Label Style
+    definition: "Academic article numbering: sections (1, 1.1), numbered Theorem/Lemma/Definition/Proposition environments, equations (1) with Equation (1) references, figures, tables and target-rendered cross-references."
+    labellers:
+    - id:section_labeller
+    - id:subsection_labeller
+    - id:theorem_labeller
+    - id:lemma_labeller
+    - id:definition_labeller
+    - id:proposition_labeller
+    - id:equation_labeller
+    - id:figure_labeller
+    - id:table_labeller
+    - id:crossref_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    templates:
+    - ref: SectionLabelTemplate
+    - ref: SectionGlobalLabelTemplate
+    - ref: SubsectionLabelTemplate
+    - ref: SubsectionGlobalLabelTemplate
+    - ref: TheoremLabelTemplate
+    - ref: LemmaLabelTemplate
+    - ref: DefinitionLabelTemplate
+    - ref: PropositionLabelTemplate
+    - ref: EquationLabelTemplate
+    - ref: EquationGlobalLabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: CrossrefLabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: SectionContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for an academic article
+- name: SectionContext
+  type: LabelContext
+  properties:
+    name: section
+    parent:
+      ref: DocumentContext
+    definition: Context for the subsections of a section
+- name: SectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The section number
+- name: SectionGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Section %n"
+    definition: The section reference form
+- name: SubsectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The subsection number under its section
+- name: SubsectionGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Section %pn.%n"
+    definition: The subsection reference form
+- name: TheoremLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Theorem %n"
+    definition: The theorem designation
+- name: LemmaLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Lemma %n"
+    definition: The lemma designation
+- name: DefinitionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Definition %n"
+    definition: The definition designation
+- name: PropositionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Proposition %n"
+    definition: The proposition designation
+- name: EquationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "(%n)"
+    definition: The parenthesized equation designation
+- name: EquationGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Equation (%n)"
+    definition: The equation reference form
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Figure %n"
+    definition: The figure designation
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Table %n"
+    definition: The table designation
+- name: CrossrefLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "see %target"
+    definition: A cross-reference rendered from its target's reference form
+- name: SectionLabeller
+  type: Labeller
+  properties:
+    id: section_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: section
+    template:
+    - ref: SectionLabelTemplate
+    global_template:
+    - ref: SectionGlobalLabelTemplate
+    definition: Labeller for numbered sections
+- name: SubsectionLabeller
+  type: Labeller
+  properties:
+    id: subsection_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: SectionContext
+    parent:
+      ref: SectionLabeller
+    type: subsection
+    template:
+    - ref: SubsectionLabelTemplate
+    global_template:
+    - ref: SubsectionGlobalLabelTemplate
+    definition: Labeller for subsections within a section
+- name: TheoremLabeller
+  type: Labeller
+  properties:
+    id: theorem_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: theorem
+    template:
+    - ref: TheoremLabelTemplate
+    definition: Labeller for theorems
+- name: LemmaLabeller
+  type: Labeller
+  properties:
+    id: lemma_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: lemma
+    template:
+    - ref: LemmaLabelTemplate
+    definition: Labeller for lemmas
+- name: DefinitionLabeller
+  type: Labeller
+  properties:
+    id: definition_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: definition
+    template:
+    - ref: DefinitionLabelTemplate
+    definition: Labeller for definitions
+- name: PropositionLabeller
+  type: Labeller
+  properties:
+    id: proposition_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: proposition
+    template:
+    - ref: PropositionLabelTemplate
+    definition: Labeller for propositions
+- name: EquationLabeller
+  type: Labeller
+  properties:
+    id: equation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: equation
+    template:
+    - ref: EquationLabelTemplate
+    global_template:
+    - ref: EquationGlobalLabelTemplate
+    definition: Labeller for equations
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: figure
+    template:
+    - ref: FigureLabelTemplate
+    definition: Labeller for figures
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: table
+    template:
+    - ref: TableLabelTemplate
+    definition: Labeller for tables
+- name: CrossrefLabeller
+  type: Labeller
+  properties:
+    id: crossref_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: crossref
+    template:
+    - ref: CrossrefLabelTemplate
+    definition: Labeller for cross-references rendered from their target's reference form

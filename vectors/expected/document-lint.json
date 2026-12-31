@@ -1,0 +1,56 @@
+[
+  {
+    "code": "dangling_target",
+    "severity": "error",
+    "element": "dup",
+    "message": "Element 'dup' targets unknown element id 'ghost'."
+  },
+  {
+    "code": "missing_element_id",
+    "severity": "warning",
+    "element": null,
+    "message": "Element of type 'note' has no id."
+  },
+  {
+    "code": "missing_element_id",
+    "severity": "warning",
+    "element": null,
+    "message": "Element of type 'note' has no id."
+  },
+  {
+    "code": "self_target",
+    "severity": "error",
+    "element": "loop",
+    "message": "Element 'loop' targets itself."
+  },
+  {
+    "code": "duplicate_element_id",
+    "severity": "error",
+    "element": "dup",
+    "message": "Element id 'dup' is used by more than one element."
+  },
+  {
+    "code": "missing_element_id",
+    "severity": "warning",
+    "element": null,
+    "message": "Element of type 'note' has no id."
+  },
+  {
+    "code": "dangling_target",
+    "severity": "error",
+    "element": null,
+    "message": "Element without id targets unknown element id 'ghost'."
+  },
+  {
+    "code": "duplicate_element_id",
+    "severity": "error",
+    "element": "dup",
+    "message": "Element id 'dup' is used by more than one element."
+  },
+  {
+    "code": "self_target",
+    "severity": "error",
+    "element": "dup",
+    "message": "Element 'dup' targets itself."
+  }
+]

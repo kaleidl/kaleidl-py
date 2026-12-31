@@ -1,0 +1,227 @@
+# IETF RFC label style, in YAML (mn112/1).
+# Equivalent realization of ietf_rfc_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: IETFRFCLabelStyle
+  type: LabelStyle
+  properties:
+    name: IETF RFC Label Style
+    definition: "IETF RFC numbering: decimal sections (1, 1.1, 1.1.1), lettered appendices (Appendix A, A.1), continuous figures and tables, and Section/Appendix references."
+    labellers:
+    - id:section_labeller
+    - id:subsection_labeller
+    - id:subsubsection_labeller
+    - id:appendix_labeller
+    - id:appendix_section_labeller
+    - id:figure_labeller
+    - id:table_labeller
+    - id:xref_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    - ref: AlphaUpperNumericSequence
+    templates:
+    - ref: SectionLabelTemplate
+    - ref: SectionGlobalLabelTemplate
+    - ref: SubsectionLabelTemplate
+    - ref: SubsectionGlobalLabelTemplate
+    - ref: SubsubsectionLabelTemplate
+    - ref: SubsubsectionGlobalLabelTemplate
+    - ref: AppendixLabelTemplate
+    - ref: AppendixSectionLabelTemplate
+    - ref: AppendixSectionGlobalLabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: XrefLabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: SectionContext
+    - ref: AppendixContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for an RFC
+- name: SectionContext
+  type: LabelContext
+  properties:
+    name: section
+    parent:
+      ref: DocumentContext
+    definition: Context for the sub-levels of a numbered section
+- name: AppendixContext
+  type: LabelContext
+  properties:
+    name: appendix
+    parent:
+      ref: DocumentContext
+    definition: Context for the sections of an appendix
+- name: SectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The section number
+- name: SectionGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Section %n"
+    definition: The section reference form
+- name: SubsectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The subsection number under its section
+- name: SubsectionGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Section %pn.%n"
+    definition: The subsection reference form
+- name: SubsubsectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The subsubsection number under its subsection
+- name: SubsubsectionGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Section %pn.%n"
+    definition: The subsubsection reference form
+- name: AppendixLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Appendix %n"
+    definition: The lettered appendix designation
+- name: AppendixSectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The section number within its appendix
+- name: AppendixSectionGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Appendix %pn.%n"
+    definition: The appendix section reference form
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Figure %n"
+    definition: The continuous figure designation
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Table %n"
+    definition: The continuous table designation
+- name: XrefLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%target"
+    definition: A cross-reference rendered as the target's reference form
+- name: SectionLabeller
+  type: Labeller
+  properties:
+    id: section_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: section
+    template:
+    - ref: SectionLabelTemplate
+    global_template:
+    - ref: SectionGlobalLabelTemplate
+    definition: Labeller for top-level sections
+- name: SubsectionLabeller
+  type: Labeller
+  properties:
+    id: subsection_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: SectionContext
+    parent:
+      ref: SectionLabeller
+    type: subsection
+    template:
+    - ref: SubsectionLabelTemplate
+    global_template:
+    - ref: SubsectionGlobalLabelTemplate
+    definition: Labeller for subsections within a section
+- name: SubsubsectionLabeller
+  type: Labeller
+  properties:
+    id: subsubsection_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: SectionContext
+    parent:
+      ref: SubsectionLabeller
+    type: subsubsection
+    template:
+    - ref: SubsubsectionLabelTemplate
+    global_template:
+    - ref: SubsubsectionGlobalLabelTemplate
+    definition: Labeller for subsubsections within a subsection
+- name: AppendixLabeller
+  type: Labeller
+  properties:
+    id: appendix_labeller
+    sequence:
+      ref: AlphaUpperNumericSequence
+    context:
+      ref: DocumentContext
+    type: appendix
+    template:
+    - ref: AppendixLabelTemplate
+    definition: Labeller for lettered appendices
+- name: AppendixSectionLabeller
+  type: Labeller
+  properties:
+    id: appendix_section_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: AppendixContext
+    parent:
+      ref: AppendixLabeller
+    type: appendix_section
+    template:
+    - ref: AppendixSectionLabelTemplate
+    global_template:
+    - ref: AppendixSectionGlobalLabelTemplate
+    definition: Labeller for sections within an appendix
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: figure
+    template:
+    - ref: FigureLabelTemplate
+    definition: Labeller for figures (continuous through the document)
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: table
+    template:
+    - ref: TableLabelTemplate
+    definition: Labeller for tables (continuous through the document)
+- name: XrefLabeller
+  type: Labeller
+  properties:
+    id: xref_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: xref
+    template:
+    - ref: XrefLabelTemplate
+    definition: Labeller for cross-references rendered from their target's reference form

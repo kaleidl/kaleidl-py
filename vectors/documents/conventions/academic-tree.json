@@ -1,0 +1,38 @@
+{
+  "name": "academic-tree",
+  "description": "Academic article convention walk: two sections with subsections (1, 1.1, 2, 2.1), numbered Theorem, Lemma, Definition and Proposition environments (continuous across sections), parenthesized equations with Equation (N) references, figures, tables, and a cross-reference rendered from its target (see Theorem 2).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "section",
+        "id": "s1",
+        "context": "SectionContext",
+        "children": [
+          { "type": "subsection", "id": "s1_1" },
+          { "type": "theorem", "id": "th1" },
+          { "type": "equation", "id": "eq1" },
+          { "type": "figure", "id": "fig1" }
+        ]
+      },
+      {
+        "type": "section",
+        "id": "s2",
+        "context": "SectionContext",
+        "children": [
+          { "type": "subsection", "id": "s2_1" },
+          { "type": "theorem", "id": "th2" },
+          { "type": "lemma", "id": "lem1" },
+          { "type": "definition", "id": "def1" },
+          { "type": "proposition", "id": "prop1" },
+          { "type": "equation", "id": "eq2" },
+          { "type": "table", "id": "tab1" },
+          { "type": "figure", "id": "fig2" },
+          { "type": "crossref", "id": "ref1", "target": "th2" }
+        ]
+      }
+    ]
+  }
+}
