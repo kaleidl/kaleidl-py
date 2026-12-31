@@ -67,6 +67,13 @@ and the `kaleidl.element` extension live in the same Precono profile
 fragment. The native core serves anchor profiles too (pinned kaleidl-rs
 581c994); an anchor pattern naming `%target*` directly stays on the
 pure walk (see Engine._profile_has_target_anchor).
+
+Convention profiles (kaleidl/kaleidl-testsuite#121): `conventions()`
+returns the built-in convention profile library — the seven ready-made
+profiles embedded from the testsuite's data/conventions.json (schema
+kaleidl-conventions/1) — as `Convention` records carrying the id,
+title, description and both profile sources (lml, yaml);
+`convention(id)` looks one up.
 """
 
 from __future__ import annotations
@@ -132,6 +139,77 @@ BUILTIN_SEQUENCE_SPECS = {
     name: (spec["type"], dict(spec["properties"]))
     for name, spec in _builtins["sequences"].items()
 }
+
+# The convention profile library (kaleidl/kaleidl-testsuite#121):
+# ready-made labeling profiles for common document conventions.
+# conventions.json is embedded verbatim from the testsuite's
+# data/conventions.json (schema kaleidl-conventions/1, added in
+# kaleidl/kaleidl-testsuite commit 179e45f, "Add the convention profile
+# library (#121)", 2026-12-31). Re-copy it from the testsuite; do not
+# edit conventions.json by hand.
+CONVENTIONS_SCHEMA = "kaleidl-conventions/1"
+
+
+@dataclass(frozen=True)
+class Convention:
+    """One entry of the convention profile library: its `id`, `title`
+    and `description`, and the profile source in both realizations —
+    `lml` (the source of truth) and `yaml` (the realization deriving the
+    same instance data)."""
+
+    id: str
+    title: str
+    description: str
+    lml: str
+    yaml: str
+
+    def to_dict(self) -> dict[str, str]:
+        """The catalogue listing entry: id, title and description."""
+        return {
+            "id": self.id,
+            "title": self.title,
+            "description": self.description,
+        }
+
+
+@functools.lru_cache(maxsize=1)
+def _conventions_data() -> dict:
+    text = (
+        importlib.resources.files("kaleidl") / "conventions.json"
+    ).read_text(encoding="utf-8")
+    data = json.loads(text)
+    if data.get("schema") != CONVENTIONS_SCHEMA:
+        raise KaleidlError(
+            f"conventions: unsupported catalogue schema "
+            f"{data.get('schema')!r} (want {CONVENTIONS_SCHEMA!r})"
+        )
+    return data
+
+
+def conventions() -> list[Convention]:
+    """The convention profile library (kaleidl/kaleidl-testsuite#121):
+    ready-made profiles to start a document family from instead of
+    hand-written LML — ietf-rfc, ieee-sa, legal, patents, academic,
+    book and markdown-docs — in catalogue order, each with its
+    description and both profile realizations (`lml` and `yaml`)."""
+    return [
+        Convention(
+            id=entry["id"],
+            title=entry["title"],
+            description=entry["description"],
+            lml=entry["lml"],
+            yaml=entry["yaml"],
+        )
+        for entry in _conventions_data()["conventions"]
+    ]
+
+
+def convention(convention_id: str) -> Convention | None:
+    """The convention with the given id, or None."""
+    for entry in conventions():
+        if entry.id == convention_id:
+            return entry
+    return None
 
 
 class Formatters:

@@ -592,6 +592,8 @@ def test_help_prints_the_usage(capsys):
         assert status == 0
         assert out.startswith("usage: kaleidl <command> [options] [args]\n")
         assert "lint [--format text|json|sarif]" in out
+        assert "profile list [--json]" in out
+        assert "init <convention> [--format lml|yaml] [--out FILE]" in out
         assert err == ""
 
 
@@ -613,7 +615,7 @@ def test_no_or_unknown_command_is_a_usage_error(capsys):
     "command",
     [
         "label", "verify", "compile", "to-lml", "validate", "lint",
-        "diff", "lint-document",
+        "diff", "lint-document", "profile", "init",
     ],
 )
 def test_each_command_requires_its_arguments(capsys, command):
