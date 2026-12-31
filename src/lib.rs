@@ -16,12 +16,15 @@
 //!   data the resolved style carries.
 //! - `kaleidl._native.label(profile, tree, labels=None)` → a dict
 //!   mapping element id → `{"value":, "reference":, "hierarchical":,
-//!   "sequence_value":, "position":, "labeller_id":}` (nilable fields
-//!   → None), where the tree is `{"id":, "type":, "context":,
-//!   "number":, "target":, "children": [...]}` — an element's `number`
-//!   is the explicit number the core consumes verbatim as its sequence
-//!   value, and its `target` the id of another element of the same
-//!   tree the `%target` placeholders read the label of.
+//!   "sequence_value":, "position":, "labeller_id":, "anchor":}`
+//!   (nilable fields → None), where the tree is `{"id":, "type":,
+//!   "context":, "number":, "target":, "children": [...]}` — an
+//!   element's `number` is the explicit number the core consumes
+//!   verbatim as its sequence value, and its `target` the id of
+//!   another element of the same tree the `%target` placeholders read
+//!   the label of. `anchor` is the labeller's rendered anchor pattern
+//!   (kaleidl/kaleidl-rs#136), unique per document, or None when the
+//!   labeller declares none or the pattern renders empty.
 //! - `kaleidl._native.profile_to_lml(profile)` → the canonical LML
 //!   document for a profile dict: `instance Name < Type { ... }`
 //!   headers, `ref:(Name)` references, quoted strings, integers,
@@ -220,6 +223,7 @@ fn label_to_py<'py>(py: Python<'py>, label: &Label) -> PyResult<Bound<'py, PyDic
     out.set_item("sequence_value", label.sequence_value.as_deref())?;
     out.set_item("position", label.position)?;
     out.set_item("labeller_id", label.labeller_id.as_deref())?;
+    out.set_item("anchor", label.anchor.as_deref())?;
     Ok(out)
 }
 

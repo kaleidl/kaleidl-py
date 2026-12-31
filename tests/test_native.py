@@ -70,6 +70,7 @@ def plain(label):
         "sequence_value": label.sequence_value,
         "position": label.position,
         "labeller_id": label.labeller_id,
+        "anchor": label.anchor,
     }
 
 
@@ -216,3 +217,91 @@ def test_the_delegated_result_resolves_by_element_identity():
     ]
     assert [label.content_element for label in engine.result] == labeled_ids
     assert set(engine.result.labels_by_element_id()) == set(labeled_ids)
+
+
+ANCHOR_PROFILE = """
+schema: mn112/1
+instances:
+- name: DocContext
+  type: LabelContext
+  properties: { name: document }
+- name: ClauseTemplate
+  type: LabelTemplate
+  properties: { pattern: "Clause %n" }
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: DocContext}
+    type: clause
+    template: [ref: ClauseTemplate]
+"""
+
+
+def test_the_native_core_serves_anchor_profiles():
+    profile = ProfileLoader.load_yaml(
+        ANCHOR_PROFILE.replace(
+            "    template: [ref: ClauseTemplate]\n",
+            "    template: [ref: ClauseTemplate]\n    anchor: clause-%n\n",
+        )
+    )
+    tree = Element(type="document", id="doc", context="DocContext", children=[
+        Element(type="clause", id="a"),
+        Element(type="clause", id="b"),
+    ])
+    engine = Engine(profile).label(tree)
+    assert engine._native_session is not None
+    assert engine.result.anchors_by_element_id() == {
+        "a": "clause-1", "b": "clause-2",
+    }
+    pure = run_pure(profile, tree)
+    assert engine.result.manifest() == pure.result.manifest()
+
+
+ANCHOR_TARGET_PROFILE = """
+schema: mn112/1
+instances:
+- name: DocContext
+  type: LabelContext
+  properties: { name: document }
+- name: ClauseTemplate
+  type: LabelTemplate
+  properties: { pattern: "Clause %n" }
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: DocContext}
+    type: clause
+    template: [ref: ClauseTemplate]
+    anchor: clause-%n
+- name: CiteTemplate
+  type: LabelTemplate
+  properties: { pattern: "cite" }
+- name: CiteLabeller
+  type: Labeller
+  properties:
+    id: cite_labeller
+    context: {ref: DocContext}
+    type: citation
+    template: [ref: CiteTemplate]
+    anchor: cite-%target
+"""
+
+
+def test_an_anchor_naming_a_target_stays_on_the_pure_walk():
+    # kaleidl-rs 581c994: the core's strict target resolution runs only
+    # when a local or global template carries a marker, so an anchor
+    # that is the sole %target reader falls back to the pure walk.
+    profile = ProfileLoader.load_yaml(ANCHOR_TARGET_PROFILE)
+    tree = Element(type="document", id="doc", context="DocContext", children=[
+        Element(type="clause", id="a"),
+        Element(type="citation", id="c", target="a"),
+    ])
+    engine = Engine(profile).label(tree)
+    assert engine._native_session is None
+    anchors = engine.result.anchors_by_element_id()
+    assert anchors == {"a": "clause-1", "c": "cite-Clause 1"}
+    assert run_pure(profile, tree).result.anchors_by_element_id() == anchors
