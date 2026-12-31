@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.32] - 2027-01-01
+
+- Added: repository guide `AGENTS.md` (kaleidl/kaleidl-py#135).
+
+- Changed: the core pin moves to kaleidl-rs 0.1.32 (`f946b959`, the
+  wave-7 core carrying `AGENTS.md`); the testsuite snapshot pin
+  `TESTSUITE_REF` moves to kaleidl-testsuite v0.1.15 (vector content
+  unchanged from v0.1.14; the snapshot adds the JSON-LD
+  conformance-kit mode and the canonical schema `$id` catalogue).
+
 ## [0.1.31] - 2026-12-31
 
 - Added: JSON-LD label manifest export (kaleidl/kaleidl-py#130):
