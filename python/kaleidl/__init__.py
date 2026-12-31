@@ -742,6 +742,47 @@ class Result:
         the text the core's `manifest` bin prints."""
         return json.dumps(self.manifest(), indent=2, ensure_ascii=False) + "\n"
 
+    def manifest_jsonld(self) -> dict:
+        """The label manifest projected as JSON-LD (kaleidl/kaleidl-py#130,
+        format `kaleidl-label-manifest-jsonld/1`): a deterministic
+        `LabelManifest` envelope whose `labels` carry one `ElementLabel`
+        per entry of `manifest()`, in exactly that manifest's order and
+        under its rules (idless elements omitted; a repeated id keeps its
+        first position and takes the last label). Derived only — it adds
+        no labeling semantics; `anchor` doubles as a stable fragment
+        identifier. Keys are built in the fixed serialization order:
+        top level `@context`, `@type`, `schema`, `labels`; each entry
+        `@type`, `element`, then the manifest record's own fields."""
+        labels = []
+        for element_id, record in self.manifest().items():
+            labels.append({
+                "@type": "ElementLabel",
+                "element": element_id,
+                "assignment": record["assignment"],
+                "reference": record["reference"],
+                "hierarchical": record["hierarchical"],
+                "sequence_value": record["sequence_value"],
+                "position": record["position"],
+                "labeller_id": record["labeller_id"],
+                "anchor": record["anchor"],
+            })
+        return {
+            "@context": {
+                "@vocab": "https://www.kaleidl.org/ns#",
+                "labels": {"@container": "@list"},
+            },
+            "@type": "LabelManifest",
+            "schema": "kaleidl-label-manifest-jsonld/1",
+            "labels": labels,
+        }
+
+    def manifest_jsonld_json(self) -> str:
+        """The JSON-LD manifest as pretty-printed JSON (2-space indent,
+        UTF-8, trailing newline), mirroring `manifest_json`."""
+        return json.dumps(
+            self.manifest_jsonld(), indent=2, ensure_ascii=False
+        ) + "\n"
+
 
 class Registry:
     """The default labeling sequences a LADL-compliant runtime must

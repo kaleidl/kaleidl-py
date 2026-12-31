@@ -164,6 +164,12 @@ def test_the_native_label_map_matches_the_pure_map_and_the_vector(
 
     assert native_map == pure_map
     assert delegated_map == pure_map
+    # The JSON-LD projection of the manifest is identical on both
+    # backends too (kaleidl/kaleidl-py#130).
+    assert (
+        Engine(profile).label(tree).result.manifest_jsonld_json()
+        == run_pure(profile, tree).result.manifest_jsonld_json()
+    )
 
     want = json.loads(
         (VECTORS / "expected" / expected_name).read_text(encoding="utf-8")
@@ -258,6 +264,7 @@ def test_the_native_core_serves_anchor_profiles():
     }
     pure = run_pure(profile, tree)
     assert engine.result.manifest() == pure.result.manifest()
+    assert engine.result.manifest_jsonld() == pure.result.manifest_jsonld()
 
 
 ANCHOR_TARGET_PROFILE = """

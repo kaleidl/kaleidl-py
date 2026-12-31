@@ -45,11 +45,13 @@ from . import (
 USAGE = """usage: kaleidl <command> [options] [args]
 
 commands:
-  label [--catalog FILE] [--format json|text|manifest] [--json] [--compiled] PROFILE DOCUMENT
+  label [--catalog FILE] [--format json|text|manifest|jsonld] [--json] [--compiled] PROFILE DOCUMENT
       label the document tree with the profile; prints the labels
       keyed by element id (assignment and reference); manifest adds
       each label's provenance: hierarchical path, sequence_value,
-      position and labeller_id; --compiled reads a compiled profile
+      position and labeller_id; jsonld prints the manifest as the
+      kaleidl-label-manifest-jsonld/1 JSON-LD document;
+      --compiled reads a compiled profile
   label-report [--catalog FILE] [--format json|text] [--json] [--compiled] PROFILE DOCUMENT
       label the document tree error-tolerantly and print the label
       report: {"labels": {id: {assignment, reference}}, "anchors":
@@ -115,7 +117,7 @@ definition, number and children.
 """
 
 LABEL_USAGE = (
-    "kaleidl label [--catalog FILE] [--format json|text|manifest] "
+    "kaleidl label [--catalog FILE] [--format json|text|manifest|jsonld] "
     "[--json] [--compiled] PROFILE DOCUMENT"
 )
 LABEL_REPORT_USAGE = (
@@ -267,17 +269,14 @@ def _label(argv: list[str]) -> int:
         raise _usage_failure(LABEL_USAGE)
     profile_path, document_path = args.paths[0], args.paths[1]
     fmt = _output_format(
-        args, "json", ("json", "text", "manifest"), LABEL_USAGE
+        args, "json", ("json", "text", "manifest", "jsonld"), LABEL_USAGE
     )
 
     profile = _load_profile_arg(profile_path, args.compiled)
     root = _read_document(document_path)
     catalog = _read_json(args.catalog) if args.catalog else {}
-    labels = (
-        Engine(profile, catalog)
-        .label(_build_element(root))
-        .result.labels_by_element_id()
-    )
+    result = Engine(profile, catalog).label(_build_element(root)).result
+    labels = result.labels_by_element_id()
     if fmt == "text":
         for element_id, label in labels.items():
             print(f"{element_id}\t{label.value}\t{label.reference}")
@@ -287,6 +286,8 @@ def _label(argv: list[str]) -> int:
             if element_id in labels:
                 out[element_id] = labels[element_id].manifest()
         print(_json_text(out))
+    elif fmt == "jsonld":
+        print(result.manifest_jsonld_json(), end="")
     else:
         print(_json_text({
             element_id: {

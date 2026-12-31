@@ -155,6 +155,120 @@ def test_manifest_carries_every_label_record_in_document_order():
     assert json.loads(text) == manifest
 
 
+JSONLD_CONTEXT = {
+    "@vocab": "https://www.kaleidl.org/ns#",
+    "labels": {"@container": "@list"},
+}
+
+
+def test_manifest_jsonld_is_the_label_manifest_jsonld_envelope():
+    _, _, _, engine = run_vector(
+        "iso_iec_label_style.yaml", "golden-tree.json"
+    )
+    document = engine.result.manifest_jsonld()
+    manifest = engine.result.manifest()
+    assert list(document) == ["@context", "@type", "schema", "labels"]
+    assert document["@context"] == JSONLD_CONTEXT
+    assert list(document["@context"]) == ["@vocab", "labels"]
+    assert list(document["@context"]["labels"]) == ["@container"]
+    assert document["@type"] == "LabelManifest"
+    assert document["schema"] == "kaleidl-label-manifest-jsonld/1"
+    labels = document["labels"]
+    assert [entry["element"] for entry in labels] == list(manifest)
+    for entry in labels:
+        record = manifest[entry["element"]]
+        assert list(entry) == [
+            "@type", "element", "assignment", "reference", "hierarchical",
+            "sequence_value", "position", "labeller_id", "anchor",
+        ]
+        assert entry["@type"] == "ElementLabel"
+        assert {key: entry[key] for key in record} == record
+    assert labels[0] == {
+        "@type": "ElementLabel",
+        "element": "scope",
+        "assignment": "1",
+        "reference": "Clause 1",
+        "hierarchical": "1",
+        "sequence_value": "1",
+        "position": 1,
+        "labeller_id": "clause_labeller",
+        "anchor": None,
+    }
+    # The manifest's anchor field is always present, None here.
+    assert all("anchor" in entry for entry in labels)
+    assert all(entry["anchor"] is None for entry in labels)
+
+
+def test_manifest_jsonld_json_is_pretty_json_with_a_trailing_newline():
+    _, _, _, engine = run_vector(
+        "iso_iec_label_style.yaml", "golden-tree.json"
+    )
+    text = engine.result.manifest_jsonld_json()
+    assert text == json.dumps(
+        engine.result.manifest_jsonld(), indent=2, ensure_ascii=False
+    ) + "\n"
+    assert text.endswith("\n")
+    assert not text.endswith("\n\n")
+    assert json.loads(text) == engine.result.manifest_jsonld()
+    assert '  "schema": "kaleidl-label-manifest-jsonld/1"' in text
+    assert '"@container": "@list"' in text
+
+
+def test_manifest_jsonld_of_an_empty_result_is_the_envelope_with_no_labels():
+    empty = Result()
+    assert empty.manifest_jsonld() == {
+        "@context": JSONLD_CONTEXT,
+        "@type": "LabelManifest",
+        "schema": "kaleidl-label-manifest-jsonld/1",
+        "labels": [],
+    }
+    assert list(empty.manifest_jsonld()) == [
+        "@context", "@type", "schema", "labels",
+    ]
+    assert empty.manifest_jsonld_json() == (
+        '{\n'
+        '  "@context": {\n'
+        '    "@vocab": "https://www.kaleidl.org/ns#",\n'
+        '    "labels": {\n'
+        '      "@container": "@list"\n'
+        '    }\n'
+        '  },\n'
+        '  "@type": "LabelManifest",\n'
+        '  "schema": "kaleidl-label-manifest-jsonld/1",\n'
+        '  "labels": []\n'
+        '}\n'
+    )
+
+
+def test_manifest_jsonld_follows_the_manifest_rules():
+    result = Result()
+    result.add(
+        Label(value="1", reference="Clause 1", hierarchical="1",
+              sequence_value="1", position=1,
+              labeller_id="clause_labeller"),
+        Element(type="clause", id=""),
+    )
+    result.add(
+        Label(value="1", reference="Clause 1"),
+        Element(type="clause", id="a"),
+    )
+    result.add(
+        Label(value="2", reference="Clause 2"),
+        Element(type="clause", id="dup"),
+    )
+    result.add(
+        Label(value="3", reference="Clause 3"),
+        Element(type="clause", id="dup"),
+    )
+    labels = result.manifest_jsonld()["labels"]
+    assert [entry["element"] for entry in labels] == ["a", "dup"]
+    assert labels[1]["assignment"] == "3"
+    assert labels[1]["reference"] == "Clause 3"
+    assert [entry["element"] for entry in labels] == list(result.manifest())
+    assert labels[0]["position"] is None
+    assert labels[0]["anchor"] is None
+
+
 def test_result_enumerates_labels_in_document_order():
     _, tree, _, engine = run_vector(
         "iso_iec_label_style.yaml", "golden-tree.json"

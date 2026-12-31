@@ -168,6 +168,80 @@ def test_label_manifest_format_adds_each_labels_provenance(capsys):
     }
 
 
+def test_label_jsonld_format_prints_the_json_ld_manifest(capsys):
+    def build(node):
+        return Element(
+            type=node["type"],
+            id=node["id"],
+            context=node.get("context"),
+            number=node.get("number"),
+            target=node.get("target"),
+            children=[build(child) for child in node.get("children") or []],
+        )
+
+    profile = load_profile(PROFILES / "iso_iec_label_style.yaml")
+    document = read_json(DOCUMENTS / "golden-tree.json")
+    result = Engine(profile).label(build(document["root"])).result
+    status, out, err = run_cli(
+        capsys,
+        "label",
+        "--format",
+        "jsonld",
+        str(PROFILES / "iso_iec_label_style.yaml"),
+        str(DOCUMENTS / "golden-tree.json"),
+    )
+    assert status == 0
+    assert err == ""
+    assert out == result.manifest_jsonld_json()
+    document_json = json.loads(out)
+    assert list(document_json) == ["@context", "@type", "schema", "labels"]
+    assert document_json["@type"] == "LabelManifest"
+    assert document_json["schema"] == "kaleidl-label-manifest-jsonld/1"
+    labels = document_json["labels"]
+    assert [entry["element"] for entry in labels] == list(result.manifest())
+    assert labels[0] == {
+        "@type": "ElementLabel",
+        "element": "scope",
+        "assignment": "1",
+        "reference": "Clause 1",
+        "hierarchical": "1",
+        "sequence_value": "1",
+        "position": 1,
+        "labeller_id": "clause_labeller",
+        "anchor": None,
+    }
+
+
+def test_label_jsonld_format_uses_the_anchors(capsys, tmp_path):
+    profile = write_text(tmp_path / "anchored.yaml", """
+schema: mn112/1
+instances:
+- name: Doc
+  type: LabelContext
+  properties: { name: document }
+- name: T
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: L
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: clause
+    template: [ref: T]
+    anchor: "c-%n"
+""")
+    document = write_json(tmp_path / "doc.json", simple_document())
+    status, out, _ = run_cli(
+        capsys, "label", "--format", "jsonld", profile, document
+    )
+    assert status == 0
+    labels = json.loads(out)["labels"]
+    assert [entry["element"] for entry in labels] == ["a", "b"]
+    assert [entry["anchor"] for entry in labels] == ["c-1", "c-2"]
+
+
 def test_label_reads_an_lml_profile_and_a_catalog(capsys):
     status, out, _ = run_cli(
         capsys,
@@ -215,7 +289,7 @@ def test_label_requires_a_profile_and_a_document(capsys):
     assert out == ""
     assert err == (
         "kaleidl: usage: kaleidl label [--catalog FILE] "
-        "[--format json|text|manifest] [--json] [--compiled] "
+        "[--format json|text|manifest|jsonld] [--json] [--compiled] "
         "PROFILE DOCUMENT\n"
     )
 
