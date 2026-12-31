@@ -2,10 +2,11 @@
 document tree, verify the labels a document carries, print a profile's
 canonical LML, compile profiles to the cache form, validate profiles and
 report the profile lint — mirroring kaleidl-ruby's
-``lib/kaleidl/cli.rb``. Also lists the built-in convention profile
-library (kaleidl/kaleidl-py#113): ``profile list`` and
-``init <convention>`` write a convention's profile source to start a
-document family from instead of writing LML by hand.
+``lib/kaleidl/cli.rb``. Also lists the built-in profile catalogues
+(kaleidl/kaleidl-py#113, #121): ``profile list`` and ``init`` expose
+the convention profile library and the Metanorma flavor corpus, writing
+a profile source to start a document family from instead of writing LML
+by hand.
 
 Run it as the installed console script (``kaleidl …``) or as
 ``python -m kaleidl …``; both call :func:`main`, which returns the
@@ -31,6 +32,8 @@ from . import (
     conventions,
     diagnostics_sarif,
     document_lint_diagnostics,
+    flavor,
+    flavors,
     lint,
     lint_diagnostics,
     lint_document,
@@ -79,13 +82,15 @@ commands:
       targets and dangling targets; one line per finding (code,
       severity, element, message) with --format text, a JSON array
       with --format json, the SARIF 2.1.0 log with --format sarif
-  profile list [--json]
-      list the built-in convention profile library: one
-      <id><TAB><title><TAB><description> line per convention in
-      catalogue order, or a JSON array of {id, title, description}
-      entries with --json
+  profile list [--conventions|--flavors] [--json]
+      list the built-in profile catalogues: the convention profile
+      library (default, or --conventions) or the Metanorma flavor
+      corpus (--flavors), one <id><TAB><title><TAB><description> line
+      per entry in catalogue order, or a JSON array of {id, title,
+      description} entries with --json
   init <convention> [--format lml|yaml] [--out FILE]
-      write a built-in convention profile's source (the LML
+  init --flavor <id> [--format lml|yaml] [--out FILE]
+      write a built-in convention or flavor profile's source (the LML
       realization by default, the YAML realization with --format
       yaml) to FILE, or to stdout when --out is omitted
   version
@@ -119,8 +124,13 @@ LINT_DOCUMENT_USAGE = (
     "kaleidl lint-document [--format text|json|sarif] [--json] [--sarif] "
     "DOCUMENT"
 )
-PROFILE_LIST_USAGE = "kaleidl profile list [--json]"
-INIT_USAGE = "kaleidl init <convention> [--format lml|yaml] [--out FILE]"
+PROFILE_LIST_USAGE = (
+    "kaleidl profile list [--conventions|--flavors] [--json]"
+)
+INIT_USAGE = (
+    "kaleidl init <convention> [--format lml|yaml] [--out FILE]\n"
+    "       kaleidl init --flavor <id> [--format lml|yaml] [--out FILE]"
+)
 
 
 class Failure(Exception):
@@ -698,47 +708,85 @@ def _profile(argv: list[str]) -> int:
 
 
 def _profile_list(argv: list[str]) -> int:
-    """``kaleidl profile list``: the convention profile library in
-    catalogue order — one ``<id><TAB><title><TAB><description>`` line
-    each, or a JSON array of ``{id, title, description}`` entries with
-    ``--json``."""
+    """``kaleidl profile list``: the convention profile library (the
+    default, or ``--conventions``) or the Metanorma flavor corpus
+    (``--flavors``) in catalogue order — one
+    ``<id><TAB><title><TAB><description>`` line each, or a JSON array
+    of ``{id, title, description}`` entries with ``--json``."""
     parser = _parser("profile list", PROFILE_LIST_USAGE)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--conventions", action="store_true")
+    parser.add_argument("--flavors", action="store_true")
     parser.add_argument("extra", nargs="*", metavar="ARG")
     args = parser.parse_args(argv)
     if args.extra:
         raise _usage_failure(PROFILE_LIST_USAGE)
+    if args.conventions and args.flavors:
+        raise Failure(
+            "--conventions and --flavors are mutually exclusive", 2
+        )
+    entries = flavors() if args.flavors else conventions()
     if args.json:
-        print(_json_text([entry.to_dict() for entry in conventions()]))
+        print(_json_text([entry.to_dict() for entry in entries]))
     else:
-        for entry in conventions():
-            print("\t".join([entry.id, entry.title, entry.description]))
+        for entry in entries:
+            print(
+                "\t".join([
+                    entry.id,
+                    _catalogue_field(entry.title),
+                    _catalogue_field(entry.description),
+                ])
+            )
     return 0
 
 
+def _catalogue_field(text: str) -> str:
+    """One catalogue field rendered for a text listing: whitespace runs
+    (the flavor definitions are multi-line) collapsed to single spaces
+    so every entry stays on one tab-separated line."""
+    return " ".join(text.split())
+
+
 def _init(argv: list[str]) -> int:
-    """``kaleidl init <convention>``: write a convention's profile
-    source — the LML realization by default, the YAML realization with
-    ``--format yaml`` — to ``--out FILE``, or to stdout."""
+    """``kaleidl init``: write a convention's (positionally) or a
+    Metanorma flavor's (``--flavor ID``) profile source — the LML
+    realization by default, the YAML realization with ``--format
+    yaml`` — to ``--out FILE``, or to stdout."""
     parser = _parser("init", INIT_USAGE)
     parser.add_argument("--format")
     parser.add_argument("--out", metavar="FILE")
+    parser.add_argument("--flavor", metavar="ID")
     parser.add_argument("paths", nargs="*", metavar="CONVENTION")
     args = parser.parse_args(argv)
-    if len(args.paths) != 1:
+    if args.flavor is not None:
+        if args.paths:
+            raise Failure(
+                "init takes either a convention argument or --flavor, "
+                "not both",
+                2,
+            )
+    elif len(args.paths) != 1:
         raise _usage_failure(INIT_USAGE)
-    convention_id = args.paths[0]
     fmt = args.format if args.format is not None else "lml"
     if fmt not in ("lml", "yaml"):
         raise Failure(
             f"usage: {INIT_USAGE} (invalid argument: --format {fmt})", 2
         )
-    entry = convention(convention_id)
-    if entry is None:
-        valid = ", ".join(item.id for item in conventions())
-        raise Failure(
-            f"unknown convention {convention_id!r} (valid: {valid})", 2
-        )
+    if args.flavor is not None:
+        entry = flavor(args.flavor)
+        if entry is None:
+            valid = ", ".join(item.id for item in flavors())
+            raise Failure(
+                f"unknown flavor {args.flavor!r} (valid: {valid})", 2
+            )
+    else:
+        convention_id = args.paths[0]
+        entry = convention(convention_id)
+        if entry is None:
+            valid = ", ".join(item.id for item in conventions())
+            raise Failure(
+                f"unknown convention {convention_id!r} (valid: {valid})", 2
+            )
     source = entry.yaml if fmt == "yaml" else entry.lml
     if args.out:
         Path(args.out).write_text(source, encoding="utf-8", newline="\n")

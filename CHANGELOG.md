@@ -6,6 +6,23 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: the Metanorma flavor profile corpus (kaleidl/kaleidl-testsuite#133,
+  kaleidl/kaleidl-py#121): `flavors()` returns the 36 real flavor
+  profiles embedded verbatim from the testsuite's `data/flavors.json`
+  (schema `kaleidl-flavors/1`) as frozen `Flavor` records (`id`,
+  `title`, `description`, `lml`, `yaml`, with `to_dict()` for the
+  listing fields), and `flavor(id)` looks one up. CLI: `kaleidl profile
+  list --flavors [--json]` lists the flavor catalogue (one
+  `id<TAB>title<TAB>description` line each, whitespace runs in the
+  multi-line descriptions collapsed to single spaces, or a JSON array
+  of `{id, title, description}` entries with raw descriptions);
+  `--conventions` selects the convention catalogue explicitly and
+  `--conventions`/`--flavors` are mutually exclusive; `kaleidl init
+  --flavor <id> [--format lml|yaml] [--out FILE]` writes the flavor's
+  profile source (LML by default, the YAML realization with `--format
+  yaml`); an unknown flavor exits 2 naming the valid ids. Conventions
+  are unchanged.
+
 - Changed: vectors at kaleidl-testsuite v0.1.12 (the Metanorma flavor
   profile corpus: 36 real flavor profiles with probe trees and expected
   maps); CI pins `TESTSUITE_REF` v0.1.12.

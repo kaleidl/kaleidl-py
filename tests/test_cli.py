@@ -592,8 +592,9 @@ def test_help_prints_the_usage(capsys):
         assert status == 0
         assert out.startswith("usage: kaleidl <command> [options] [args]\n")
         assert "lint [--format text|json|sarif]" in out
-        assert "profile list [--json]" in out
+        assert "profile list [--conventions|--flavors] [--json]" in out
         assert "init <convention> [--format lml|yaml] [--out FILE]" in out
+        assert "init --flavor <id> [--format lml|yaml] [--out FILE]" in out
         assert err == ""
 
 
