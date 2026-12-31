@@ -186,10 +186,11 @@ dependencies = [
 
 [[package]]
 name = "kaleidl"
-version = "0.1.25"
-source = "git+https://github.com/kaleidl/kaleidl-rs?rev=8f0c630abdf71776da322d80bf34443bdf23917b#8f0c630abdf71776da322d80bf34443bdf23917b"
+version = "0.1.28"
+source = "git+https://github.com/kaleidl/kaleidl-rs?rev=581c994de0f25fdbf2311ffb8c9407603db039c2#581c994de0f25fdbf2311ffb8c9407603db039c2"
 dependencies = [
  "parsanol",
+ "precono",
  "rhoella",
  "serde",
  "serde_json",
@@ -268,6 +269,17 @@ name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "precono"
+version = "0.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13b5e44b3592d87072216c35997bd6c36bbff5fcaaa2f55acdeca731f70c319b"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "proc-macro2"

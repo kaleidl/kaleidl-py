@@ -35,6 +35,18 @@ This project does not tag releases; versions are anchored on the version-bump co
     per element id) and `kaleidl lint-document DOCUMENT [--format
     text|json|sarif]`; `label --format manifest` includes `anchor`.
 
+- Changed: the native engine core is re-pinned to kaleidl-rs 581c994
+  (anchors, document lint and error-tolerant labeling,
+  kaleidl/kaleidl-rs#136). The PyO3 binding's label map carries
+  `anchor`, so the native backend now serves anchor profiles —
+  `Label.anchor`, `Result.anchors_by_element_id()` and relabel parity
+  all come from the core — instead of falling back to the pure walk.
+  An anchor pattern that names `%target*` directly still runs in the
+  pure walk: the core's strict target resolution at this rev only runs
+  when a local or global template carries a marker, so an anchor that
+  is the sole target reader would keep its unresolved marker and skip
+  the missing-target error.
+
 ## [0.1.28] - 2026-12-30
 
 - Added: profile lint (kaleidl/kaleidl-rs#101,

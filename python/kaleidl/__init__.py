@@ -64,7 +64,9 @@ findings (`DocumentFinding`) without a profile; and
 elements into `LabelError` records (`KALEIDL_*` diagnostics through
 `diagnostic_for_label_error`). The document-lint and label-error codes
 and the `kaleidl.element` extension live in the same Precono profile
-fragment.
+fragment. The native core serves anchor profiles too (pinned kaleidl-rs
+581c994); an anchor pattern naming `%target*` directly stays on the
+pure walk (see Engine._profile_has_target_anchor).
 """
 
 from __future__ import annotations
@@ -2502,14 +2504,22 @@ class Engine:
         self._attach_labels(rendered)
         return self
 
-    def _profile_has_anchor(self) -> bool:
-        """True when any labeller declares an `anchor` pattern: the
-        anchor semantics (kaleidl/kaleidl-rs#136) are served by the pure
-        walk so both backends agree even when the native extension
-        predates the anchor field."""
+    def _profile_has_target_anchor(self) -> bool:
+        """True when any labeller declares an `anchor` pattern that
+        names a `%target…` placeholder directly. The core's strict target
+        resolution (kaleidl/kaleidl-rs, at the pinned 581c994) only runs
+        when some local or global template carries a marker, so an anchor
+        that is the sole target reader would keep its unresolved marker
+        and skip the missing-target error; the pure walk serves those
+        profiles so both backends agree. Anchor patterns without a
+        target placeholder run in the native core."""
         return any(
             instance.type == "Labeller"
-            and instance.properties.get("anchor") is not None
+            and isinstance(instance.properties.get("anchor"), str)
+            and any(
+                token in instance.properties["anchor"]
+                for token in _TARGET_TOKENS
+            )
             for instance in self.resolved.profile.instances.values()
         )
 
@@ -2545,7 +2555,7 @@ class Engine:
         raises its own canonical errors."""
         if not self._native_shaped(root):
             return False
-        if self._profile_has_anchor():
+        if self._profile_has_target_anchor():
             return False
         _ensure_cldr_data()
         try:
