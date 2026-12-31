@@ -75,6 +75,13 @@ profiles embedded from the testsuite's data/conventions.json (schema
 kaleidl-conventions/1) — as `Convention` records carrying the id,
 title, description and both profile sources (lml, yaml);
 `convention(id)` looks one up.
+
+Metanorma flavor profiles (kaleidl/kaleidl-testsuite#133): `flavors()`
+returns the Metanorma flavor profile corpus — the 36 real flavor
+profiles embedded from the testsuite's data/flavors.json (schema
+kaleidl-flavors/1) — as `Flavor` records carrying the id, title,
+description and both profile sources (lml, yaml); `flavor(id)` looks
+one up.
 """
 
 from __future__ import annotations
@@ -209,6 +216,77 @@ def convention(convention_id: str) -> Convention | None:
     """The convention with the given id, or None."""
     for entry in conventions():
         if entry.id == convention_id:
+            return entry
+    return None
+
+
+# The Metanorma flavor profile corpus (kaleidl/kaleidl-testsuite#133):
+# the label-style profiles the Metanorma flavors ship. flavors.json is
+# embedded verbatim from the testsuite's data/flavors.json (schema
+# kaleidl-flavors/1, added in kaleidl/kaleidl-testsuite commit 58823db,
+# "Add the Metanorma flavor profile catalogue (data/flavors.json)",
+# 2026-12-31). Re-copy it from the testsuite; do not edit flavors.json
+# by hand.
+FLAVORS_SCHEMA = "kaleidl-flavors/1"
+
+
+@dataclass(frozen=True)
+class Flavor:
+    """One entry of the Metanorma flavor profile corpus: its `id`,
+    `title` and `description`, and the profile source in both
+    realizations — `lml` (the source of truth) and `yaml` (the
+    realization deriving the same instance data)."""
+
+    id: str
+    title: str
+    description: str
+    lml: str
+    yaml: str
+
+    def to_dict(self) -> dict[str, str]:
+        """The catalogue listing entry: id, title and description."""
+        return {
+            "id": self.id,
+            "title": self.title,
+            "description": self.description,
+        }
+
+
+@functools.lru_cache(maxsize=1)
+def _flavors_data() -> dict:
+    text = (
+        importlib.resources.files("kaleidl") / "flavors.json"
+    ).read_text(encoding="utf-8")
+    data = json.loads(text)
+    if data.get("schema") != FLAVORS_SCHEMA:
+        raise KaleidlError(
+            f"flavors: unsupported catalogue schema "
+            f"{data.get('schema')!r} (want {FLAVORS_SCHEMA!r})"
+        )
+    return data
+
+
+def flavors() -> list[Flavor]:
+    """The Metanorma flavor profile corpus (kaleidl/kaleidl-testsuite#133):
+    the 36 real flavor profiles — bipm, bsh, bsi, … wmo — in catalogue
+    order, each with its description and both profile realizations
+    (`lml` and `yaml`)."""
+    return [
+        Flavor(
+            id=entry["id"],
+            title=entry["title"],
+            description=entry["description"],
+            lml=entry["lml"],
+            yaml=entry["yaml"],
+        )
+        for entry in _flavors_data()["flavors"]
+    ]
+
+
+def flavor(flavor_id: str) -> Flavor | None:
+    """The flavor with the given id, or None."""
+    for entry in flavors():
+        if entry.id == flavor_id:
             return entry
     return None
 

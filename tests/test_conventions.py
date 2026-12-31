@@ -121,7 +121,10 @@ def test_profile_command_usage_errors(capsys):
     status, out, err = run_cli(capsys, "profile")
     assert status == 2
     assert out == ""
-    assert err == "kaleidl: usage: kaleidl profile list [--json]\n"
+    assert err == (
+        "kaleidl: usage: kaleidl profile list "
+        "[--conventions|--flavors] [--json]\n"
+    )
 
     status, out, err = run_cli(capsys, "profile", "show", "legal")
     assert status == 2
@@ -133,19 +136,26 @@ def test_profile_command_usage_errors(capsys):
     status, out, err = run_cli(capsys, "profile", "list", "extra")
     assert status == 2
     assert out == ""
-    assert err == "kaleidl: usage: kaleidl profile list [--json]\n"
+    assert err == (
+        "kaleidl: usage: kaleidl profile list "
+        "[--conventions|--flavors] [--json]\n"
+    )
 
 
 def test_profile_help_prints_the_usage(capsys):
     for argv in (("profile", "--help"), ("profile", "list", "--help")):
         status, out, err = run_cli(capsys, *argv)
         assert status == 0
-        assert "usage: kaleidl profile list [--json]" in out
+        assert (
+            "usage: kaleidl profile list "
+            "[--conventions|--flavors] [--json]" in out
+        )
         assert err == ""
 
     status, out, err = run_cli(capsys, "init", "--help")
     assert status == 0
     assert "usage: kaleidl init <convention> [--format lml|yaml]" in out
+    assert "kaleidl init --flavor <id> [--format lml|yaml]" in out
     assert err == ""
 
 
@@ -228,6 +238,8 @@ def test_init_usage_and_format_errors(capsys):
     assert err == (
         "kaleidl: usage: kaleidl init <convention> "
         "[--format lml|yaml] [--out FILE]\n"
+        "       kaleidl init --flavor <id> "
+        "[--format lml|yaml] [--out FILE]\n"
     )
 
     status, out, err = run_cli(capsys, "init", "legal", "extra")
@@ -245,6 +257,8 @@ def test_init_usage_and_format_errors(capsys):
     assert out == ""
     assert err == (
         "kaleidl: usage: kaleidl init <convention> "
+        "[--format lml|yaml] [--out FILE]\n"
+        "       kaleidl init --flavor <id> "
         "[--format lml|yaml] [--out FILE] "
         "(invalid argument: --format json)\n"
     )
@@ -253,6 +267,7 @@ def test_init_usage_and_format_errors(capsys):
 def test_help_names_the_convention_commands(capsys):
     status, out, err = run_cli(capsys, "help")
     assert status == 0
-    assert "profile list [--json]" in out
+    assert "profile list [--conventions|--flavors] [--json]" in out
     assert "init <convention> [--format lml|yaml] [--out FILE]" in out
+    assert "init --flavor <id> [--format lml|yaml] [--out FILE]" in out
     assert err == ""

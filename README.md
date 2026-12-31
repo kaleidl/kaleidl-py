@@ -38,8 +38,9 @@ is built separately with the `abi3` Cargo feature off
 from kaleidl import load_profile, Engine, Element
 
 # A profile says how your documents count (write your own — see the
-# guide — or start from one of the built-in convention profiles:
-# `kaleidl.conventions()`, or `kaleidl init <convention>` on the CLI).
+# guide — or start from one of the built-in convention profiles
+# (`kaleidl.conventions()`, `kaleidl init <convention>`) or Metanorma
+# flavor profiles (`kaleidl.flavors()`, `kaleidl init --flavor <id>`)).
 profile = load_profile("iso_iec_label_style.yaml")
 
 # Your content tree: an element carrying a `context` declares where a
@@ -217,8 +218,9 @@ kaleidl validate PROFILE...                        # load each profile
 kaleidl lint [--format text|json|sarif] [--json] [--sarif] PROFILE...
 kaleidl diff OLD_PROFILE NEW_PROFILE DOCUMENT      # label changes between profiles
 kaleidl lint-document [--format text|json|sarif] DOCUMENT  # document lint
-kaleidl profile list [--json]                      # convention profile library
-kaleidl init CONVENTION [--format lml|yaml] [--out FILE]   # write a profile source
+kaleidl profile list [--conventions|--flavors] [--json]    # profile catalogues
+kaleidl init CONVENTION [--format lml|yaml] [--out FILE]   # convention profile source
+kaleidl init --flavor ID [--format lml|yaml] [--out FILE]  # Metanorma flavor source
 ```
 
 `label` prints `{element_id: {assignment, reference}}` JSON by default
@@ -254,6 +256,22 @@ unknown convention exits 2 naming the valid ids. The same catalogue is
 on the Python API: `kaleidl.conventions()` returns the entries as
 `Convention` records (`id`, `title`, `description`, `lml`, `yaml`) and
 `kaleidl.convention(id)` looks one up.
+
+The Metanorma flavor profile corpus (kaleidl/kaleidl-testsuite#133)
+ships the 36 real flavor profiles — `bipm` through `wmo` — embedded
+verbatim from the testsuite's `data/flavors.json` (schema
+`kaleidl-flavors/1`). `profile list --flavors` prints them in catalogue
+order, one `id<TAB>title<TAB>description` line each (whitespace runs in
+the multi-line descriptions collapsed to single spaces), or a JSON
+array of `{id, title, description}` entries with `--json` (keeping the
+raw descriptions). `profile list` without the flag (or with
+`--conventions`) stays the conventions, and `--conventions`/`--flavors`
+are mutually exclusive. `init --flavor <id>` writes a flavor's LML
+source (the YAML realization with `--format yaml`) to stdout, or to
+`--out FILE`; an unknown flavor exits 2 naming the valid ids. The same
+catalogue is on the Python API: `kaleidl.flavors()` returns the entries
+as `Flavor` records (`id`, `title`, `description`, `lml`, `yaml`) and
+`kaleidl.flavor(id)` looks one up.
 
 A profile path ending in `.yaml` or `.yml` parses as YAML, anything else
 as LML. A document is JSON in the testsuite vectors' shape: a `root`
