@@ -186,8 +186,8 @@ dependencies = [
 
 [[package]]
 name = "kaleidl"
-version = "0.1.31"
-source = "git+https://github.com/kaleidl/kaleidl-rs?rev=591206d3940da4397b946629de89956db23c6ff5#591206d3940da4397b946629de89956db23c6ff5"
+version = "0.1.32"
+source = "git+https://github.com/kaleidl/kaleidl-rs?rev=f946b959d82869be4ae5eb151eef76400c457789#f946b959d82869be4ae5eb151eef76400c457789"
 dependencies = [
  "parsanol",
  "precono",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "kaleidl_py"
-version = "0.1.31"
+version = "0.1.32"
 dependencies = [
  "kaleidl",
  "pyo3",
