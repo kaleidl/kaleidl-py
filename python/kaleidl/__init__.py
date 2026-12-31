@@ -304,7 +304,9 @@ class Formatters:
             )
         spec = _builtins["formats"].get(fmt)
         if spec is None:
-            raise ResolutionError(f"unknown labeling format: {fmt!r}")
+            raise ResolutionError(
+                f"unknown labeling format: {_debug_quote(fmt)}"
+            )
         kind = spec["kind"]
         if kind == "decimal":
             return str(number)
@@ -325,7 +327,9 @@ class Formatters:
             return cls._cjk(spec, number)
         if kind == "ethiopic":
             return cls._ethiopic(spec, number)
-        raise ResolutionError(f"unknown labeling format: {fmt!r}")
+        raise ResolutionError(
+            f"unknown labeling format: {_debug_quote(fmt)}"
+        )
 
     @classmethod
     def roman(cls, number: int) -> str:
@@ -822,7 +826,9 @@ def value_for(sequence: Instance, position: int, lookup=None) -> str:
         return _numeric_value(sequence, position, lookup)
     if sequence_type == "CharacterSequence":
         return _character_value(sequence, position)
-    raise KaleidlError(f"unsupported sequence: {sequence_type!r}")
+    raise KaleidlError(
+        f"unsupported sequence: {_debug_quote(sequence_type)}"
+    )
 
 
 def _numeric_value(sequence: Instance, position: int, lookup) -> str:
@@ -838,7 +844,7 @@ def _numeric_value(sequence: Instance, position: int, lookup) -> str:
         if base is None:
             raise ResolutionError(
                 "sequence references undefined base sequence "
-                f"{base_name!r}"
+                f"{_debug_quote(base_name)}"
             )
         return value_for(base, raw, lookup=lookup)
     fmt = sequence.properties.get("format") or "decimal"
@@ -880,7 +886,9 @@ def _expand(chars: list[str], pos: int, sequence: Instance) -> str:
             f"sequence exhausted at position {pos + 1} "
             "(expansion_rule none)"
         )
-    raise ResolutionError(f"unknown expansion_rule: {rule!r}")
+    raise ResolutionError(
+        f"unknown expansion_rule: {_debug_quote(rule)}"
+    )
 
 
 def _prefixes_for(sequence: Instance, chars: list[str]) -> list[str]:
@@ -987,7 +995,7 @@ def _check_catalog(entry_references: list, messages: dict) -> None:
             if message is None:
                 raise ResolutionError(
                     "catalog message references unknown message "
-                    f"{reference!r}"
+                    f"{_debug_quote(reference)}"
                 )
             if reference in stack:
                 raise ResolutionError(
@@ -1067,7 +1075,7 @@ def render(pattern: str, bindings: dict) -> str:
                 if token in ("%parent", "%self"):
                     return ""
                 raise ResolutionError(
-                    f"template {bindings.get('pattern')!r} uses {token} "
+                    f"template {_debug_quote(pattern)} uses {token} "
                     "but the labeller has no parent labeller bound for "
                     "this element"
                 )
@@ -1080,7 +1088,7 @@ def render(pattern: str, bindings: dict) -> str:
             value = LABEL_VOCABULARY[key]
         else:
             raise ResolutionError(
-                f"template {bindings.get('pattern')!r} uses {{{key}}} but the "
+                f"template {_debug_quote(pattern)} uses {{{key}}} but the "
                 "key is in neither the labels dictionary nor the default "
                 "vocabulary"
             )
@@ -1341,8 +1349,8 @@ class Resolver:
             if missing:
                 style_name = style.properties.get("name", style.name)
                 raise ResolutionError(
-                    f"label style {style_name!r} references undefined "
-                    f"instances: {', '.join(missing)}"
+                    f"label style {_debug_quote(style_name)} references "
+                    f"undefined instances: {', '.join(missing)}"
                 )
         self._name_of: dict[int, str] = {}
         self.labellers_by_context: dict[str, dict[str, Instance]] = {}
@@ -1352,12 +1360,12 @@ class Resolver:
             context = inst.ref("context")
             if not context:
                 raise ResolutionError(
-                    f"labeller {name!r} declares no context"
+                    f"labeller {_debug_quote(name)} declares no context"
                 )
             if profile.context(context) is None:
                 raise ResolutionError(
-                    f"labeller {name!r} references undefined context "
-                    f"{context!r}"
+                    f"labeller {_debug_quote(name)} references undefined "
+                    f"context {_debug_quote(context)}"
                 )
             self._name_of[id(inst)] = name
             element_type = inst.properties.get("type")
@@ -1392,7 +1400,7 @@ class Resolver:
         sequence = self.lookup_sequence(sequence_name)
         if sequence is None:
             raise ResolutionError(
-                f"undefined sequence: {sequence_name!r}"
+                f"undefined sequence: {_debug_quote(sequence_name)}"
             )
         return value_for(sequence, position, self.lookup_sequence)
 
@@ -1508,7 +1516,8 @@ def _validate_profile_entries(entries: list[Instance]) -> None:
             if ref in declared or ref in BUILTIN_SEQUENCE_SPECS:
                 continue
             raise ResolutionError(
-                f"instance {entry.name!r} references undefined instance {ref!r}"
+                f"instance {_debug_quote(entry.name)} references undefined "
+                f"instance {_debug_quote(ref)}"
             )
 
 
@@ -2899,8 +2908,10 @@ class Engine:
         parent_labeller = self.resolved.profile.instance(parent_name)
         if parent_labeller is None:
             raise ResolutionError(
-                f"labeller {self.resolved.instance_name_of(labeller)!r} "
-                f"references undefined parent labeller {parent_name!r}"
+                f"labeller "
+                f"{_debug_quote(self.resolved.instance_name_of(labeller))} "
+                f"references undefined parent labeller "
+                f"{_debug_quote(parent_name)}"
             )
         chain = self.resolved.ancestor_chain(
             self.resolved.instance_name_of(labeller)
@@ -2980,7 +2991,9 @@ class Engine:
     def _lookup_sequence(self, name: str) -> Instance:
         instance = self._sequence_instance(name)
         if instance is None:
-            raise ResolutionError(f"undefined sequence: {name!r}")
+            raise ResolutionError(
+                f"undefined sequence: {_debug_quote(name)}"
+            )
         return instance
 
     @staticmethod
@@ -3016,7 +3029,8 @@ class Engine:
         )
         if local_template is None:
             raise ResolutionError(
-                f"labeller {entry.labeller_name!r} has no label template"
+                f"labeller {_debug_quote(entry.labeller_name)} has no "
+                "label template"
             )
         pattern = local_template.properties.get("pattern")
         bindings = {
@@ -3208,7 +3222,9 @@ class Engine:
         similar elements in the same label context against the
         condition threshold. An unknown condition type raises — a
         typo'd condition must never silently mislabel."""
-        kind = condition.get("type", "")
+        kind = condition.get("type")
+        if not isinstance(kind, str):
+            kind = ""
         threshold = condition.get("threshold")
         if kind == "element_count_gt":
             return total > threshold
@@ -3217,7 +3233,7 @@ class Engine:
         if kind == "element_count_lt":
             return total < threshold
         raise KaleidlError(
-            f"unknown label context condition type: {kind!r}"
+            f"unknown label context condition type: {_debug_quote(kind)}"
         )
 
 

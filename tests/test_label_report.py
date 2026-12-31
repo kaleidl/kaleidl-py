@@ -132,6 +132,50 @@ instances:
     template: [ref: T]
 """
 
+# The seed-14 fuzz shape (kaleidl/kaleidl-py#132): a labeller whose
+# template reads `%pn` but has no parent labeller bound for the element.
+# The other two templates exercise the render errors whose message
+# quotes the template pattern as the core's `{:?}` does.
+RENDER_MESSAGES_PROFILE = """
+schema: mn112/1
+instances:
+- name: DocContext
+  type: LabelContext
+  properties: { name: document }
+- name: PnTemplate
+  type: LabelTemplate
+  properties: { pattern: "%pn.%n" }
+- name: PnLabeller
+  type: Labeller
+  properties:
+    id: pn_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: DocContext}
+    type: clause
+    template: [ref: PnTemplate]
+- name: VocabTemplate
+  type: LabelTemplate
+  properties: { pattern: "{missing} %n" }
+- name: VocabLabeller
+  type: Labeller
+  properties:
+    id: vocab_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: DocContext}
+    type: keyword
+    template: [ref: VocabTemplate]
+- name: TargetTemplate
+  type: LabelTemplate
+  properties: { pattern: "see %target" }
+- name: TargetLabeller
+  type: Labeller
+  properties:
+    id: target_labeller
+    context: {ref: DocContext}
+    type: citation
+    template: [ref: TargetTemplate]
+"""
+
 
 def el(etype: str, id_: str | None, target: str | None = None) -> Element:
     return Element(type=etype, id=id_, target=target)
@@ -390,3 +434,66 @@ def test_strict_label_still_raises_and_relabel_works_after_a_report():
     assert engine.result.anchors_by_element_id() == {
         "c1": "same", "c2": "same-2",
     }
+
+
+def test_render_error_messages_quote_the_template_like_the_core():
+    profile = ProfileLoader.load_yaml(RENDER_MESSAGES_PROFILE)
+    tree = Element(type="document", id="doc", context="DocContext", children=[
+        el("clause", "c1"),
+        el("keyword", "k1"),
+        el("citation", "cite1"),
+    ])
+    report = Engine(profile).label_report(tree)
+    assert report.result.is_empty()
+    assert report.errors == [
+        LabelError(
+            element="c1",
+            code="KALEIDL_RESOLUTION_ERROR",
+            message=(
+                'template "%pn.%n" uses %pn but the labeller has no parent '
+                "labeller bound for this element"
+            ),
+        ),
+        LabelError(
+            element="k1",
+            code="KALEIDL_RESOLUTION_ERROR",
+            message=(
+                'template "{missing} %n" uses {missing} but the key is in '
+                "neither the labels dictionary nor the default vocabulary"
+            ),
+        ),
+        LabelError(
+            element="cite1",
+            code="KALEIDL_RESOLUTION_ERROR",
+            message=(
+                'template "see %target" uses %target but the element has no '
+                "target"
+            ),
+        ),
+    ]
+    assert [error.to_dict() for error in report.errors] == [
+        {
+            "element": "c1",
+            "code": "KALEIDL_RESOLUTION_ERROR",
+            "message": (
+                'template "%pn.%n" uses %pn but the labeller has no parent '
+                "labeller bound for this element"
+            ),
+        },
+        {
+            "element": "k1",
+            "code": "KALEIDL_RESOLUTION_ERROR",
+            "message": (
+                'template "{missing} %n" uses {missing} but the key is in '
+                "neither the labels dictionary nor the default vocabulary"
+            ),
+        },
+        {
+            "element": "cite1",
+            "code": "KALEIDL_RESOLUTION_ERROR",
+            "message": (
+                'template "see %target" uses %target but the element has no '
+                "target"
+            ),
+        },
+    ]
