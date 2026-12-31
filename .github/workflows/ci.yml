@@ -22,8 +22,8 @@ concurrency:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.12, the Metanorma flavor profile corpus tranche).
-  TESTSUITE_REF: "v0.1.12"
+  # v0.1.13, the wave-5 snapshot).
+  TESTSUITE_REF: "v0.1.13"
 
 jobs:
   test:
