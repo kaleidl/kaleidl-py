@@ -1,12 +1,12 @@
 """The ``kaleidl`` command line (kaleidl/kaleidl-py#104): label a
-document tree, verify the labels a document carries, print a profile's
-canonical LML, compile profiles to the cache form, validate profiles and
-report the profile lint — mirroring kaleidl-ruby's
-``lib/kaleidl/cli.rb``. Also lists the built-in profile catalogues
-(kaleidl/kaleidl-py#113, #121): ``profile list`` and ``init`` expose
-the convention profile library and the Metanorma flavor corpus, writing
-a profile source to start a document family from instead of writing LML
-by hand.
+document tree, report the error-tolerant label report, verify the labels
+a document carries, print a profile's canonical LML, compile profiles to
+the cache form, validate profiles and report the profile lint —
+mirroring kaleidl-ruby's ``lib/kaleidl/cli.rb``. Also lists the built-in
+profile catalogues (kaleidl/kaleidl-py#113, #121): ``profile list`` and
+``init`` expose the convention profile library and the Metanorma flavor
+corpus, writing a profile source to start a document family from
+instead of writing LML by hand.
 
 Run it as the installed console script (``kaleidl …``) or as
 ``python -m kaleidl …``; both call :func:`main`, which returns the
@@ -50,6 +50,18 @@ commands:
       keyed by element id (assignment and reference); manifest adds
       each label's provenance: hierarchical path, sequence_value,
       position and labeller_id; --compiled reads a compiled profile
+  label-report [--catalog FILE] [--format json|text] [--json] [--compiled] PROFILE DOCUMENT
+      label the document tree error-tolerantly and print the label
+      report: {"labels": {id: {assignment, reference}}, "anchors":
+      {id: anchor}, "errors": [{element, code, message}]} as pretty
+      JSON, labels and anchors keyed by element id in document order
+      and errors (element null when the failure names none) in
+      document/plan order; --format text prints one line per item:
+      label<TAB>id<TAB>assignment<TAB>reference for each labeled
+      element, anchor<TAB>id<TAB>anchor for each anchor, then
+      error<TAB>element<TAB>code<TAB>message for each error (element
+      empty when null); --compiled reads a compiled profile; exits 0
+      even when errors is non-empty
   verify [--labels FILE] [--catalog FILE] [--format text|json] [--json] [--compiled] PROFILE DOCUMENT
       re-label the document and check the labels the document
       carries — each element's "label" (or "kaleidl-assignment" /
@@ -104,6 +116,10 @@ definition, number and children.
 
 LABEL_USAGE = (
     "kaleidl label [--catalog FILE] [--format json|text|manifest] "
+    "[--json] [--compiled] PROFILE DOCUMENT"
+)
+LABEL_REPORT_USAGE = (
+    "kaleidl label-report [--catalog FILE] [--format json|text] "
     "[--json] [--compiled] PROFILE DOCUMENT"
 )
 VERIFY_USAGE = (
@@ -279,6 +295,80 @@ def _label(argv: list[str]) -> int:
             }
             for element_id, label in labels.items()
         }))
+    return 0
+
+
+# --- label-report ----------------------------------------------------------
+
+
+def _label_report_dict(report) -> dict:
+    """The conformance label report shape (kaleidl/kaleidl-py#125): the
+    labels of the elements that rendered and their anchors, keyed by
+    element id in document order, and the ordered per-element errors."""
+    return {
+        "labels": {
+            element_id: {
+                "assignment": label.value,
+                "reference": label.reference,
+            }
+            for element_id, label in (
+                report.result.labels_by_element_id().items()
+            )
+        },
+        "anchors": report.result.anchors_by_element_id(),
+        "errors": [error.to_dict() for error in report.errors],
+    }
+
+
+def _label_report(argv: list[str]) -> int:
+    """``kaleidl label-report``: error-tolerant labeling
+    (kaleidl/kaleidl-py#125) — every element that renders plus the
+    per-element failures, as the conformance report shape (pretty JSON
+    by default) or one ``kind<TAB>…`` line per item with ``--format
+    text``. The report is the result, so the command exits 0 even when
+    ``errors`` is non-empty."""
+    parser = _parser("label-report", LABEL_REPORT_USAGE)
+    parser.add_argument("--catalog", metavar="FILE")
+    parser.add_argument("--format")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--compiled", action="store_true")
+    parser.add_argument("paths", nargs="*", metavar="PATH")
+    args = parser.parse_args(argv)
+    if len(args.paths) < 2:
+        raise _usage_failure(LABEL_REPORT_USAGE)
+    profile_path, document_path = args.paths[0], args.paths[1]
+    fmt = _output_format(
+        args, "json", ("json", "text"), LABEL_REPORT_USAGE
+    )
+
+    profile = _load_profile_arg(profile_path, args.compiled)
+    root = _read_document(document_path)
+    catalog = _read_json(args.catalog) if args.catalog else {}
+    report = Engine(profile, catalog).label_report(_build_element(root))
+    if fmt == "text":
+        for element_id, label in (
+            report.result.labels_by_element_id().items()
+        ):
+            print(
+                f"label\t{element_id}\t{label.value}\t{label.reference}"
+            )
+        for element_id, anchor in (
+            report.result.anchors_by_element_id().items()
+        ):
+            print(f"anchor\t{element_id}\t{anchor}")
+        for error in report.errors:
+            print("\t".join([
+                "error",
+                _text_value(error.element),
+                error.code,
+                error.message,
+            ]))
+    else:
+        print(json.dumps(
+            _label_report_dict(report),
+            ensure_ascii=False,
+            indent=2,
+        ))
     return 0
 
 
@@ -821,6 +911,8 @@ def run(argv: list[str]) -> int:
     try:
         if command == "label":
             return _label(rest)
+        if command == "label-report":
+            return _label_report(rest)
         if command == "verify":
             return _verify(rest)
         if command == "compile":

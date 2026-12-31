@@ -6,6 +6,21 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: CLI `kaleidl label-report [--catalog FILE] [--format json|text]
+  [--json] [--compiled] PROFILE DOCUMENT` (also `python -m kaleidl
+  label-report`, kaleidl/kaleidl-py#125): error-tolerant labeling
+  through `Engine.label_report` — prints the conformance report shape
+  `{"labels": {id: {assignment, reference}}, "anchors": {id: anchor},
+  "errors": [{element, code, message}]}` as pretty JSON with a trailing
+  newline (labels and anchors keyed by element id in document order,
+  errors in document/plan order, `element` null when the failure names
+  none), or one `kind<TAB>…` line per item with `--format text`
+  (`label`/`anchor` lines for the rendered elements, then `error` lines);
+  `--catalog FILE` passes a host label vocabulary and `--compiled` reads
+  a compiled profile as for `label`. Exits 0 even when `errors` is
+  non-empty; usage errors exit 2 and profile/document load failures exit
+  1 like `label`.
+
 - Added: the Metanorma flavor profile corpus (kaleidl/kaleidl-testsuite#133,
   kaleidl/kaleidl-py#121): `flavors()` returns the 36 real flavor
   profiles embedded verbatim from the testsuite's `data/flavors.json`

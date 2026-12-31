@@ -1,7 +1,8 @@
 """The ``kaleidl`` command line (kaleidl/kaleidl-py#104): the console
 script and ``python -m kaleidl``, mirroring kaleidl-ruby's CLI —
-``label``, ``verify``, ``compile``, ``to-lml``, ``validate`` and ``lint``
-(with ``--json`` / ``--sarif``), plus ``version`` and ``help``.
+``label``, ``label-report``, ``verify``, ``compile``, ``to-lml``,
+``validate`` and ``lint`` (with ``--json`` / ``--sarif``), plus
+``version`` and ``help``.
 
 Every test drives the real CLI over the vendored vectors (no mocks).
 """
@@ -592,6 +593,10 @@ def test_help_prints_the_usage(capsys):
         assert status == 0
         assert out.startswith("usage: kaleidl <command> [options] [args]\n")
         assert "lint [--format text|json|sarif]" in out
+        assert (
+            "label-report [--catalog FILE] [--format json|text] [--json] "
+            "[--compiled] PROFILE DOCUMENT" in out
+        )
         assert "profile list [--conventions|--flavors] [--json]" in out
         assert "init <convention> [--format lml|yaml] [--out FILE]" in out
         assert "init --flavor <id> [--format lml|yaml] [--out FILE]" in out
@@ -615,8 +620,8 @@ def test_no_or_unknown_command_is_a_usage_error(capsys):
 @pytest.mark.parametrize(
     "command",
     [
-        "label", "verify", "compile", "to-lml", "validate", "lint",
-        "diff", "lint-document", "profile", "init",
+        "label", "label-report", "verify", "compile", "to-lml", "validate",
+        "lint", "diff", "lint-document", "profile", "init",
     ],
 )
 def test_each_command_requires_its_arguments(capsys, command):
@@ -1161,3 +1166,327 @@ instances:
         "assignment", "reference", "hierarchical",
         "sequence_value", "position", "labeller_id", "anchor",
     ]
+
+
+# --- label-report (kaleidl/kaleidl-py#125) ----------------------------------
+
+SEQ_EXHAUSTED_PROFILE = """
+schema: mn112/1
+instances:
+- name: DocContext
+  type: LabelContext
+  properties: { name: document }
+- name: T
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: Alpha
+  type: CharacterSequence
+  properties:
+    characters: [A]
+    expansion_rule: none
+- name: L
+  type: Labeller
+  properties:
+    id: l
+    sequence: {ref: Alpha}
+    context: {ref: DocContext}
+    type: clause
+    template: [ref: T]
+"""
+
+
+def test_label_report_prints_the_conformance_report_for_the_vector(capsys):
+    args = (
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    status, out, err = run_cli(capsys, *args)
+    expected = read_json(EXPECTED / "label-report.json")
+    assert status == 0
+    assert err == ""
+    assert out.endswith("\n") and not out.endswith("\n\n")
+    assert json.loads(out) == expected
+    # Pretty JSON, the exact bytes of the conformance vector's expected
+    # file.
+    assert out == json.dumps(expected, ensure_ascii=False, indent=2) + "\n"
+    report = json.loads(out)
+    assert list(report) == ["labels", "anchors", "errors"]
+    assert list(report["labels"]) == ["c1", "n1", "r_good", "c2"]
+    assert list(report["anchors"]) == ["c1", "n1", "r_good", "c2"]
+    assert [error["element"] for error in report["errors"]] == [
+        "r_no_target", "r_dangling",
+    ]
+    # --json selects the same (default) format.
+    status_json, out_json, err_json = run_cli(
+        capsys, "label-report", "--json", *args[1:]
+    )
+    assert status_json == 0
+    assert err_json == ""
+    assert out_json == out
+    # --format json names the default format.
+    status_format, out_format, _ = run_cli(
+        capsys, "label-report", "--format", "json", *args[1:]
+    )
+    assert status_format == 0
+    assert out_format == out
+
+
+def test_label_report_exits_0_when_errors_are_reported(capsys):
+    # The vector's report carries two errors and the command still
+    # exits 0: the report is the result.
+    status, out, _ = run_cli(
+        capsys,
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    assert status == 0
+    assert len(json.loads(out)["errors"]) == 2
+
+
+def test_label_report_maps_a_planning_failure_to_a_null_element_error(
+    capsys, tmp_path
+):
+    profile = write_text(tmp_path / "exhausted.yaml", SEQ_EXHAUSTED_PROFILE)
+    document = write_json(tmp_path / "doc.json", {
+        "root": {
+            "type": "document",
+            "id": "doc",
+            "context": "DocContext",
+            "children": [
+                {"type": "clause", "id": "a"},
+                {"type": "clause", "id": "b"},
+            ],
+        },
+    })
+    status, out, err = run_cli(capsys, "label-report", profile, document)
+    assert status == 0
+    assert err == ""
+    expected = {
+        "labels": {},
+        "anchors": {},
+        "errors": [{
+            "element": None,
+            "code": "KALEIDL_SEQUENCE_EXHAUSTED",
+            "message": (
+                "sequence exhausted at position 2 (expansion_rule none)"
+            ),
+        }],
+    }
+    assert json.loads(out) == expected
+    # A null element renders as an empty text field.
+    status_text, out_text, _ = run_cli(
+        capsys, "label-report", "--format", "text", profile, document
+    )
+    assert status_text == 0
+    assert out_text == (
+        "error\t\tKALEIDL_SEQUENCE_EXHAUSTED\t"
+        "sequence exhausted at position 2 (expansion_rule none)\n"
+    )
+
+
+def test_label_report_reads_a_compiled_profile(capsys, tmp_path):
+    compiled = tmp_path / "anchors.compiled.json"
+    status, _, _ = run_cli(
+        capsys,
+        "compile",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(compiled),
+    )
+    assert status == 0
+    status_default, default_out, _ = run_cli(
+        capsys,
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    status_compiled, compiled_out, compiled_err = run_cli(
+        capsys,
+        "label-report",
+        "--compiled",
+        str(compiled),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    assert status_default == status_compiled == 0
+    assert compiled_err == ""
+    assert compiled_out == default_out
+
+
+def test_label_report_reads_an_lml_profile_and_a_catalog(capsys):
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        "--catalog",
+        str(DOCUMENTS / "labels-fr.json"),
+        str(PROFILES / "vocab-label-style.lml"),
+        str(DOCUMENTS / "vocab-tree.json"),
+    )
+    assert status == 0
+    assert err == ""
+    report = json.loads(out)
+    assert report["labels"] == read_json(
+        EXPECTED / "vocab-tree-labels-fr.json"
+    )
+    assert report["anchors"] == {}
+    assert report["errors"] == []
+
+
+def test_label_report_text_format_prints_labels_anchors_then_errors(capsys):
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        "--format",
+        "text",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    assert status == 0
+    assert err == ""
+    assert out == (
+        "label\tc1\t1\tClause 1\n"
+        "label\tn1\tNOTE\tNOTE\n"
+        "label\tr_good\tsee Clause 2\tsee Clause 2\n"
+        "label\tc2\t2\tClause 2\n"
+        "anchor\tc1\tclause-1\n"
+        "anchor\tn1\tnote-1\n"
+        "anchor\tr_good\tref-2\n"
+        "anchor\tc2\tclause-2\n"
+        "error\tr_no_target\tKALEIDL_RESOLUTION_ERROR\t"
+        'template "see %target" uses %target but the element has no target\n'
+        "error\tr_dangling\tKALEIDL_RESOLUTION_ERROR\t"
+        'target reference names no labeled element: "ghost"\n'
+    )
+
+
+def test_label_report_accepts_a_bare_element_document(capsys, tmp_path):
+    document = read_json(DOCUMENTS / "label-report-tree.json")
+    bare = write_json(tmp_path / "bare.json", document["root"])
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+        bare,
+    )
+    assert status == 0
+    assert err == ""
+    assert json.loads(out) == read_json(EXPECTED / "label-report.json")
+
+
+def test_label_report_usage_and_format_errors(capsys, tmp_path):
+    status, out, err = run_cli(capsys, "label-report")
+    assert status == 2
+    assert out == ""
+    assert err == (
+        "kaleidl: usage: kaleidl label-report [--catalog FILE] "
+        "[--format json|text] [--json] [--compiled] PROFILE DOCUMENT\n"
+    )
+    status_one, out_one, err_one = run_cli(
+        capsys,
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+    )
+    assert status_one == 2
+    assert out_one == ""
+    assert err_one == err
+    status_bad, out_bad, err_bad = run_cli(
+        capsys,
+        "label-report",
+        "--format",
+        "yaml",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    assert status_bad == 1
+    assert out_bad == ""
+    assert err_bad == "kaleidl: invalid argument: --format yaml\n"
+    status_unknown, out_unknown, err_unknown = run_cli(
+        capsys,
+        "label-report",
+        "--bogus",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    assert status_unknown == 2
+    assert out_unknown == ""
+    assert err_unknown.startswith("kaleidl: ")
+
+
+def test_label_report_load_failures_exit_1(capsys, tmp_path):
+    missing = tmp_path / "missing.yaml"
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        str(missing),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    assert status == 1
+    assert out == ""
+    assert err.startswith("kaleidl: ")
+    assert missing.name in err
+
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(tmp_path / "missing.json"),
+    )
+    assert status == 1
+    assert out == ""
+    assert err.startswith("kaleidl: ")
+
+    bad_profile = tmp_path / "bad.yaml"
+    bad_profile.write_text("not: [valid", encoding="utf-8")
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        str(bad_profile),
+        str(DOCUMENTS / "label-report-tree.json"),
+    )
+    assert status == 1
+    assert out == ""
+    assert err.startswith("kaleidl: ")
+
+    bad_document = tmp_path / "bad-document.json"
+    bad_document.write_text("{not json", encoding="utf-8")
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+        str(bad_document),
+    )
+    assert status == 1
+    assert out == ""
+    assert err.startswith("kaleidl: ")
+
+    not_an_element = write_json(tmp_path / "list.json", ["not", "an element"])
+    status, out, err = run_cli(
+        capsys,
+        "label-report",
+        str(PROFILES / "anchors_label_style.yaml"),
+        not_an_element,
+    )
+    assert status == 1
+    assert out == ""
+    assert err == "kaleidl: a document element is a JSON object with a type\n"
+
+
+def test_python_dash_m_kaleidl_label_report():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "kaleidl",
+            "label-report",
+            str(PROFILES / "anchors_label_style.yaml"),
+            str(DOCUMENTS / "label-report-tree.json"),
+        ],
+        capture_output=True,
+        text=True,
+        cwd=str(VECTORS.parent),
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    assert json.loads(result.stdout) == read_json(
+        EXPECTED / "label-report.json"
+    )
