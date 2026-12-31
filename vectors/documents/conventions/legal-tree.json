@@ -1,0 +1,92 @@
+{
+  "name": "legal-tree",
+  "description": "Legal/regulatory convention walk: Title I with Chapter 1, Part 1 and two sections (§ 1, § 2); the first section nests a (a) subsection holding a (1) paragraph with a (i) subparagraph and a forward citation to § 2(a) (see section 2(a)), a second (2) paragraph and a (b) subsection; a second title (Title II) restarts its Chapter 1, Part 1 and § 1; reference forms read section N, section N(a), section N(a)(1), section N(a)(1)(i).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "title",
+        "id": "t1",
+        "context": "TitleContext",
+        "children": [
+          {
+            "type": "chapter",
+            "id": "ch1",
+            "context": "ChapterContext",
+            "children": [
+              {
+                "type": "part",
+                "id": "pt1",
+                "context": "PartContext",
+                "children": [
+                  {
+                    "type": "section",
+                    "id": "s1",
+                    "context": "SectionContext",
+                    "children": [
+                      {
+                        "type": "subsection",
+                        "id": "s1_a",
+                        "children": [
+                          {
+                            "type": "paragraph",
+                            "id": "s1_a_1",
+                            "children": [
+                              { "type": "subparagraph", "id": "s1_a_1_i" },
+                              { "type": "citation", "id": "s1_a_1_cite", "target": "s2_a" }
+                            ]
+                          },
+                          { "type": "paragraph", "id": "s1_a_2" }
+                        ]
+                      },
+                      { "type": "subsection", "id": "s1_b" }
+                    ]
+                  },
+                  {
+                    "type": "section",
+                    "id": "s2",
+                    "context": "SectionContext",
+                    "children": [
+                      { "type": "subsection", "id": "s2_a" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "title",
+        "id": "t2",
+        "context": "TitleContext",
+        "children": [
+          {
+            "type": "chapter",
+            "id": "ch2",
+            "context": "ChapterContext",
+            "children": [
+              {
+                "type": "part",
+                "id": "pt2",
+                "context": "PartContext",
+                "children": [
+                  {
+                    "type": "section",
+                    "id": "s3",
+                    "context": "SectionContext",
+                    "children": [
+                      { "type": "subsection", "id": "s3_a" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

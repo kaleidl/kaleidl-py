@@ -1,0 +1,205 @@
+# Markdown / technical documentation label style, in YAML (mn112/1).
+# Equivalent realization of markdown_docs_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: MarkdownDocsLabelStyle
+  type: LabelStyle
+  properties:
+    name: Markdown Docs Label Style
+    definition: "Markdown and technical documentation numbering: four heading levels (1, 1.1, 1.1.1, 1.1.1.1), figures, tables, code listings (Listing 1), equations (1) and target-rendered cross-references."
+    labellers:
+    - id:heading1_labeller
+    - id:heading2_labeller
+    - id:heading3_labeller
+    - id:heading4_labeller
+    - id:figure_labeller
+    - id:table_labeller
+    - id:listing_labeller
+    - id:equation_labeller
+    - id:xref_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    templates:
+    - ref: Heading1LabelTemplate
+    - ref: Heading2LabelTemplate
+    - ref: Heading3LabelTemplate
+    - ref: Heading4LabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: ListingLabelTemplate
+    - ref: EquationLabelTemplate
+    - ref: EquationGlobalLabelTemplate
+    - ref: XrefLabelTemplate
+    contexts:
+    - ref: DocumentContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for a Markdown or technical document
+- name: Heading1LabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The first-level heading number
+- name: Heading2LabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The second-level heading number
+- name: Heading3LabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The third-level heading number
+- name: Heading4LabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: The fourth-level heading number
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Figure %n"
+    definition: The continuous figure designation
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Table %n"
+    definition: The continuous table designation
+- name: ListingLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Listing %n"
+    definition: The continuous code listing designation
+- name: EquationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "(%n)"
+    definition: The parenthesized equation designation
+- name: EquationGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Equation (%n)"
+    definition: The equation reference form
+- name: XrefLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%target"
+    definition: A cross-reference rendered as the target's reference form
+- name: Heading1Labeller
+  type: Labeller
+  properties:
+    id: heading1_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: heading1
+    template:
+    - ref: Heading1LabelTemplate
+    definition: Labeller for top-level headings
+- name: Heading2Labeller
+  type: Labeller
+  properties:
+    id: heading2_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    parent:
+      ref: Heading1Labeller
+    type: heading2
+    template:
+    - ref: Heading2LabelTemplate
+    definition: Labeller for second-level headings
+- name: Heading3Labeller
+  type: Labeller
+  properties:
+    id: heading3_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    parent:
+      ref: Heading2Labeller
+    type: heading3
+    template:
+    - ref: Heading3LabelTemplate
+    definition: Labeller for third-level headings
+- name: Heading4Labeller
+  type: Labeller
+  properties:
+    id: heading4_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    parent:
+      ref: Heading3Labeller
+    type: heading4
+    template:
+    - ref: Heading4LabelTemplate
+    definition: Labeller for fourth-level headings
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: figure
+    template:
+    - ref: FigureLabelTemplate
+    definition: Labeller for figures
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: table
+    template:
+    - ref: TableLabelTemplate
+    definition: Labeller for tables
+- name: ListingLabeller
+  type: Labeller
+  properties:
+    id: listing_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: listing
+    template:
+    - ref: ListingLabelTemplate
+    definition: Labeller for code listings
+- name: EquationLabeller
+  type: Labeller
+  properties:
+    id: equation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: equation
+    template:
+    - ref: EquationLabelTemplate
+    global_template:
+    - ref: EquationGlobalLabelTemplate
+    definition: Labeller for equations
+- name: XrefLabeller
+  type: Labeller
+  properties:
+    id: xref_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: xref
+    template:
+    - ref: XrefLabelTemplate
+    definition: Labeller for cross-references rendered from their target's reference form

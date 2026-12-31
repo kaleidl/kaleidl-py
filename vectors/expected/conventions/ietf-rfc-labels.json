@@ -1,0 +1,66 @@
+{
+  "s1": {
+    "assignment": "1",
+    "reference": "Section 1"
+  },
+  "s1_1": {
+    "assignment": "1.1",
+    "reference": "Section 1.1"
+  },
+  "s1_1_1": {
+    "assignment": "1.1.1",
+    "reference": "Section 1.1.1"
+  },
+  "s1_2": {
+    "assignment": "1.2",
+    "reference": "Section 1.2"
+  },
+  "fig1": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "tab1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "xref1": {
+    "assignment": "Section 2.1",
+    "reference": "Section 2.1"
+  },
+  "s2": {
+    "assignment": "2",
+    "reference": "Section 2"
+  },
+  "s2_1": {
+    "assignment": "2.1",
+    "reference": "Section 2.1"
+  },
+  "fig2": {
+    "assignment": "Figure 2",
+    "reference": "Figure 2"
+  },
+  "app_a": {
+    "assignment": "Appendix A",
+    "reference": "Appendix A"
+  },
+  "app_a_1": {
+    "assignment": "A.1",
+    "reference": "Appendix A.1"
+  },
+  "fig3": {
+    "assignment": "Figure 3",
+    "reference": "Figure 3"
+  },
+  "app_a_2": {
+    "assignment": "A.2",
+    "reference": "Appendix A.2"
+  },
+  "app_b": {
+    "assignment": "Appendix B",
+    "reference": "Appendix B"
+  },
+  "app_b_1": {
+    "assignment": "B.1",
+    "reference": "Appendix B.1"
+  }
+}

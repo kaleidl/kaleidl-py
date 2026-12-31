@@ -1,0 +1,86 @@
+{
+  "name": "book-tree",
+  "description": "Book convention walk: two parts (Part I, Part II), three chapters (Chapter 1 to Chapter 3, continuing across the parts), chapter-scoped sections (Section 1.1, 1.2, 2.1, 3.1), chapter-scoped figures and tables (Figure 1.1, 1.2, 2.1; Table 1.1, 2.1), footnotes restarting per chapter (1, 2 in Chapter 1; 1 in Chapter 2), and a numbered list with two levels (1., 2.; a.).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "part",
+        "id": "p1",
+        "children": [
+          {
+            "type": "chapter",
+            "id": "ch1",
+            "context": "ChapterContext",
+            "children": [
+              {
+                "type": "section",
+                "id": "ch1_s1",
+                "children": [
+                  { "type": "figure", "id": "ch1_fig1" },
+                  { "type": "table", "id": "ch1_tab1" },
+                  { "type": "footnote", "id": "ch1_fn1" },
+                  {
+                    "type": "list",
+                    "id": "ch1_list",
+                    "context": "ListContext",
+                    "children": [
+                      {
+                        "type": "list_item_level1",
+                        "id": "li1",
+                        "children": [
+                          { "type": "list_item_level2", "id": "li1_a" }
+                        ]
+                      },
+                      { "type": "list_item_level1", "id": "li2" }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "id": "ch1_s2",
+                "children": [
+                  { "type": "footnote", "id": "ch1_fn2" }
+                ]
+              },
+              { "type": "figure", "id": "ch1_fig2" }
+            ]
+          },
+          {
+            "type": "chapter",
+            "id": "ch2",
+            "context": "ChapterContext",
+            "children": [
+              {
+                "type": "section",
+                "id": "ch2_s1",
+                "children": [
+                  { "type": "footnote", "id": "ch2_fn1" },
+                  { "type": "table", "id": "ch2_tab1" },
+                  { "type": "figure", "id": "ch2_fig1" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "part",
+        "id": "p2",
+        "children": [
+          {
+            "type": "chapter",
+            "id": "ch3",
+            "context": "ChapterContext",
+            "children": [
+              { "type": "section", "id": "ch3_s1" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

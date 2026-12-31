@@ -1,0 +1,143 @@
+# Anchors (kaleidl/kaleidl-rs#136), in YAML (mn112/1). Equivalent
+# realization of anchors_label_style.lml (the SSOT): a clause anchors
+# its hierarchical path (`clause-%h`); notes count per clause through
+# the clause context, so the second clause renders the same base
+# anchors again and the engine suffixes the collisions (`note-1-2`,
+# `note-2-2`); an example declares an empty anchor pattern (no anchor,
+# no error); a subclause declares no anchor; a reference anchors from
+# its target's hierarchical path (`ref-%target_h`).
+schema: mn112/1
+instances:
+- name: AnchorsLabelStyle
+  type: LabelStyle
+  properties:
+    name: Anchors Label Style
+    definition: "A style whose labellers exercise anchors: hierarchical clause anchors, a per-clause resetting note sequence with collision suffixing, an empty anchor, a labeller without anchor, and a target-derived anchor."
+    labellers:
+    - id:clause_labeller
+    - id:subclause_labeller
+    - id:note_labeller
+    - id:example_labeller
+    - id:reference_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    templates:
+    - ref: ClauseLabelTemplate
+    - ref: ClauseGlobalLabelTemplate
+    - ref: SubclauseLabelTemplate
+    - ref: NoteLabelTemplate
+    - ref: ExampleLabelTemplate
+    - ref: ReferenceLabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: ClauseContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context
+- name: ClauseContext
+  type: LabelContext
+  properties:
+    name: clause
+    parent:
+      ref: DocumentContext
+    definition: "Context of one clause: the note sequence restarts in every clause"
+- name: ClauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The bare clause value
+- name: ClauseGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Clause %n"
+    definition: The clause reference form carries the term word
+- name: SubclauseLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%pn.%n"
+    definition: A dotted descendant
+- name: NoteLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: NOTE
+    definition: "A note label: the sequence is consumed by the anchor, not the template"
+- name: ExampleLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: EXAMPLE
+    definition: An example label
+- name: ReferenceLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "see %target"
+    definition: A reference renders its target's reference form
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: clause
+    template:
+    - ref: ClauseLabelTemplate
+    global_template:
+    - ref: ClauseGlobalLabelTemplate
+    anchor: clause-%h
+    definition: Clauses anchor their hierarchical path
+- name: SubclauseLabeller
+  type: Labeller
+  properties:
+    id: subclause_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    parent:
+      ref: ClauseLabeller
+    type: subclause
+    template:
+    - ref: SubclauseLabelTemplate
+    definition: "Declares no anchor: its elements get no anchor"
+- name: NoteLabeller
+  type: Labeller
+  properties:
+    id: note_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    type: note
+    template:
+    - ref: NoteLabelTemplate
+    anchor: note-%n
+    definition: "Notes count per clause: the second clause renders the same base anchors, which collide and are suffixed"
+- name: ExampleLabeller
+  type: Labeller
+  properties:
+    id: example_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    type: example
+    template:
+    - ref: ExampleLabelTemplate
+    anchor: ""
+    definition: "An anchor pattern that renders empty: the element gets no anchor and no error"
+- name: ReferenceLabeller
+  type: Labeller
+  properties:
+    id: reference_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ClauseContext
+    type: reference
+    template:
+    - ref: ReferenceLabelTemplate
+    anchor: ref-%target_h
+    definition: A reference anchors from its target's hierarchical path

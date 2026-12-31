@@ -1,0 +1,82 @@
+{
+  "p1": {
+    "assignment": "Part I",
+    "reference": "Part I"
+  },
+  "ch1": {
+    "assignment": "Chapter 1",
+    "reference": "Chapter 1"
+  },
+  "ch1_s1": {
+    "assignment": "Section 1.1",
+    "reference": "Section 1.1"
+  },
+  "ch1_fig1": {
+    "assignment": "Figure 1.1",
+    "reference": "Figure 1.1"
+  },
+  "ch1_tab1": {
+    "assignment": "Table 1.1",
+    "reference": "Table 1.1"
+  },
+  "ch1_fn1": {
+    "assignment": "1",
+    "reference": "1"
+  },
+  "li1": {
+    "assignment": "1.",
+    "reference": "1."
+  },
+  "li1_a": {
+    "assignment": "a.",
+    "reference": "a."
+  },
+  "li2": {
+    "assignment": "2.",
+    "reference": "2."
+  },
+  "ch1_s2": {
+    "assignment": "Section 1.2",
+    "reference": "Section 1.2"
+  },
+  "ch1_fn2": {
+    "assignment": "2",
+    "reference": "2"
+  },
+  "ch1_fig2": {
+    "assignment": "Figure 1.2",
+    "reference": "Figure 1.2"
+  },
+  "ch2": {
+    "assignment": "Chapter 2",
+    "reference": "Chapter 2"
+  },
+  "ch2_s1": {
+    "assignment": "Section 2.1",
+    "reference": "Section 2.1"
+  },
+  "ch2_fn1": {
+    "assignment": "1",
+    "reference": "1"
+  },
+  "ch2_tab1": {
+    "assignment": "Table 2.1",
+    "reference": "Table 2.1"
+  },
+  "ch2_fig1": {
+    "assignment": "Figure 2.1",
+    "reference": "Figure 2.1"
+  },
+  "p2": {
+    "assignment": "Part II",
+    "reference": "Part II"
+  },
+  "ch3": {
+    "assignment": "Chapter 3",
+    "reference": "Chapter 3"
+  },
+  "ch3_s1": {
+    "assignment": "Section 3.1",
+    "reference": "Section 3.1"
+  }
+}

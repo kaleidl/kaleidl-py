@@ -1,0 +1,156 @@
+// Patent label style, in LML (the SSOT; the YAML realization derives the
+// same instance data). Representative starting point for patent
+// application numbering: sequentially numbered claims ("claim 1"),
+// dependent-claim cross-references rendered from their target claim
+// through %target ("according to claim 1", "claim 1"), drawing figures
+// ("FIG. 1"), tables, embodiments, examples and reference signs (the
+// tree supplies the explicit reference numerals). Not a normative
+// reproduction of any patent office's drafting rules.
+
+LabelStyle "PatentLabelStyle" {
+  name = "Patent Label Style"
+  definition "Patent application numbering: numbered claims with dependent-claim cross-references (according to %target), FIG. drawings, tables, embodiments, examples and reference signs."
+  labellers = [
+    "id:claim_labeller",
+    "id:claim_reference_labeller",
+    "id:claim_citation_labeller",
+    "id:figure_labeller",
+    "id:table_labeller",
+    "id:embodiment_labeller",
+    "id:example_labeller",
+    "id:reference_sign_labeller"
+  ]
+  sequences = [
+    ref:(DecimalNumericSequence)
+  ]
+  templates = [
+    ref:(ClaimLabelTemplate),
+    ref:(ClaimReferenceLabelTemplate),
+    ref:(ClaimCitationLabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(EmbodimentLabelTemplate),
+    ref:(ExampleLabelTemplate),
+    ref:(ReferenceSignLabelTemplate)
+  ]
+  contexts = [
+    ref:(DocumentContext)
+  ]
+}
+
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for a patent application"
+}
+
+LabelTemplate "ClaimLabelTemplate" {
+  pattern = "claim %n"
+  definition "The numbered claim designation and reference form"
+}
+
+LabelTemplate "ClaimReferenceLabelTemplate" {
+  pattern = "according to %target"
+  definition "A dependent-claim cross-reference to its target claim"
+}
+
+LabelTemplate "ClaimCitationLabelTemplate" {
+  pattern = "%target"
+  definition "A bare citation of another claim, rendered as the target's reference form"
+}
+
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "FIG. %n"
+  definition "The patent drawing figure designation"
+}
+
+LabelTemplate "TableLabelTemplate" {
+  pattern = "Table %n"
+  definition "The table designation"
+}
+
+LabelTemplate "EmbodimentLabelTemplate" {
+  pattern = "Embodiment %n"
+  definition "The embodiment designation"
+}
+
+LabelTemplate "ExampleLabelTemplate" {
+  pattern = "Example %n"
+  definition "The example designation"
+}
+
+LabelTemplate "ReferenceSignLabelTemplate" {
+  pattern = "%n"
+  definition "The explicit reference sign numeral"
+}
+
+Labeller "ClaimLabeller" {
+  id = "claim_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "claim"
+  template = ref:(ClaimLabelTemplate)
+  definition "Labeller for the sequentially numbered claims"
+}
+
+Labeller "ClaimReferenceLabeller" {
+  id = "claim_reference_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "claim_reference"
+  template = ref:(ClaimReferenceLabelTemplate)
+  definition "Labeller for dependent-claim cross-references"
+}
+
+Labeller "ClaimCitationLabeller" {
+  id = "claim_citation_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "claim_citation"
+  template = ref:(ClaimCitationLabelTemplate)
+  definition "Labeller for a bare citation of another claim"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  definition "Labeller for drawing figures"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  definition "Labeller for tables"
+}
+
+Labeller "EmbodimentLabeller" {
+  id = "embodiment_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "embodiment"
+  template = ref:(EmbodimentLabelTemplate)
+  definition "Labeller for embodiments of the description"
+}
+
+Labeller "ExampleLabeller" {
+  id = "example_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "example"
+  template = ref:(ExampleLabelTemplate)
+  definition "Labeller for examples"
+}
+
+Labeller "ReferenceSignLabeller" {
+  id = "reference_sign_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "reference_sign"
+  template = ref:(ReferenceSignLabelTemplate)
+  definition "Labeller for drawing reference signs (the tree sets their explicit numerals)"
+}

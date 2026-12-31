@@ -1,0 +1,61 @@
+{
+  "name": "ietf-rfc-tree",
+  "description": "IETF RFC convention walk: two numbered sections to the third level (1, 1.1, 1.1.1), continuous figures and tables (Figure 1 through Figure 3 across the body and the appendix), a forward cross-reference to a subsection (Section 2.1), two lettered appendices (Appendix A, Appendix B) with decimal sub-sections (A.1, A.2, B.1) and their reference forms (Appendix A.1).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "section",
+        "id": "s1",
+        "context": "SectionContext",
+        "children": [
+          {
+            "type": "subsection",
+            "id": "s1_1",
+            "children": [
+              { "type": "subsubsection", "id": "s1_1_1" }
+            ]
+          },
+          { "type": "subsection", "id": "s1_2" },
+          { "type": "figure", "id": "fig1" },
+          { "type": "table", "id": "tab1" },
+          { "type": "xref", "id": "xref1", "target": "s2_1" }
+        ]
+      },
+      {
+        "type": "section",
+        "id": "s2",
+        "context": "SectionContext",
+        "children": [
+          { "type": "subsection", "id": "s2_1" },
+          { "type": "figure", "id": "fig2" }
+        ]
+      },
+      {
+        "type": "appendix",
+        "id": "app_a",
+        "context": "AppendixContext",
+        "children": [
+          {
+            "type": "appendix_section",
+            "id": "app_a_1",
+            "children": [
+              { "type": "figure", "id": "fig3" }
+            ]
+          },
+          { "type": "appendix_section", "id": "app_a_2" }
+        ]
+      },
+      {
+        "type": "appendix",
+        "id": "app_b",
+        "context": "AppendixContext",
+        "children": [
+          { "type": "appendix_section", "id": "app_b_1" }
+        ]
+      }
+    ]
+  }
+}

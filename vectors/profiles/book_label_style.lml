@@ -1,0 +1,177 @@
+// Book label style, in LML (the SSOT; the YAML realization derives the
+// same instance data). Representative starting point for book numbering:
+// Roman parts (Part I), chapters (Chapter 1), chapter-scoped sections
+// (Section 1.1), figures and tables numbered within the chapter
+// (Figure 1.1, Table 1.1), footnotes restarting per chapter, and
+// numbered list items to two levels. Not a normative reproduction of
+// any publisher's house style.
+
+LabelStyle "BookLabelStyle" {
+  name = "Book Label Style"
+  definition "Book numbering: Roman parts (Part I), chapters (Chapter 1), chapter-scoped sections, figures and tables (Section 1.1, Figure 1.1, Table 1.1), per-chapter footnotes and numbered list items."
+  labellers = [
+    "id:part_labeller",
+    "id:chapter_labeller",
+    "id:section_labeller",
+    "id:figure_labeller",
+    "id:table_labeller",
+    "id:footnote_labeller",
+    "id:list_item_level1_labeller",
+    "id:list_item_level2_labeller"
+  ]
+  sequences = [
+    ref:(DecimalNumericSequence),
+    ref:(RomanUpperNumericSequence),
+    ref:(AlphaLowerNumericSequence)
+  ]
+  templates = [
+    ref:(PartLabelTemplate),
+    ref:(ChapterLabelTemplate),
+    ref:(SectionLabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(FootnoteLabelTemplate),
+    ref:(ListItemLevel1LabelTemplate),
+    ref:(ListItemLevel2LabelTemplate)
+  ]
+  contexts = [
+    ref:(DocumentContext),
+    ref:(ChapterContext),
+    ref:(ListContext)
+  ]
+}
+
+// Contexts
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for a book"
+}
+
+LabelContext "ChapterContext" {
+  name = "chapter"
+  parent = ref:(DocumentContext)
+  definition "Context for the sections, figures, tables and footnotes of a chapter"
+}
+
+LabelContext "ListContext" {
+  name = "list"
+  parent = ref:(DocumentContext)
+  definition "Context for the items of a numbered list"
+}
+
+// Book structure
+LabelTemplate "PartLabelTemplate" {
+  pattern = "Part %n"
+  definition "The Roman-numbered part designation"
+}
+
+LabelTemplate "ChapterLabelTemplate" {
+  pattern = "Chapter %n"
+  definition "The chapter designation"
+}
+
+LabelTemplate "SectionLabelTemplate" {
+  pattern = "Section %pn.%n"
+  definition "The chapter-scoped section designation"
+}
+
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "Figure %pn.%n"
+  definition "The chapter-scoped figure designation"
+}
+
+LabelTemplate "TableLabelTemplate" {
+  pattern = "Table %pn.%n"
+  definition "The chapter-scoped table designation"
+}
+
+LabelTemplate "FootnoteLabelTemplate" {
+  pattern = "%n"
+  definition "The chapter-scoped footnote designation"
+}
+
+LabelTemplate "ListItemLevel1LabelTemplate" {
+  pattern = "%n."
+  definition "The first-level numbered list item"
+}
+
+LabelTemplate "ListItemLevel2LabelTemplate" {
+  pattern = "%n."
+  definition "The second-level lettered list item"
+}
+
+Labeller "PartLabeller" {
+  id = "part_labeller"
+  sequence = ref:(RomanUpperNumericSequence)
+  context = ref:(DocumentContext)
+  type = "part"
+  template = ref:(PartLabelTemplate)
+  definition "Labeller for Roman-numbered parts"
+}
+
+Labeller "ChapterLabeller" {
+  id = "chapter_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "chapter"
+  template = ref:(ChapterLabelTemplate)
+  definition "Labeller for numbered chapters"
+}
+
+Labeller "SectionLabeller" {
+  id = "section_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ChapterContext)
+  parent = ref:(ChapterLabeller)
+  type = "section"
+  template = ref:(SectionLabelTemplate)
+  definition "Labeller for sections within a chapter"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ChapterContext)
+  parent = ref:(ChapterLabeller)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  definition "Labeller for figures within a chapter"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ChapterContext)
+  parent = ref:(ChapterLabeller)
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  definition "Labeller for tables within a chapter"
+}
+
+Labeller "FootnoteLabeller" {
+  id = "footnote_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ChapterContext)
+  type = "footnote"
+  template = ref:(FootnoteLabelTemplate)
+  definition "Labeller for footnotes (numbered within the chapter)"
+}
+
+Labeller "ListItemLevel1Labeller" {
+  id = "list_item_level1_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(ListContext)
+  type = "list_item_level1"
+  template = ref:(ListItemLevel1LabelTemplate)
+  definition "Labeller for numbered list items"
+}
+
+Labeller "ListItemLevel2Labeller" {
+  id = "list_item_level2_labeller"
+  sequence = ref:(AlphaLowerNumericSequence)
+  context = ref:(ListContext)
+  parent = ref:(ListItemLevel1Labeller)
+  type = "list_item_level2"
+  template = ref:(ListItemLevel2LabelTemplate)
+  definition "Labeller for lettered list items within a numbered item"
+}

@@ -1,0 +1,51 @@
+{
+  "name": "patents-tree",
+  "description": "Patent convention walk: two drawing figures (FIG. 1, FIG. 2) with explicit reference signs (10, 12), two embodiments with a table and examples, a forward claim citation rendered from its target (claim 1), and three claims (claim 1, claim 2, claim 3) whose dependent-claim cross-references render their target claims (according to claim 1, according to claim 2).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "figure",
+        "id": "fig1",
+        "children": [
+          { "type": "reference_sign", "id": "rs1", "number": "10" },
+          { "type": "reference_sign", "id": "rs2", "number": "12" }
+        ]
+      },
+      { "type": "figure", "id": "fig2" },
+      {
+        "type": "embodiment",
+        "id": "emb1",
+        "children": [
+          { "type": "table", "id": "tab1" },
+          { "type": "example", "id": "ex1" },
+          { "type": "claim_citation", "id": "cit1", "target": "c1" }
+        ]
+      },
+      {
+        "type": "embodiment",
+        "id": "emb2",
+        "children": [
+          { "type": "example", "id": "ex2" }
+        ]
+      },
+      { "type": "claim", "id": "c1" },
+      {
+        "type": "claim",
+        "id": "c2",
+        "children": [
+          { "type": "claim_reference", "id": "cr1", "target": "c1" }
+        ]
+      },
+      {
+        "type": "claim",
+        "id": "c3",
+        "children": [
+          { "type": "claim_reference", "id": "cr2", "target": "c2" }
+        ]
+      }
+    ]
+  }
+}

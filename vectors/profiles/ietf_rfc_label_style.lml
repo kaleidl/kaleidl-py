@@ -1,0 +1,204 @@
+// IETF RFC label style, in LML (the SSOT; the YAML realization derives
+// the same instance data). Representative starting point for IETF RFC
+// numbering (RFC 7322, RFC 7991): decimal sections to three levels,
+// lettered appendices with decimal sub-sections, continuous figure and
+// table numbering, and "Section N"/"Appendix A" reference forms. Not a
+// normative reproduction of the RFC Style Guide.
+
+LabelStyle "IETFRFCLabelStyle" {
+  name = "IETF RFC Label Style"
+  definition "IETF RFC numbering: decimal sections (1, 1.1, 1.1.1), lettered appendices (Appendix A, A.1), continuous figures and tables, and Section/Appendix references."
+  labellers = [
+    "id:section_labeller",
+    "id:subsection_labeller",
+    "id:subsubsection_labeller",
+    "id:appendix_labeller",
+    "id:appendix_section_labeller",
+    "id:figure_labeller",
+    "id:table_labeller",
+    "id:xref_labeller"
+  ]
+  sequences = [
+    ref:(DecimalNumericSequence),
+    ref:(AlphaUpperNumericSequence)
+  ]
+  templates = [
+    ref:(SectionLabelTemplate),
+    ref:(SectionGlobalLabelTemplate),
+    ref:(SubsectionLabelTemplate),
+    ref:(SubsectionGlobalLabelTemplate),
+    ref:(SubsubsectionLabelTemplate),
+    ref:(SubsubsectionGlobalLabelTemplate),
+    ref:(AppendixLabelTemplate),
+    ref:(AppendixSectionLabelTemplate),
+    ref:(AppendixSectionGlobalLabelTemplate),
+    ref:(FigureLabelTemplate),
+    ref:(TableLabelTemplate),
+    ref:(XrefLabelTemplate)
+  ]
+  contexts = [
+    ref:(DocumentContext),
+    ref:(SectionContext),
+    ref:(AppendixContext)
+  ]
+}
+
+// Contexts
+LabelContext "DocumentContext" {
+  name = "document"
+  definition "Top-level document context for an RFC"
+}
+
+LabelContext "SectionContext" {
+  name = "section"
+  parent = ref:(DocumentContext)
+  definition "Context for the sub-levels of a numbered section"
+}
+
+LabelContext "AppendixContext" {
+  name = "appendix"
+  parent = ref:(DocumentContext)
+  definition "Context for the sections of an appendix"
+}
+
+// Sections: 1, 1.1, 1.1.1
+LabelTemplate "SectionLabelTemplate" {
+  pattern = "%n"
+  definition "The section number"
+}
+
+LabelTemplate "SectionGlobalLabelTemplate" {
+  pattern = "Section %n"
+  definition "The section reference form"
+}
+
+LabelTemplate "SubsectionLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The subsection number under its section"
+}
+
+LabelTemplate "SubsectionGlobalLabelTemplate" {
+  pattern = "Section %pn.%n"
+  definition "The subsection reference form"
+}
+
+LabelTemplate "SubsubsectionLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The subsubsection number under its subsection"
+}
+
+LabelTemplate "SubsubsectionGlobalLabelTemplate" {
+  pattern = "Section %pn.%n"
+  definition "The subsubsection reference form"
+}
+
+// Appendices: Appendix A, A.1 (reference Appendix A.1)
+LabelTemplate "AppendixLabelTemplate" {
+  pattern = "Appendix %n"
+  definition "The lettered appendix designation"
+}
+
+LabelTemplate "AppendixSectionLabelTemplate" {
+  pattern = "%pn.%n"
+  definition "The section number within its appendix"
+}
+
+LabelTemplate "AppendixSectionGlobalLabelTemplate" {
+  pattern = "Appendix %pn.%n"
+  definition "The appendix section reference form"
+}
+
+// Figures, tables and cross-references
+LabelTemplate "FigureLabelTemplate" {
+  pattern = "Figure %n"
+  definition "The continuous figure designation"
+}
+
+LabelTemplate "TableLabelTemplate" {
+  pattern = "Table %n"
+  definition "The continuous table designation"
+}
+
+LabelTemplate "XrefLabelTemplate" {
+  pattern = "%target"
+  definition "A cross-reference rendered as the target's reference form"
+}
+
+Labeller "SectionLabeller" {
+  id = "section_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "section"
+  template = ref:(SectionLabelTemplate)
+  global_template = ref:(SectionGlobalLabelTemplate)
+  definition "Labeller for top-level sections"
+}
+
+Labeller "SubsectionLabeller" {
+  id = "subsection_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(SectionContext)
+  parent = ref:(SectionLabeller)
+  type = "subsection"
+  template = ref:(SubsectionLabelTemplate)
+  global_template = ref:(SubsectionGlobalLabelTemplate)
+  definition "Labeller for subsections within a section"
+}
+
+Labeller "SubsubsectionLabeller" {
+  id = "subsubsection_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(SectionContext)
+  parent = ref:(SubsectionLabeller)
+  type = "subsubsection"
+  template = ref:(SubsubsectionLabelTemplate)
+  global_template = ref:(SubsubsectionGlobalLabelTemplate)
+  definition "Labeller for subsubsections within a subsection"
+}
+
+Labeller "AppendixLabeller" {
+  id = "appendix_labeller"
+  sequence = ref:(AlphaUpperNumericSequence)
+  context = ref:(DocumentContext)
+  type = "appendix"
+  template = ref:(AppendixLabelTemplate)
+  definition "Labeller for lettered appendices"
+}
+
+Labeller "AppendixSectionLabeller" {
+  id = "appendix_section_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(AppendixContext)
+  parent = ref:(AppendixLabeller)
+  type = "appendix_section"
+  template = ref:(AppendixSectionLabelTemplate)
+  global_template = ref:(AppendixSectionGlobalLabelTemplate)
+  definition "Labeller for sections within an appendix"
+}
+
+Labeller "FigureLabeller" {
+  id = "figure_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "figure"
+  template = ref:(FigureLabelTemplate)
+  definition "Labeller for figures (continuous through the document)"
+}
+
+Labeller "TableLabeller" {
+  id = "table_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "table"
+  template = ref:(TableLabelTemplate)
+  definition "Labeller for tables (continuous through the document)"
+}
+
+Labeller "XrefLabeller" {
+  id = "xref_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(DocumentContext)
+  type = "xref"
+  template = ref:(XrefLabelTemplate)
+  definition "Labeller for cross-references rendered from their target's reference form"
+}

@@ -1,0 +1,51 @@
+{
+  "name": "markdown-docs-tree",
+  "description": "Markdown/technical documentation convention walk: two top-level headings with nested heading levels through 1.1.1.1 and 2.1, continuous figures, tables and code listings (Figure 1, Figure 2; Table 1, Table 2; Listing 1, Listing 2), a parenthesized equation with its Equation (1) reference, and a forward cross-reference to a heading rendered from its target (2.1).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "heading1",
+        "id": "h1_1",
+        "children": [
+          {
+            "type": "heading2",
+            "id": "h1_1_1",
+            "children": [
+              {
+                "type": "heading3",
+                "id": "h1_1_1_1",
+                "children": [
+                  { "type": "heading4", "id": "h1_1_1_1_1" }
+                ]
+              },
+              { "type": "figure", "id": "fig1" },
+              { "type": "table", "id": "tab1" },
+              { "type": "listing", "id": "lst1" },
+              { "type": "equation", "id": "eq1" },
+              { "type": "xref", "id": "xref1", "target": "h1_2_1" }
+            ]
+          },
+          { "type": "heading2", "id": "h1_1_2" }
+        ]
+      },
+      {
+        "type": "heading1",
+        "id": "h1_2",
+        "children": [
+          {
+            "type": "heading2",
+            "id": "h1_2_1",
+            "children": [
+              { "type": "listing", "id": "lst2" },
+              { "type": "figure", "id": "fig2" }
+            ]
+          },
+          { "type": "table", "id": "tab2" }
+        ]
+      }
+    ]
+  }
+}

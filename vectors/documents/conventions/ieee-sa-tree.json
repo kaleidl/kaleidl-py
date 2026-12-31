@@ -1,0 +1,55 @@
+{
+  "name": "ieee-sa-tree",
+  "description": "IEEE-SA convention walk: two body clauses to the third level (1, 1.1, 1.1.1), continuous figures and tables, parenthesized equations with Equation (N) references, unnumbered notes whose references carry their clause, two lettered annexes (Annex A, Annex B) with an annex clause (A.1, referenced as Clause A.1) and an annex figure and table (continuous numbering).",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          {
+            "type": "subclause",
+            "id": "c1_1",
+            "children": [
+              { "type": "subsubclause", "id": "c1_1_1" }
+            ]
+          },
+          { "type": "subclause", "id": "c1_2" },
+          { "type": "figure", "id": "fig1" },
+          { "type": "table", "id": "tab1" },
+          { "type": "equation", "id": "eq1" },
+          { "type": "note", "id": "note1" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "subclause", "id": "c2_1" },
+          { "type": "equation", "id": "eq2" },
+          { "type": "note", "id": "note2" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annex_a",
+        "context": "AnnexContext",
+        "children": [
+          { "type": "clause", "id": "ac1" },
+          { "type": "figure", "id": "fig2" },
+          { "type": "table", "id": "tab2" }
+        ]
+      },
+      {
+        "type": "annex",
+        "id": "annex_b",
+        "context": "AnnexContext"
+      }
+    ]
+  }
+}

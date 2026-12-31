@@ -1,0 +1,172 @@
+# Patent label style, in YAML (mn112/1).
+# Equivalent realization of patents_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: PatentLabelStyle
+  type: LabelStyle
+  properties:
+    name: Patent Label Style
+    definition: "Patent application numbering: numbered claims with dependent-claim cross-references (according to %target), FIG. drawings, tables, embodiments, examples and reference signs."
+    labellers:
+    - id:claim_labeller
+    - id:claim_reference_labeller
+    - id:claim_citation_labeller
+    - id:figure_labeller
+    - id:table_labeller
+    - id:embodiment_labeller
+    - id:example_labeller
+    - id:reference_sign_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    templates:
+    - ref: ClaimLabelTemplate
+    - ref: ClaimReferenceLabelTemplate
+    - ref: ClaimCitationLabelTemplate
+    - ref: FigureLabelTemplate
+    - ref: TableLabelTemplate
+    - ref: EmbodimentLabelTemplate
+    - ref: ExampleLabelTemplate
+    - ref: ReferenceSignLabelTemplate
+    contexts:
+    - ref: DocumentContext
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for a patent application
+- name: ClaimLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "claim %n"
+    definition: The numbered claim designation and reference form
+- name: ClaimReferenceLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "according to %target"
+    definition: A dependent-claim cross-reference to its target claim
+- name: ClaimCitationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%target"
+    definition: "A bare citation of another claim, rendered as the target's reference form"
+- name: FigureLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "FIG. %n"
+    definition: The patent drawing figure designation
+- name: TableLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Table %n"
+    definition: The table designation
+- name: EmbodimentLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Embodiment %n"
+    definition: The embodiment designation
+- name: ExampleLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Example %n"
+    definition: The example designation
+- name: ReferenceSignLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The explicit reference sign numeral
+- name: ClaimLabeller
+  type: Labeller
+  properties:
+    id: claim_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: claim
+    template:
+    - ref: ClaimLabelTemplate
+    definition: Labeller for the sequentially numbered claims
+- name: ClaimReferenceLabeller
+  type: Labeller
+  properties:
+    id: claim_reference_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: claim_reference
+    template:
+    - ref: ClaimReferenceLabelTemplate
+    definition: Labeller for dependent-claim cross-references
+- name: ClaimCitationLabeller
+  type: Labeller
+  properties:
+    id: claim_citation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: claim_citation
+    template:
+    - ref: ClaimCitationLabelTemplate
+    definition: Labeller for a bare citation of another claim
+- name: FigureLabeller
+  type: Labeller
+  properties:
+    id: figure_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: figure
+    template:
+    - ref: FigureLabelTemplate
+    definition: Labeller for drawing figures
+- name: TableLabeller
+  type: Labeller
+  properties:
+    id: table_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: table
+    template:
+    - ref: TableLabelTemplate
+    definition: Labeller for tables
+- name: EmbodimentLabeller
+  type: Labeller
+  properties:
+    id: embodiment_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: embodiment
+    template:
+    - ref: EmbodimentLabelTemplate
+    definition: Labeller for embodiments of the description
+- name: ExampleLabeller
+  type: Labeller
+  properties:
+    id: example_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: example
+    template:
+    - ref: ExampleLabelTemplate
+    definition: Labeller for examples
+- name: ReferenceSignLabeller
+  type: Labeller
+  properties:
+    id: reference_sign_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: DocumentContext
+    type: reference_sign
+    template:
+    - ref: ReferenceSignLabelTemplate
+    definition: Labeller for drawing reference signs (the tree sets their explicit numerals)

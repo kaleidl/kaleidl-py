@@ -1,0 +1,248 @@
+# Legal/regulatory label style, in YAML (mn112/1).
+# Equivalent realization of legal_label_style.lml (the SSOT).
+schema: mn112/1
+instances:
+- name: LegalLabelStyle
+  type: LabelStyle
+  properties:
+    name: Legal Label Style
+    definition: "Legal/regulatory numbering: Title (Roman) -> Chapter -> Part -> Section (§ N) -> (a) -> (1) -> (i), with section-style references."
+    labellers:
+    - id:title_labeller
+    - id:chapter_labeller
+    - id:part_labeller
+    - id:section_labeller
+    - id:subsection_labeller
+    - id:paragraph_labeller
+    - id:subparagraph_labeller
+    - id:citation_labeller
+    sequences:
+    - ref: DecimalNumericSequence
+    - ref: RomanUpperNumericSequence
+    - ref: ParenthesizedAlphaLowerSequence
+    - ref: ParenthesizedNumberSequence
+    - ref: ParenthesizedRomanLowerSequence
+    templates:
+    - ref: TitleLabelTemplate
+    - ref: ChapterLabelTemplate
+    - ref: PartLabelTemplate
+    - ref: SectionLabelTemplate
+    - ref: SectionGlobalLabelTemplate
+    - ref: EnumeratedLabelTemplate
+    - ref: EnumeratedGlobalLabelTemplate
+    - ref: CitationLabelTemplate
+    contexts:
+    - ref: DocumentContext
+    - ref: TitleContext
+    - ref: ChapterContext
+    - ref: PartContext
+    - ref: SectionContext
+- name: ParenthesizedAlphaLowerSequence
+  type: CharacterSequence
+  properties:
+    characters: ["(a)", "(b)", "(c)", "(d)", "(e)", "(f)", "(g)", "(h)", "(i)", "(j)",
+      "(k)", "(l)", "(m)", "(n)", "(o)", "(p)", "(q)", "(r)", "(s)", "(t)",
+      "(u)", "(v)", "(w)", "(x)", "(y)", "(z)"]
+    definition: Parenthesized lowercase letters (a) through (z)
+- name: ParenthesizedNumberSequence
+  type: CharacterSequence
+  properties:
+    characters: ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)", "(10)",
+      "(11)", "(12)", "(13)", "(14)", "(15)", "(16)", "(17)", "(18)", "(19)", "(20)"]
+    definition: Parenthesized decimal numbers (1) through (20)
+- name: ParenthesizedRomanLowerSequence
+  type: CharacterSequence
+  properties:
+    characters: ["(i)", "(ii)", "(iii)", "(iv)", "(v)", "(vi)", "(vii)", "(viii)", "(ix)", "(x)",
+      "(xi)", "(xii)", "(xiii)", "(xiv)", "(xv)", "(xvi)", "(xvii)", "(xviii)", "(xix)", "(xx)"]
+    definition: Parenthesized lowercase Roman numerals (i) through (xx)
+- name: DocumentContext
+  type: LabelContext
+  properties:
+    name: document
+    definition: Top-level document context for a legal instrument
+- name: TitleContext
+  type: LabelContext
+  properties:
+    name: title
+    parent:
+      ref: DocumentContext
+    definition: Context for the chapters of a title
+- name: ChapterContext
+  type: LabelContext
+  properties:
+    name: chapter
+    parent:
+      ref: TitleContext
+    definition: Context for the parts of a chapter
+- name: PartContext
+  type: LabelContext
+  properties:
+    name: part
+    parent:
+      ref: ChapterContext
+    definition: Context for the sections of a part
+- name: SectionContext
+  type: LabelContext
+  properties:
+    name: section
+    parent:
+      ref: PartContext
+    definition: Context for the enumerators of a section
+- name: TitleLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Title %n"
+    definition: The Roman-numbered title designation
+- name: ChapterLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Chapter %n"
+    definition: The chapter designation
+- name: PartLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "Part %n"
+    definition: The part designation
+- name: SectionLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "§ %n"
+    definition: The section designation with the section sign
+- name: SectionGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "section %n"
+    definition: The section reference form
+- name: EnumeratedLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "%n"
+    definition: The enumerator designation, carried by the sequence value
+- name: EnumeratedGlobalLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "section %h"
+    definition: "The enumerator reference form: section and the hierarchical path"
+- name: CitationLabelTemplate
+  type: LabelTemplate
+  properties:
+    pattern: "see %target"
+    definition: A citation rendered from its target's reference form
+- name: TitleLabeller
+  type: Labeller
+  properties:
+    id: title_labeller
+    sequence:
+      ref: RomanUpperNumericSequence
+    context:
+      ref: DocumentContext
+    type: title
+    template:
+    - ref: TitleLabelTemplate
+    definition: Labeller for Roman-numbered titles
+- name: ChapterLabeller
+  type: Labeller
+  properties:
+    id: chapter_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: TitleContext
+    parent:
+      ref: TitleLabeller
+    type: chapter
+    template:
+    - ref: ChapterLabelTemplate
+    definition: Labeller for chapters within a title
+- name: PartLabeller
+  type: Labeller
+  properties:
+    id: part_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: ChapterContext
+    parent:
+      ref: ChapterLabeller
+    type: part
+    template:
+    - ref: PartLabelTemplate
+    definition: Labeller for parts within a chapter
+- name: SectionLabeller
+  type: Labeller
+  properties:
+    id: section_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: PartContext
+    type: section
+    template:
+    - ref: SectionLabelTemplate
+    global_template:
+    - ref: SectionGlobalLabelTemplate
+    hierarchical_separator: ""
+    definition: Labeller for sections; its hierarchical path is the bare section number
+- name: SubsectionLabeller
+  type: Labeller
+  properties:
+    id: subsection_labeller
+    sequence:
+      ref: ParenthesizedAlphaLowerSequence
+    context:
+      ref: SectionContext
+    parent:
+      ref: SectionLabeller
+    type: subsection
+    template:
+    - ref: EnumeratedLabelTemplate
+    global_template:
+    - ref: EnumeratedGlobalLabelTemplate
+    hierarchical_separator: ""
+    definition: Labeller for (a)-style subsections within a section
+- name: ParagraphLabeller
+  type: Labeller
+  properties:
+    id: paragraph_labeller
+    sequence:
+      ref: ParenthesizedNumberSequence
+    context:
+      ref: SectionContext
+    parent:
+      ref: SubsectionLabeller
+    type: paragraph
+    template:
+    - ref: EnumeratedLabelTemplate
+    global_template:
+    - ref: EnumeratedGlobalLabelTemplate
+    hierarchical_separator: ""
+    definition: Labeller for (1)-style paragraphs within a subsection
+- name: SubparagraphLabeller
+  type: Labeller
+  properties:
+    id: subparagraph_labeller
+    sequence:
+      ref: ParenthesizedRomanLowerSequence
+    context:
+      ref: SectionContext
+    parent:
+      ref: ParagraphLabeller
+    type: subparagraph
+    template:
+    - ref: EnumeratedLabelTemplate
+    global_template:
+    - ref: EnumeratedGlobalLabelTemplate
+    definition: Labeller for (i)-style subparagraphs within a paragraph
+- name: CitationLabeller
+  type: Labeller
+  properties:
+    id: citation_labeller
+    sequence:
+      ref: DecimalNumericSequence
+    context:
+      ref: SectionContext
+    type: citation
+    template:
+    - ref: CitationLabelTemplate
+    definition: Labeller for citations rendered from their target's reference form

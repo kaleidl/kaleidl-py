@@ -1,0 +1,38 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "s1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "n1": {
+    "assignment": "NOTE",
+    "reference": "NOTE"
+  },
+  "n2": {
+    "assignment": "NOTE",
+    "reference": "NOTE"
+  },
+  "e1": {
+    "assignment": "EXAMPLE",
+    "reference": "EXAMPLE"
+  },
+  "r1": {
+    "assignment": "see Clause 2",
+    "reference": "see Clause 2"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "n3": {
+    "assignment": "NOTE",
+    "reference": "NOTE"
+  },
+  "n4": {
+    "assignment": "NOTE",
+    "reference": "NOTE"
+  }
+}

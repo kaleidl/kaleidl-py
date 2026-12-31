@@ -1,0 +1,27 @@
+{
+  "name": "label-report-tree",
+  "description": "Error-tolerant labeling (kaleidl/kaleidl-rs#136): a tree labeled under anchors_label_style with a template that uses %target on an element with no target (r_no_target), a reference whose target id resolves to no labeled element (r_dangling), a forward reference that resolves (r_good), and clauses, a note and a resolving reference that succeed — pinning that the report's labels and anchors keep the elements that rendered and its errors are in document order.",
+  "root": {
+    "type": "document",
+    "id": "doc",
+    "context": "DocumentContext",
+    "children": [
+      {
+        "type": "clause",
+        "id": "c1",
+        "context": "ClauseContext",
+        "children": [
+          { "type": "note", "id": "n1" },
+          { "type": "reference", "id": "r_good", "target": "c2" },
+          { "type": "reference", "id": "r_no_target" },
+          { "type": "reference", "id": "r_dangling", "target": "ghost" }
+        ]
+      },
+      {
+        "type": "clause",
+        "id": "c2",
+        "context": "ClauseContext"
+      }
+    ]
+  }
+}
