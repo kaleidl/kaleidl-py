@@ -71,6 +71,8 @@ jobs:
       # pip install . builds the PyO3 extension through maturin, so the
       # suite below exercises the NATIVE path: the delegation is live.
       - run: pip install . pytest
+      - name: Check that CITATION.cff parses as YAML
+        run: python -c "import yaml; yaml.safe_load(open('CITATION.cff')); print('CITATION.cff is valid YAML')"
       - run: pytest
       # Pure mode: the same suite with the delegation switched off at
       # import time (KALEIDL_PURE=1), so both backends stay green.
@@ -78,3 +80,33 @@ jobs:
         run: pytest
         env:
           KALEIDL_PURE: "1"
+
+  # Statement coverage of the Python test suite (kaleidl/kaleidl-py#111):
+  # the `coverage` tool is installed in CI only (not a project
+  # dependency). Both backends run into one report — the native path and
+  # the pure-Python path (KALEIDL_PURE=1) — published to the job summary.
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: pip install . pytest
+      - name: Install the coverage tool (CI-only)
+        run: pip install coverage
+      - name: Run the test suite under coverage
+        run: |
+          coverage run -m pytest
+          KALEIDL_PURE=1 coverage run -a -m pytest
+      - name: Publish the coverage report to the job summary
+        run: |
+          {
+            echo "## Python test coverage"
+            echo
+            echo '```'
+            coverage report
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use kaleidl, please cite it using the metadata in this file."
+title: "kaleidl (Python)"
+type: software
+authors:
+  - name: "Ribose Inc."
+repository-code: "https://github.com/kaleidl/kaleidl-py"
+url: "https://www.kaleidl.org"
+license: MIT
+version: 0.1.28
