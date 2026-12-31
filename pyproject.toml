@@ -5,9 +5,20 @@ build-backend = "maturin"
 [project]
 name = "kaleidl"
 version = "0.1.30"
-description = "MN 112 labeling engine (Python port of kaleidl)"
+description = "Declarative document labeling and numbering engine (MN 112 / LADL): deterministic labels for clauses, annexes, figures, tables, notes and cross-references across Ruby, Python, Rust and TypeScript"
 license = { text = "MIT" }
-keywords = ["mn-112", "ladl", "labeling", "numbering", "cross-reference", "standards", "document"]
+keywords = [
+  "mn-112",
+  "ladl",
+  "labeling",
+  "numbering",
+  "cross-references",
+  "standards",
+  "iso-iec-directives",
+  "document",
+  "provenance",
+  "json-ld",
+]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

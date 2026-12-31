@@ -309,6 +309,19 @@ def test_manifest_carries_the_anchor():
     assert '"anchor": "same-2"' in engine.result.manifest_json()
 
 
+def test_manifest_jsonld_carries_the_anchor():
+    profile = ProfileLoader.load_yaml(SAME_ANCHOR)
+    root = Element(
+        type="document", id="doc", context="DocContext",
+        children=[el("clause", "a"), el("clause", "b")],
+    )
+    engine = Engine(profile).label(root)
+    labels = engine.result.manifest_jsonld()["labels"]
+    assert [entry["element"] for entry in labels] == ["a", "b"]
+    assert [entry["anchor"] for entry in labels] == ["same", "same-2"]
+    assert '"anchor": "same-2"' in engine.result.manifest_jsonld_json()
+
+
 def test_an_anchor_using_self_with_a_target_in_the_local_label_resolves():
     profile = load_lml(r"""
 LabelContext "Doc" {
