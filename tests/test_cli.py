@@ -163,6 +163,7 @@ def test_label_manifest_format_adds_each_labels_provenance(capsys):
         "sequence_value": "1",
         "position": 1,
         "labeller_id": "clause_labeller",
+        "anchor": None,
     }
 
 
@@ -610,7 +611,10 @@ def test_no_or_unknown_command_is_a_usage_error(capsys):
 
 @pytest.mark.parametrize(
     "command",
-    ["label", "verify", "compile", "to-lml", "validate", "lint"],
+    [
+        "label", "verify", "compile", "to-lml", "validate", "lint",
+        "diff", "lint-document",
+    ],
 )
 def test_each_command_requires_its_arguments(capsys, command):
     status, out, err = run_cli(capsys, command)
@@ -754,3 +758,403 @@ def test_label_engine_matches_the_in_process_engine(capsys):
     )
     assert status == 0
     assert json.loads(out) == expected
+
+
+# --- diff / lint-document / anchors (kaleidl/kaleidl-py#112) ---------------
+
+
+DIFF_OLD = """
+schema: mn112/1
+instances:
+- name: Doc
+  type: LabelContext
+  properties: { name: document }
+- name: T
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: G
+  type: LabelTemplate
+  properties: { pattern: "Clause %n" }
+- name: L
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: clause
+    template: [ref: T]
+    global_template: [ref: G]
+"""
+
+DIFF_NEW = """
+schema: mn112/1
+instances:
+- name: Doc
+  type: LabelContext
+  properties: { name: document }
+- name: T
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: G
+  type: LabelTemplate
+  properties: { pattern: "Section %n" }
+- name: L
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: clause
+    template: [ref: T]
+    global_template: [ref: G]
+    anchor: "c-%n"
+"""
+
+
+def write_text(path, text):
+    Path(path).write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def simple_document():
+    return {
+        "root": {
+            "type": "document",
+            "id": "doc",
+            "context": "Doc",
+            "children": [
+                {"type": "clause", "id": "a"},
+                {"type": "clause", "id": "b"},
+            ],
+        }
+    }
+
+
+def test_diff_reports_changed_labels_and_anchors(capsys, tmp_path):
+    old = write_text(tmp_path / "old.yaml", DIFF_OLD)
+    new = write_text(tmp_path / "new.yaml", DIFF_NEW)
+    document = write_json(tmp_path / "doc.json", simple_document())
+
+    status, out, err = run_cli(
+        capsys, "diff", "--format", "json", old, new, document
+    )
+    assert status == 0
+    assert err == ""
+    assert json.loads(out) == {"changes": [
+        {"element": "a", "field": "reference",
+         "old": "Clause 1", "new": "Section 1"},
+        {"element": "a", "field": "anchor",
+         "old": None, "new": "c-1"},
+        {"element": "b", "field": "reference",
+         "old": "Clause 2", "new": "Section 2"},
+        {"element": "b", "field": "anchor",
+         "old": None, "new": "c-2"},
+    ]}
+
+    status_text, out_text, _ = run_cli(capsys, "diff", old, new, document)
+    assert status_text == 0
+    assert out_text == (
+        "a\treference\tClause 1\tSection 1\n"
+        "a\tanchor\t\tc-1\n"
+        "b\treference\tClause 2\tSection 2\n"
+        "b\tanchor\t\tc-2\n"
+    )
+
+    # The reversed comparison flips old and new.
+    status_rev, out_rev, _ = run_cli(
+        capsys, "diff", "--json", new, old, document
+    )
+    assert status_rev == 0
+    changes = json.loads(out_rev)["changes"]
+    assert changes[0] == {
+        "element": "a", "field": "reference",
+        "old": "Section 1", "new": "Clause 1",
+    }
+    assert changes[1] == {
+        "element": "a", "field": "anchor",
+        "old": "c-1", "new": None,
+    }
+
+
+def test_diff_orders_new_elements_first_then_old_only_elements(
+    capsys, tmp_path
+):
+    old = write_text(tmp_path / "old.yaml", """
+schema: mn112/1
+instances:
+- name: Doc
+  type: LabelContext
+  properties: { name: document }
+- name: T
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: clause
+    template: [ref: T]
+- name: NoteLabeller
+  type: Labeller
+  properties:
+    id: note
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: note
+    template: [ref: T]
+""")
+    new = write_text(tmp_path / "new.yaml", """
+schema: mn112/1
+instances:
+- name: Doc
+  type: LabelContext
+  properties: { name: document }
+- name: T
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: ClauseLabeller
+  type: Labeller
+  properties:
+    id: clause
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: clause
+    template: [ref: T]
+- name: SubclauseLabeller
+  type: Labeller
+  properties:
+    id: subclause
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: subclause
+    template: [ref: T]
+""")
+    document = write_json(tmp_path / "doc.json", {"root": {
+        "type": "document", "id": "doc", "context": "Doc",
+        "children": [
+            {"type": "note", "id": "n1"},
+            {"type": "clause", "id": "c1"},
+            {"type": "subclause", "id": "s1"},
+        ],
+    }})
+    status, out, _ = run_cli(capsys, "diff", old, new, document)
+    assert status == 0
+    assert out == (
+        "s1\tassignment\t\t1\n"
+        "s1\treference\t\t1\n"
+        "s1\thierarchical\t\t1\n"
+        "n1\tassignment\t1\t\n"
+        "n1\treference\t1\t\n"
+        "n1\thierarchical\t1\t\n"
+    )
+    status_json, out_json, _ = run_cli(
+        capsys, "diff", "--format", "json", old, new, document
+    )
+    assert status_json == 0
+    assert [change["element"] for change in
+            json.loads(out_json)["changes"]] == [
+        "s1", "s1", "s1", "n1", "n1", "n1",
+    ]
+    assert json.loads(out_json)["changes"][0] == {
+        "element": "s1", "field": "assignment", "old": None, "new": "1",
+    }
+    assert json.loads(out_json)["changes"][3] == {
+        "element": "n1", "field": "assignment", "old": "1", "new": None,
+    }
+
+
+def test_diff_of_identical_profiles_reports_no_changes(capsys, tmp_path):
+    old = write_text(tmp_path / "old.yaml", DIFF_OLD)
+    document = write_json(tmp_path / "doc.json", simple_document())
+    status, out, _ = run_cli(capsys, "diff", old, old, document)
+    assert status == 0
+    assert out == ""
+    status_json, out_json, _ = run_cli(
+        capsys, "diff", "--format", "json", old, old, document
+    )
+    assert status_json == 0
+    assert json.loads(out_json) == {"changes": []}
+
+
+def test_diff_usage_and_format_errors(capsys, tmp_path):
+    status, out, err = run_cli(capsys, "diff")
+    assert status == 2
+    assert out == ""
+    assert err == (
+        "kaleidl: usage: kaleidl diff [--format text|json] [--json] "
+        "OLD_PROFILE NEW_PROFILE DOCUMENT\n"
+    )
+    old = write_text(tmp_path / "old.yaml", DIFF_OLD)
+    document = write_json(tmp_path / "doc.json", simple_document())
+    status_bad, out_bad, err_bad = run_cli(
+        capsys, "diff", "--format", "xml", old, old, document
+    )
+    assert status_bad == 1
+    assert out_bad == ""
+    assert err_bad == "kaleidl: invalid argument: --format xml\n"
+
+
+LINT_DOCUMENT = {
+    "root": {
+        "type": "document",
+        "id": "doc",
+        "children": [
+            {"type": "note", "id": ""},
+            {"type": "clause", "id": "a", "target": "a"},
+            {"type": "clause", "id": "a", "target": "missing"},
+            {"type": "clause", "id": "b", "target": "doc"},
+            {"type": "clause", "id": "c", "target": "nope"},
+        ],
+    }
+}
+
+
+def test_lint_document_prints_text_json_and_sarif(capsys, tmp_path):
+    document = write_json(tmp_path / "doc.json", LINT_DOCUMENT)
+    status, out, err = run_cli(
+        capsys, "lint-document", "--format", "json", document
+    )
+    assert status == 0
+    assert err == ""
+    findings = json.loads(out)
+    assert findings == [
+        {
+            "code": "missing_element_id", "severity": "warning",
+            "element": None,
+            "message": "Element of type 'note' has no id.",
+        },
+        {
+            "code": "self_target", "severity": "error", "element": "a",
+            "message": "Element 'a' targets itself.",
+        },
+        {
+            "code": "duplicate_element_id", "severity": "error",
+            "element": "a",
+            "message": "Element id 'a' is used by more than one element.",
+        },
+        {
+            "code": "dangling_target", "severity": "error", "element": "a",
+            "message": "Element 'a' targets unknown element id 'missing'.",
+        },
+        {
+            "code": "dangling_target", "severity": "error", "element": "c",
+            "message": "Element 'c' targets unknown element id 'nope'.",
+        },
+    ]
+
+    status_text, out_text, _ = run_cli(capsys, "lint-document", document)
+    assert status_text == 0
+    assert out_text == (
+        "missing_element_id\twarning\t\t"
+        "Element of type 'note' has no id.\n"
+        "self_target\terror\ta\tElement 'a' targets itself.\n"
+        "duplicate_element_id\terror\ta\t"
+        "Element id 'a' is used by more than one element.\n"
+        "dangling_target\terror\ta\t"
+        "Element 'a' targets unknown element id 'missing'.\n"
+        "dangling_target\terror\tc\t"
+        "Element 'c' targets unknown element id 'nope'.\n"
+    )
+
+    status_sarif, out_sarif, _ = run_cli(
+        capsys, "lint-document", "--format", "sarif", document
+    )
+    assert status_sarif == 0
+    sarif = json.loads(out_sarif)
+    assert sarif["version"] == "2.1.0"
+    run = sarif["runs"][0]
+    rule_ids = [rule["id"] for rule in run["tool"]["driver"]["rules"]]
+    assert set(rule_ids) == {
+        "KALEIDL_MISSING_ELEMENT_ID",
+        "KALEIDL_SELF_TARGET",
+        "KALEIDL_DUPLICATE_ELEMENT_ID",
+        "KALEIDL_DANGLING_TARGET",
+    }
+    assert len(run["results"]) == 5
+    assert run["results"][0]["ruleId"] == "KALEIDL_MISSING_ELEMENT_ID"
+    assert run["results"][0]["level"] == "warning"
+
+    # --json and --sarif are the same formats.
+    status_json, out_json, _ = run_cli(
+        capsys, "lint-document", "--json", document
+    )
+    assert status_json == 0
+    assert out_json == out
+    status_sarif_flag, out_sarif_flag, _ = run_cli(
+        capsys, "lint-document", "--sarif", document
+    )
+    assert status_sarif_flag == 0
+    assert out_sarif_flag == out_sarif
+
+
+def test_lint_document_reports_a_clean_document(capsys, tmp_path):
+    document = write_json(tmp_path / "clean.json", {"root": {
+        "type": "document", "id": "doc",
+        "children": [{"type": "clause", "id": "c1", "target": "doc"}],
+    }})
+    status, out, _ = run_cli(capsys, "lint-document", document)
+    assert status == 0
+    assert out == ""
+    status_json, out_json, _ = run_cli(
+        capsys, "lint-document", "--format", "json", document
+    )
+    assert status_json == 0
+    assert json.loads(out_json) == []
+    status_sarif, out_sarif, _ = run_cli(
+        capsys, "lint-document", "--format", "sarif", document
+    )
+    assert status_sarif == 0
+    assert json.loads(out_sarif)["runs"][0]["results"] == []
+
+
+def test_lint_document_usage_and_format_errors(capsys, tmp_path):
+    status, out, err = run_cli(capsys, "lint-document")
+    assert status == 2
+    assert out == ""
+    assert err == (
+        "kaleidl: usage: kaleidl lint-document "
+        "[--format text|json|sarif] [--json] [--sarif] DOCUMENT\n"
+    )
+    document = write_json(tmp_path / "doc.json", LINT_DOCUMENT)
+    status_bad, out_bad, err_bad = run_cli(
+        capsys, "lint-document", "--format", "yaml", document
+    )
+    assert status_bad == 1
+    assert out_bad == ""
+    assert err_bad == "kaleidl: invalid argument: --format yaml\n"
+
+
+def test_label_manifest_format_includes_the_anchor(capsys, tmp_path):
+    profile = write_text(tmp_path / "anchored.yaml", """
+schema: mn112/1
+instances:
+- name: Doc
+  type: LabelContext
+  properties: { name: document }
+- name: T
+  type: LabelTemplate
+  properties: { pattern: "%n" }
+- name: L
+  type: Labeller
+  properties:
+    id: clause_labeller
+    sequence: {ref: DecimalNumericSequence}
+    context: {ref: Doc}
+    type: clause
+    template: [ref: T]
+    anchor: "c-%n"
+""")
+    document = write_json(tmp_path / "doc.json", simple_document())
+    status, out, _ = run_cli(
+        capsys, "label", "--format", "manifest", profile, document
+    )
+    assert status == 0
+    manifest = json.loads(out)
+    assert manifest["a"]["anchor"] == "c-1"
+    assert manifest["b"]["anchor"] == "c-2"
+    assert list(manifest["a"]) == [
+        "assignment", "reference", "hierarchical",
+        "sequence_value", "position", "labeller_id", "anchor",
+    ]

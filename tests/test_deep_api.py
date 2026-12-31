@@ -134,14 +134,16 @@ def test_manifest_carries_every_label_record_in_document_order():
         assert entry == engine.result.labels_by_element_id()[element_id].manifest()
         assert list(entry) == [
             "assignment", "reference", "hierarchical",
-            "sequence_value", "position", "labeller_id",
+            "sequence_value", "position", "labeller_id", "anchor",
         ]
         assert entry["assignment"] == want[element_id]["assignment"]
         assert entry["reference"] == want[element_id]["reference"]
+        assert entry["anchor"] is None
     # The provenance behind three golden-tree labels.
     assert manifest["scope"] == {
         "assignment": "1", "reference": "Clause 1", "hierarchical": "1",
         "sequence_value": "1", "position": 1, "labeller_id": "clause_labeller",
+        "anchor": None,
     }
     assert manifest["general"]["hierarchical"] == "1.1"
     assert manifest["fig_arch"]["labeller_id"] == "figure_labeller"

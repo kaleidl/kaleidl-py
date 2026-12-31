@@ -20,8 +20,12 @@ import pytest
 
 import kaleidl
 from kaleidl import (
+    DOCUMENT_LINT_CODES,
     ChannelLogger,
+    DocumentFinding,
+    Element,
     KaleidlError,
+    LabelError,
     LmlError,
     NullHandler,
     ParseError,
@@ -29,10 +33,14 @@ from kaleidl import (
     ResolutionError,
     SequenceExhaustedError,
     diagnostic_for,
+    diagnostic_for_document_finding,
     diagnostic_for_finding,
+    diagnostic_for_label_error,
     diagnostics_sarif,
+    document_lint_diagnostics,
     lint,
     lint_diagnostics,
+    lint_document,
     lint_sarif,
     load_lml,
     load_profile,
@@ -50,6 +58,10 @@ CODES = (
     "KALEIDL_LABELLER_WITHOUT_TEMPLATE",
     "KALEIDL_DUPLICATE_LABELLER_ID",
     "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
+    "KALEIDL_MISSING_ELEMENT_ID",
+    "KALEIDL_DUPLICATE_ELEMENT_ID",
+    "KALEIDL_SELF_TARGET",
+    "KALEIDL_DANGLING_TARGET",
 )
 
 DEFAULT_SEVERITIES = {
@@ -62,6 +74,10 @@ DEFAULT_SEVERITIES = {
     "KALEIDL_LABELLER_WITHOUT_TEMPLATE": "warning",
     "KALEIDL_DUPLICATE_LABELLER_ID": "warning",
     "KALEIDL_SEQUENCE_SHADOWS_BUILTIN": "warning",
+    "KALEIDL_MISSING_ELEMENT_ID": "warning",
+    "KALEIDL_DUPLICATE_ELEMENT_ID": "error",
+    "KALEIDL_SELF_TARGET": "error",
+    "KALEIDL_DANGLING_TARGET": "error",
 }
 
 # A profile with one instance of every lint finding (the same shape the
@@ -159,12 +175,23 @@ def test_the_profile_fragment_validates_and_declares_the_codes_and_channel():
 def test_the_profile_fragment_declares_classified_extensions():
     profile = kaleidl.precono_profile()
     extensions = profile["extensions"]
-    assert set(extensions) == {"kaleidl.instance", "kaleidl.path"}
+    assert set(extensions) == {
+        "kaleidl.instance", "kaleidl.element", "kaleidl.path",
+    }
     assert extensions["kaleidl.instance"] == {
         "type": "string",
         "description": (
             "Profile instance name involved in the diagnostic, e.g. a "
             "lint finding's instance."
+        ),
+        "applies_to": ["Diagnostic"],
+        "classification": "public",
+    }
+    assert extensions["kaleidl.element"] == {
+        "type": "string",
+        "description": (
+            "Content element id involved in the diagnostic, e.g. a "
+            "document-lint finding's or label error's element."
         ),
         "applies_to": ["Diagnostic"],
         "classification": "public",
@@ -191,6 +218,7 @@ def test_the_exposed_profile_is_a_copy_the_host_cannot_corrupt():
     assert [c["name"] for c in kaleidl.PRECONO_CHANNELS] == ["kaleidl.profile"]
     assert set(kaleidl.PRECONO_PROFILE["extensions"]) == {
         "kaleidl.instance",
+        "kaleidl.element",
         "kaleidl.path",
     }
     assert precono.validate_profile(kaleidl.precono_profile()) == []
@@ -501,3 +529,124 @@ def test_lint_sarif_projects_the_sdk_sarif_document():
     ]
     assert len(warnings) == 3
     assert all(result["level"] == "warning" for result in warnings)
+
+
+# --- document lint and label errors (kaleidl/kaleidl-rs#136) ---------------
+
+
+def test_document_lint_codes_map_to_their_declared_precono_codes():
+    assert DOCUMENT_LINT_CODES == {
+        "missing_element_id": "KALEIDL_MISSING_ELEMENT_ID",
+        "duplicate_element_id": "KALEIDL_DUPLICATE_ELEMENT_ID",
+        "self_target": "KALEIDL_SELF_TARGET",
+        "dangling_target": "KALEIDL_DANGLING_TARGET",
+    }
+    profile = kaleidl.precono_profile()
+    for code in DOCUMENT_LINT_CODES.values():
+        assert code in profile["codes"]
+    assert profile["extensions"]["kaleidl.element"] == {
+        "type": "string",
+        "description": (
+            "Content element id involved in the diagnostic, e.g. a "
+            "document-lint finding's or label error's element."
+        ),
+        "applies_to": ["Diagnostic"],
+        "classification": "public",
+    }
+
+
+def test_document_lint_findings_map_to_diagnostics():
+    tree = Element(
+        type="document",
+        id=None,
+        target="absent",
+        children=[
+            Element(type="clause", id="a", target="a"),
+            Element(type="clause", id="a", target="gone"),
+        ],
+    )
+    findings = lint_document(tree)
+    diagnostics = document_lint_diagnostics(findings)
+    assert len(diagnostics) == len(findings) == 5
+    assert [diagnostic.code for diagnostic in diagnostics] == [
+        "KALEIDL_MISSING_ELEMENT_ID",
+        "KALEIDL_DANGLING_TARGET",
+        "KALEIDL_SELF_TARGET",
+        "KALEIDL_DUPLICATE_ELEMENT_ID",
+        "KALEIDL_DANGLING_TARGET",
+    ]
+    assert document_lint_diagnostics(tree) == diagnostics
+    registry = precono.Registry([kaleidl.precono_profile()])
+    for finding, diagnostic in zip(findings, diagnostics):
+        assert diagnostic.code == DOCUMENT_LINT_CODES[finding.code]
+        assert diagnostic.severity == finding.severity
+        assert diagnostic.message == finding.message
+        assert diagnostic.source == "kaleidl"
+        assert diagnostic.classification == "public"
+        assert diagnostic.fix is None
+        if finding.element is None:
+            assert diagnostic.metadata is None
+        else:
+            assert diagnostic.metadata == {
+                "kaleidl.element": finding.element
+            }
+        assert diagnostic == finding.diagnostic
+        assert diagnostic == diagnostic_for_document_finding(finding)
+        payload = diagnostic.to_dict()
+        assert precono.validate("diagnostic", payload) == []
+        assert registry.validate("diagnostic", payload) == []
+        assert precono.Diagnostic.from_dict(payload) == diagnostic
+
+
+def test_document_lint_sarif_projects_through_the_existing_sarif_helper():
+    tree = Element(
+        type="document", id="doc",
+        children=[
+            Element(type="clause", id=None),
+            Element(type="clause", id="a", target="a"),
+        ],
+    )
+    findings = lint_document(tree)
+    sarif = diagnostics_sarif(document_lint_diagnostics(findings))
+    assert sarif["version"] == "2.1.0"
+    run = sarif["runs"][0]
+    rule_ids = [rule["id"] for rule in run["tool"]["driver"]["rules"]]
+    assert set(rule_ids) == {
+        "KALEIDL_MISSING_ELEMENT_ID",
+        "KALEIDL_SELF_TARGET",
+    }
+    assert len(run["results"]) == len(findings) == 2
+    assert run["results"][0]["ruleId"] == "KALEIDL_MISSING_ELEMENT_ID"
+    assert run["results"][0]["level"] == "warning"
+    assert run["results"][1]["ruleId"] == "KALEIDL_SELF_TARGET"
+    assert run["results"][1]["level"] == "error"
+
+
+def test_label_errors_map_to_diagnostics():
+    with_element = LabelError(
+        element="c1",
+        code="KALEIDL_RESOLUTION_ERROR",
+        message="target reference names no labeled element: \"absent\"",
+    )
+    diagnostic = with_element.diagnostic()
+    assert diagnostic.code == "KALEIDL_RESOLUTION_ERROR"
+    assert diagnostic.severity == "error"
+    assert diagnostic.message == with_element.message
+    assert diagnostic.source == "kaleidl"
+    assert diagnostic.classification == "public"
+    assert diagnostic.metadata == {"kaleidl.element": "c1"}
+    assert diagnostic.fix is None
+    assert diagnostic == diagnostic_for_label_error(with_element)
+    registry = precono.Registry([kaleidl.precono_profile()])
+    for candidate in (with_element, LabelError(
+        element=None,
+        code="KALEIDL_SEQUENCE_EXHAUSTED",
+        message="sequence exhausted at position 2 (expansion_rule none)",
+    )):
+        payload = candidate.diagnostic().to_dict()
+        assert precono.validate("diagnostic", payload) == []
+        assert registry.validate("diagnostic", payload) == []
+        assert precono.Diagnostic.from_dict(payload) == candidate.diagnostic()
+    assert LabelError(
+        element=None, code="KALEIDL_ERROR", message="boom"
+    ).diagnostic().metadata is None

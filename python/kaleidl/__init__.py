@@ -53,6 +53,18 @@ carries its data classification. Telemetry is emitted on the declared
 `kaleidl.profile` channel through a channel logger whose default
 `NullHandler` discards every event — the library prints nothing unless a
 host installs a handler.
+
+Engine parity (kaleidl/kaleidl-rs#136, kaleidl/kaleidl-py#112): a
+labeller's optional `anchor` inline template renders `Label.anchor`
+(unique per document with `base-2`, `base-3` collision suffixes;
+`Result.anchors_by_element_id()`, the manifest's `anchor` field, and
+relabel parity); `lint_document(tree)` reports structural document
+findings (`DocumentFinding`) without a profile; and
+`Engine.label_report(tree)` labels error-tolerantly, omitting failed
+elements into `LabelError` records (`KALEIDL_*` diagnostics through
+`diagnostic_for_label_error`). The document-lint and label-error codes
+and the `kaleidl.element` extension live in the same Precono profile
+fragment.
 """
 
 from __future__ import annotations
@@ -463,6 +475,11 @@ class Label:
     position: int | None = None
     labeller_id: str | None = None
     content_element: str | None = None
+    # The anchor assigned to the element (kaleidl/kaleidl-rs#136): the
+    # labeller's `anchor` pattern rendered with the element's bindings
+    # and suffixed to stay unique in the document; None when the
+    # labeller declares no anchor or the pattern renders empty.
+    anchor: str | None = None
 
     @property
     def global_value(self) -> str:
@@ -472,9 +489,10 @@ class Label:
     def manifest(self) -> dict:
         """The explainable-labels record of this label: the full label as
         a dict — `assignment` (the `value`), `reference`, `hierarchical`
-        (the ancestor-chain path), `sequence_value`, `position` and
-        `labeller_id`; the nilable members are None (kaleidl/kaleidl-rs#85).
-        The same record the core's `manifest` bin prints per element."""
+        (the ancestor-chain path), `sequence_value`, `position`,
+        `labeller_id` and `anchor`; the nilable members are None
+        (kaleidl/kaleidl-rs#85, kaleidl/kaleidl-rs#136). The same record
+        the core's `manifest` bin prints per element."""
         return {
             "assignment": self.value,
             "reference": self.reference,
@@ -482,6 +500,7 @@ class Label:
             "sequence_value": self.sequence_value,
             "position": self.position,
             "labeller_id": self.labeller_id,
+            "anchor": self.anchor,
         }
 
 
@@ -533,6 +552,16 @@ class Result:
         for element, label in zip(self._elements, self._labels):
             if element is not None and element.id:
                 out[element.id] = label
+        return out
+
+    def anchors_by_element_id(self) -> dict[str, str]:
+        """The assigned anchors keyed by element id (elements without a
+        non-empty id, and elements without an anchor, are omitted; a
+        repeated id keeps its first position and takes the last anchor)."""
+        out: dict[str, str] = {}
+        for element, label in zip(self._elements, self._labels):
+            if element is not None and element.id and label.anchor is not None:
+                out[element.id] = label.anchor
         return out
 
     def manifest(self) -> dict[str, dict]:
@@ -1939,6 +1968,166 @@ class Entry:
     # the element is planned: the element whose label the template's
     # `%target…` placeholders render.
     target: str | None = None
+    # The labeller's `anchor` pattern rendered with this element's
+    # bindings, before target resolution and before uniqueness suffixing
+    # (kaleidl/kaleidl-rs#136); None when the labeller declares no
+    # anchor or the pattern renders empty.
+    anchor: str | None = None
+    anchor_base: str | None = None
+
+
+@dataclass
+class LabelError:
+    """One element that failed while labeling under the error-tolerant
+    engine (kaleidl/kaleidl-rs#136): the element id (None when the
+    element has no id), the KALEIDL_* diagnostic code and the error
+    message."""
+
+    element: str | None
+    code: str
+    message: str
+
+    def diagnostic(self) -> precono.Diagnostic:
+        """This failure as a precono.Diagnostic (see
+        diagnostic_for_label_error): its code, severity, message and
+        `kaleidl.element` metadata when it names an element."""
+        return diagnostic_for_label_error(self)
+
+    def to_dict(self) -> dict:
+        return {
+            "element": self.element,
+            "code": self.code,
+            "message": self.message,
+        }
+
+
+@dataclass
+class LabelReport:
+    """The result of `Engine.label_report`: the labels of every element
+    that rendered (a `Result`) and the per-element `LabelError` records,
+    in document/plan order (kaleidl/kaleidl-rs#136)."""
+
+    result: Result
+    errors: list[LabelError] = field(default_factory=list)
+
+
+@dataclass
+class DocumentFinding:
+    """One document-lint finding (kaleidl/kaleidl-rs#136): the rule's
+    code, severity, the element id it names (None when it names none)
+    and the message."""
+
+    code: str
+    severity: str
+    element: str | None
+    message: str
+
+    def to_dict(self) -> dict:
+        return {
+            "code": self.code,
+            "severity": self.severity,
+            "element": self.element,
+            "message": self.message,
+        }
+
+    @property
+    def diagnostic(self) -> precono.Diagnostic:
+        """This finding as a precono.Diagnostic (see
+        diagnostic_for_document_finding)."""
+        return diagnostic_for_document_finding(self)
+
+
+def lint_document(tree: Element) -> list[DocumentFinding]:
+    """The document lint (kaleidl/kaleidl-rs#136): structural findings
+    over a content tree, in depth-first pre-order; per element, findings
+    in a fixed order — missing_element_id, duplicate_element_id,
+    self_target, dangling_target. Needs no profile."""
+    elements = list(tree.each())
+    all_ids = {
+        element.id for element in elements if element.id is not None
+    }
+    seen: set[str] = set()
+    findings: list[DocumentFinding] = []
+    for element in elements:
+        element_id = element.id
+        if element_id is None or element_id == "":
+            findings.append(DocumentFinding(
+                code="missing_element_id",
+                severity="warning",
+                element=None,
+                message=(
+                    f"Element of type '{element.type}' has no id."
+                ),
+            ))
+        else:
+            if element_id in seen:
+                findings.append(DocumentFinding(
+                    code="duplicate_element_id",
+                    severity="error",
+                    element=element_id,
+                    message=(
+                        f"Element id '{element_id}' is used by more than "
+                        "one element."
+                    ),
+                ))
+            seen.add(element_id)
+        target = element.target
+        if target is not None:
+            if element_id and target == element_id:
+                findings.append(DocumentFinding(
+                    code="self_target",
+                    severity="error",
+                    element=element_id,
+                    message=f"Element '{element_id}' targets itself.",
+                ))
+            if target not in all_ids:
+                if element_id:
+                    message = (
+                        f"Element '{element_id}' targets unknown element "
+                        f"id '{target}'."
+                    )
+                else:
+                    message = (
+                        "Element without id targets unknown element id "
+                        f"'{target}'."
+                    )
+                findings.append(DocumentFinding(
+                    code="dangling_target",
+                    severity="error",
+                    element=element_id or None,
+                    message=message,
+                ))
+    return findings
+
+
+def _error_code(error: BaseException) -> str:
+    """The KALEIDL_* diagnostic code for an error (the Error mapping)."""
+    return diagnostic_for(error).code
+
+
+def _label_error(entry: Entry, error: BaseException) -> LabelError:
+    """The LabelError for a plan entry that failed to render or resolve."""
+    return LabelError(
+        element=entry.element.id or None,
+        code=_error_code(error),
+        message=str(error),
+    )
+
+
+def _clear_entry(entry: Entry) -> None:
+    """Drop a failed entry's rendered fields so it is omitted from the
+    error-tolerant result."""
+    entry.local = None
+    entry.global_ = None
+    entry.anchor = None
+    entry.anchor_base = None
+
+
+def _entry_has_markers(entry: Entry) -> bool:
+    return any(
+        text is not None and _has_target_marker(text)
+        for text in (entry.local, entry.global_, entry.anchor_base)
+    )
 
 
 def _snapshot(element: Element) -> dict:
@@ -2004,6 +2193,90 @@ class Engine:
         self._walk(root, [], [])
         self._render()
         return self
+
+    def label_report(self, root: Element) -> LabelReport:
+        """Error-tolerant labeling (kaleidl/kaleidl-rs#136): the strict
+        `label` plan, then each element rendered independently. A
+        planning failure returns an empty Result and the single error
+        (element None); a render or target-resolution failure omits that
+        element from the result and records a LabelError for it, while
+        every other element keeps its planned labels. Errors are in
+        document/plan order; an empty error list makes the result
+        identical to `label()`."""
+        self.snapshot = _snapshot(root)
+        self._native_session = None
+        self.plan = []
+        self.paths = []
+        self.totals = {}
+        self.counts = {}
+        self.labels = {}
+        self.result = Result()
+        try:
+            self._walk(root, [], [])
+        except KaleidlError as error:
+            self.plan = []
+            self.paths = []
+            self.totals = {}
+            self.counts = {}
+            self.labels = {}
+            self.result = Result()
+            return LabelReport(
+                result=self.result,
+                errors=[LabelError(
+                    element=None,
+                    code=_error_code(error),
+                    message=str(error),
+                )],
+            )
+
+        failed: set[int] = set()
+        errors: list[tuple[int, LabelError]] = []
+        for index in range(len(self.plan)):
+            try:
+                self._render_entry(index)
+            except KaleidlError as error:
+                failed.add(index)
+                entry = self.plan[index]
+                errors.append((index, _label_error(entry, error)))
+                _clear_entry(entry)
+
+        # Target resolution in passes: an entry whose markers fail to
+        # resolve is dropped, and the remaining entries resolve again
+        # against the surviving set, so an element that depends on a
+        # failed element's target fails the same way.
+        usable = set(range(len(self.plan))) - failed
+        while True:
+            resolutions: dict[int, tuple] = {}
+            new_failures: list[tuple[int, KaleidlError]] = []
+            for index in sorted(usable):
+                entry = self.plan[index]
+                if not _entry_has_markers(entry):
+                    continue
+                try:
+                    resolutions[index] = self._resolve_entry_markers(
+                        entry, usable
+                    )
+                except KaleidlError as error:
+                    new_failures.append((index, error))
+            if not new_failures:
+                for index, (local, glob, anchor_base) in resolutions.items():
+                    self.plan[index].local = local
+                    self.plan[index].global_ = glob
+                    self.plan[index].anchor_base = anchor_base
+                break
+            for index, error in new_failures:
+                usable.discard(index)
+                entry = self.plan[index]
+                errors.append((index, _label_error(entry, error)))
+                _clear_entry(entry)
+
+        self._assign_anchors()
+        self._rebuild_result()
+        errors.sort(key=lambda pair: pair[0])
+        return LabelReport(
+            result=self.result,
+            errors=[error for _, error in errors],
+        )
 
     def relabel(self, path: list[int], subtree: Element) -> "Engine":
         """Re-labels one replaced subtree from the checkpoint the last
@@ -2148,6 +2421,7 @@ class Engine:
             self._render()
             self._splice_snapshot(path, subtree)
             return self
+        self._assign_anchors()
         self._rebuild_result()
 
         # 9. Splice the subtree into the snapshot for the next relabel.
@@ -2215,6 +2489,7 @@ class Engine:
                 position=entry.get("position"),
                 labeller_id=entry.get("labeller_id"),
                 content_element=element_id,
+                anchor=entry.get("anchor"),
             )
             for element_id, entry in native_map.items()
         }
@@ -2226,6 +2501,17 @@ class Engine:
         self.result = Result()
         self._attach_labels(rendered)
         return self
+
+    def _profile_has_anchor(self) -> bool:
+        """True when any labeller declares an `anchor` pattern: the
+        anchor semantics (kaleidl/kaleidl-rs#136) are served by the pure
+        walk so both backends agree even when the native extension
+        predates the anchor field."""
+        return any(
+            instance.type == "Labeller"
+            and instance.properties.get("anchor") is not None
+            for instance in self.resolved.profile.instances.values()
+        )
 
     def _native_shaped(self, root: Element) -> bool:
         """True when the delegation is faithful. The module's label
@@ -2259,6 +2545,8 @@ class Engine:
         raises its own canonical errors."""
         if not self._native_shaped(root):
             return False
+        if self._profile_has_anchor():
+            return False
         _ensure_cldr_data()
         try:
             native_map = _native.label(
@@ -2279,6 +2567,7 @@ class Engine:
                 position=entry.get("position"),
                 labeller_id=entry.get("labeller_id"),
                 content_element=element_id,
+                anchor=entry.get("anchor"),
             )
             for element_id, entry in native_map.items()
         }
@@ -2520,11 +2809,13 @@ class Engine:
         for i in range(len(self.plan)):
             self._render_entry(i)
         self._resolve_targets()
+        self._assign_anchors()
         self._rebuild_result()
 
     def _render_entry(self, i: int) -> None:
         """Render one plan entry: select its templates by the final
-        count of its counter key and fill `local` / `global_`."""
+        count of its counter key and fill `local` / `global_` / the
+        rendered anchor pattern."""
         entry = self.plan[i]
         labeller = entry.labeller
         key = self._counter_key_of(
@@ -2567,25 +2858,29 @@ class Engine:
             entry.global_ = render(
                 global_template.properties.get("pattern"), bindings
             )
+        # The anchor pattern (kaleidl/kaleidl-rs#136) renders with the
+        # local template's bindings, `%self` the element's rendered local
+        # label; empty renders no anchor. Uniqueness suffixing happens
+        # after target resolution (see _assign_anchors).
+        anchor_pattern = labeller.properties.get("anchor")
+        entry.anchor_base = None
+        if isinstance(anchor_pattern, str):
+            anchor_bindings = dict(
+                bindings,
+                pattern=anchor_pattern,
+                self=entry.local,
+            )
+            rendered_anchor = render(anchor_pattern, anchor_bindings)
+            if rendered_anchor != "":
+                entry.anchor_base = rendered_anchor
 
-    def _resolve_targets(self) -> None:
-        """Substitutes the `%target…` markers (kaleidl/kaleidl-rs#103)
-        from the completed label map: an id lookup over the labeled
-        elements (the same map `labels_by_element_id` exposes), so a
-        forward reference — the target labeled later in the walk — and
-        a reference across a collection's parts resolve the same way.
-        A target whose own label carries a marker resolves recursively;
-        a cycle is an error."""
-        has_markers = any(
-            (entry.local is not None and _has_target_marker(entry.local))
-            or (entry.global_ is not None
-                and _has_target_marker(entry.global_))
-            for entry in self.plan
-        )
-        if not has_markers:
-            return
+    def _target_resolver_for(self, indices) -> _TargetResolver:
+        """A `_TargetResolver` over the plan entries in `indices`: target
+        ids resolve only to those entries (failed entries omitted from
+        the error-tolerant pass)."""
         by_id: dict[str, int] = {}
-        for index, entry in enumerate(self.plan):
+        for index in sorted(set(indices)):
+            entry = self.plan[index]
             if entry.element.id:
                 by_id[entry.element.id] = index
         local = [entry.local for entry in self.plan]
@@ -2599,21 +2894,74 @@ class Engine:
             if entry.carrier_entry is not None else None
             for entry in self.plan
         ]
-        resolver = _TargetResolver(
+        return _TargetResolver(
             by_id, local, globals_, hierarchical, carrier
         )
-        resolved: list[tuple[str | None, str | None]] = []
+
+    def _resolve_entry_markers(self, entry: Entry, usable: set[int]):
+        """Expand the `%target…` markers of one entry's local, global and
+        anchor text against the usable entries; returns the three texts."""
+        resolver = self._target_resolver_for(usable)
+        local = entry.local
+        if local is not None and _has_target_marker(local):
+            local = resolver.expand(local)
+        glob = entry.global_
+        if glob is not None and _has_target_marker(glob):
+            glob = resolver.expand(glob)
+        anchor_base = entry.anchor_base
+        if anchor_base is not None and _has_target_marker(anchor_base):
+            anchor_base = resolver.expand(anchor_base)
+        return local, glob, anchor_base
+
+    def _resolve_targets(self) -> None:
+        """Substitutes the `%target…` markers (kaleidl/kaleidl-rs#103)
+        from the completed label map: an id lookup over the labeled
+        elements (the same map `labels_by_element_id` exposes), so a
+        forward reference — the target labeled later in the walk — and
+        a reference across a collection's parts resolve the same way.
+        A target whose own label carries a marker resolves recursively;
+        a cycle is an error."""
+        has_markers = any(_entry_has_markers(entry) for entry in self.plan)
+        if not has_markers:
+            return
+        resolver = self._target_resolver_for(range(len(self.plan)))
+        resolved: list[tuple[str | None, str | None, str | None]] = []
         for index in range(len(self.plan)):
-            local_text = local[index]
+            entry = self.plan[index]
+            local_text = entry.local
             if local_text is not None and _has_target_marker(local_text):
                 local_text = resolver.expand(local_text)
-            global_text = globals_[index]
+            global_text = entry.global_
             if global_text is not None and _has_target_marker(global_text):
                 global_text = resolver.expand(global_text)
-            resolved.append((local_text, global_text))
-        for index, (local_text, global_text) in enumerate(resolved):
+            anchor_text = entry.anchor_base
+            if anchor_text is not None and _has_target_marker(anchor_text):
+                anchor_text = resolver.expand(anchor_text)
+            resolved.append((local_text, global_text, anchor_text))
+        for index, (local_text, global_text, anchor_text) in enumerate(resolved):
             self.plan[index].local = local_text
             self.plan[index].global_ = global_text
+            self.plan[index].anchor_base = anchor_text
+
+    def _assign_anchors(self) -> None:
+        """Assign unique anchors in document (plan) order
+        (kaleidl/kaleidl-rs#136): the first occurrence keeps the base
+        form, later collisions take `base-2`, `base-3`, …; an empty base
+        assigns no anchor."""
+        used: set[str] = set()
+        for entry in self.plan:
+            base = entry.anchor_base
+            if not base:
+                entry.anchor = None
+                continue
+            candidate = base
+            if candidate in used:
+                suffix = 2
+                while f"{base}-{suffix}" in used:
+                    suffix += 1
+                candidate = f"{base}-{suffix}"
+            used.add(candidate)
+            entry.anchor = candidate
 
     def _rebuild_result(self) -> None:
         """Rebuild the run's outputs — the document-order Result and the
@@ -2631,6 +2979,7 @@ class Engine:
                 position=entry.position,
                 labeller_id=entry.labeller.properties.get("id"),
                 content_element=entry.element.id,
+                anchor=entry.anchor,
             )
             self.result.add(label, entry.element)
             if entry.element.id:
@@ -2955,6 +3304,15 @@ LINT_CODES = {
     "sequence_shadows_builtin": "KALEIDL_SEQUENCE_SHADOWS_BUILTIN",
 }
 
+# The document lint check code to the KALEIDL_* profile diagnostic code
+# (kaleidl/kaleidl-rs#136).
+DOCUMENT_LINT_CODES = {
+    "missing_element_id": "KALEIDL_MISSING_ELEMENT_ID",
+    "duplicate_element_id": "KALEIDL_DUPLICATE_ELEMENT_ID",
+    "self_target": "KALEIDL_SELF_TARGET",
+    "dangling_target": "KALEIDL_DANGLING_TARGET",
+}
+
 # The kaleidl library's Precono profile fragment: source "kaleidl", the
 # diagnostic codes the port raises and the lint findings map to, the
 # namespaced extension attributes (each with its data classification)
@@ -3030,6 +3388,35 @@ PRECONO_PROFILE = {
             ),
             "doc_url": "https://www.kaleidl.org/",
         },
+        "KALEIDL_MISSING_ELEMENT_ID": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "warning",
+            "summary": "A content element has no id.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_DUPLICATE_ELEMENT_ID": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "error",
+            "summary": (
+                "More than one content element uses the same id."
+            ),
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_SELF_TARGET": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "error",
+            "summary": "A content element targets itself.",
+            "doc_url": "https://www.kaleidl.org/",
+        },
+        "KALEIDL_DANGLING_TARGET": {
+            "source": PRECONO_SOURCE,
+            "default_severity": "error",
+            "summary": (
+                "A content element targets an element id that does not "
+                "exist in the tree."
+            ),
+            "doc_url": "https://www.kaleidl.org/",
+        },
     },
     "extensions": {
         "kaleidl.instance": {
@@ -3037,6 +3424,15 @@ PRECONO_PROFILE = {
             "description": (
                 "Profile instance name involved in the diagnostic, e.g. a "
                 "lint finding's instance."
+            ),
+            "applies_to": ["Diagnostic"],
+            "classification": PUBLIC_CLASSIFICATION,
+        },
+        "kaleidl.element": {
+            "type": "string",
+            "description": (
+                "Content element id involved in the diagnostic, e.g. a "
+                "document-lint finding's or label error's element."
             ),
             "applies_to": ["Diagnostic"],
             "classification": PUBLIC_CLASSIFICATION,
@@ -3171,6 +3567,67 @@ def diagnostic_for_finding(finding: Finding) -> precono.Diagnostic:
     fix = _finding_fix(finding)
     if fix is not None:
         payload["fix"] = fix
+    return precono.Diagnostic.from_dict(payload)
+
+
+def diagnostic_for_document_finding(
+    finding: DocumentFinding,
+) -> precono.Diagnostic:
+    """The precono.Diagnostic record for a document-lint finding: the
+    finding's check code mapped to its declared KALEIDL_* profile code,
+    its severity and message, and the element id carried as the
+    `kaleidl.element` extension attribute when it names one."""
+    code = DOCUMENT_LINT_CODES.get(finding.code, "KALEIDL_ERROR")
+    metadata = (
+        {"kaleidl.element": finding.element}
+        if finding.element is not None else None
+    )
+    payload = {
+        "code": code,
+        "severity": finding.severity,
+        "message": finding.message,
+        "source": PRECONO_SOURCE,
+        "classification": _classification_with(
+            metadata, PUBLIC_CLASSIFICATION
+        ),
+    }
+    if metadata is not None:
+        payload["metadata"] = metadata
+    return precono.Diagnostic.from_dict(payload)
+
+
+def document_lint_diagnostics(findings) -> list[precono.Diagnostic]:
+    """The precono.Diagnostic records for document-lint findings (or a
+    content tree, which is linted with `lint_document`), one per
+    finding."""
+    if isinstance(findings, Element):
+        findings = lint_document(findings)
+    return [
+        diagnostic_for_document_finding(finding)
+        for finding in findings
+    ]
+
+
+def diagnostic_for_label_error(error: LabelError) -> precono.Diagnostic:
+    """The precono.Diagnostic record for a LabelError from
+    `Engine.label_report`: its code, severity "error", message, and the
+    element id carried as the `kaleidl.element` extension attribute when
+    it names one."""
+    metadata = (
+        {"kaleidl.element": error.element}
+        if error.element is not None else None
+    )
+    payload = {
+        "code": error.code,
+        "severity": "error",
+        "message": error.message,
+        "source": PRECONO_SOURCE,
+        "classification": _classification_with(
+            metadata, PUBLIC_CLASSIFICATION
+        ),
+    }
+    if metadata is not None:
+        payload["metadata"] = metadata
     return precono.Diagnostic.from_dict(payload)
 
 
