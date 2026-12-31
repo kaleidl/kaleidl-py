@@ -1,0 +1,111 @@
+{
+  "@context": {
+    "@vocab": "https://www.kaleidl.org/ns#",
+    "labels": {
+      "@container": "@list"
+    }
+  },
+  "@type": "LabelManifest",
+  "schema": "kaleidl-label-manifest-jsonld/1",
+  "labels": [
+    {
+      "@type": "ElementLabel",
+      "element": "c1",
+      "assignment": "1",
+      "reference": "Clause 1",
+      "hierarchical": "1",
+      "sequence_value": "1",
+      "position": 1,
+      "labeller_id": "clause_labeller",
+      "anchor": "clause-1"
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "s1",
+      "assignment": "1.1",
+      "reference": "1.1",
+      "hierarchical": "1.1",
+      "sequence_value": "1",
+      "position": 1,
+      "labeller_id": "subclause_labeller",
+      "anchor": null
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "n1",
+      "assignment": "NOTE",
+      "reference": "NOTE",
+      "hierarchical": "1",
+      "sequence_value": "1",
+      "position": 1,
+      "labeller_id": "note_labeller",
+      "anchor": "note-1"
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "n2",
+      "assignment": "NOTE",
+      "reference": "NOTE",
+      "hierarchical": "2",
+      "sequence_value": "2",
+      "position": 2,
+      "labeller_id": "note_labeller",
+      "anchor": "note-2"
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "e1",
+      "assignment": "EXAMPLE",
+      "reference": "EXAMPLE",
+      "hierarchical": "1",
+      "sequence_value": "1",
+      "position": 1,
+      "labeller_id": "example_labeller",
+      "anchor": null
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "r1",
+      "assignment": "see Clause 2",
+      "reference": "see Clause 2",
+      "hierarchical": "1",
+      "sequence_value": "1",
+      "position": 1,
+      "labeller_id": "reference_labeller",
+      "anchor": "ref-2"
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "c2",
+      "assignment": "2",
+      "reference": "Clause 2",
+      "hierarchical": "2",
+      "sequence_value": "2",
+      "position": 2,
+      "labeller_id": "clause_labeller",
+      "anchor": "clause-2"
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "n3",
+      "assignment": "NOTE",
+      "reference": "NOTE",
+      "hierarchical": "1",
+      "sequence_value": "1",
+      "position": 1,
+      "labeller_id": "note_labeller",
+      "anchor": "note-1-2"
+    },
+    {
+      "@type": "ElementLabel",
+      "element": "n4",
+      "assignment": "NOTE",
+      "reference": "NOTE",
+      "hierarchical": "2",
+      "sequence_value": "2",
+      "position": 2,
+      "labeller_id": "note_labeller",
+      "anchor": "note-2-2"
+    }
+  ]
+}

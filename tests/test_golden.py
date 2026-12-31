@@ -39,6 +39,9 @@ REGISTERED = {
         ("iso_iec_label_style.yaml", "list-levels-tree.json", None),
     "directives-rules-tree-labels.json":
         ("iso_iec_label_style.yaml", "directives-rules-tree.json", None),
+    "clause-prefixed-tree-labels.json":
+        ("iso_iec_clause_prefixed_label_style.yaml",
+         "clause-prefixed-tree.json", None),
     "explicit-number-tree-labels.json":
         ("iso_iec_label_style.yaml", "explicit-number-tree.json", None),
     "vocab-tree-labels.json":

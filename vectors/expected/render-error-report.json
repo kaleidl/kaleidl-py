@@ -1,0 +1,73 @@
+{
+  "labels": {
+    "c1": {
+      "assignment": "1",
+      "reference": "Clause 1"
+    },
+    "s1": {
+      "assignment": "1.1",
+      "reference": "1.1"
+    },
+    "n_child": {
+      "assignment": "NOTE",
+      "reference": "NOTE"
+    },
+    "f1": {
+      "assignment": "Figure 1",
+      "reference": "Figure 1"
+    },
+    "n1": {
+      "assignment": "NOTE",
+      "reference": "NOTE"
+    },
+    "c2": {
+      "assignment": "2",
+      "reference": "Clause 2"
+    },
+    "s2": {
+      "assignment": "2.1",
+      "reference": "2.1"
+    },
+    "a1": {
+      "assignment": "Annex A",
+      "reference": "Annex A"
+    },
+    "c3": {
+      "assignment": "3",
+      "reference": "Clause 3"
+    }
+  },
+  "anchors": {
+    "c1": "clause-1",
+    "s1": "subclause-1.1",
+    "n_child": "note-1",
+    "f1": "figure-1",
+    "n1": "note-2",
+    "c2": "clause-2",
+    "s2": "subclause-2.1",
+    "a1": "annex-A",
+    "c3": "clause-3"
+  },
+  "errors": [
+    {
+      "element": "o1",
+      "code": "KALEIDL_RESOLUTION_ERROR",
+      "message": "template \"%pn.%n\" uses %pn but the labeller has no parent labeller bound for this element"
+    },
+    {
+      "element": "v1",
+      "code": "KALEIDL_RESOLUTION_ERROR",
+      "message": "template \"{missing_term} %n\" uses {missing_term} but the key is in neither the labels dictionary nor the default vocabulary"
+    },
+    {
+      "element": "o2",
+      "code": "KALEIDL_RESOLUTION_ERROR",
+      "message": "template \"%pn.%n\" uses %pn but the labeller has no parent labeller bound for this element"
+    },
+    {
+      "element": "s3",
+      "code": "KALEIDL_RESOLUTION_ERROR",
+      "message": "template \"%pn.%n\" uses %pn but the labeller has no parent labeller bound for this element"
+    }
+  ]
+}
