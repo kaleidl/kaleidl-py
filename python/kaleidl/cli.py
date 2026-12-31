@@ -2,7 +2,10 @@
 document tree, verify the labels a document carries, print a profile's
 canonical LML, compile profiles to the cache form, validate profiles and
 report the profile lint — mirroring kaleidl-ruby's
-``lib/kaleidl/cli.rb``.
+``lib/kaleidl/cli.rb``. Also lists the built-in convention profile
+library (kaleidl/kaleidl-py#113): ``profile list`` and
+``init <convention>`` write a convention's profile source to start a
+document family from instead of writing LML by hand.
 
 Run it as the installed console script (``kaleidl …``) or as
 ``python -m kaleidl …``; both call :func:`main`, which returns the
@@ -24,6 +27,8 @@ from . import (
     Element,
     Engine,
     KaleidlError,
+    convention,
+    conventions,
     diagnostics_sarif,
     document_lint_diagnostics,
     lint,
@@ -74,6 +79,15 @@ commands:
       targets and dangling targets; one line per finding (code,
       severity, element, message) with --format text, a JSON array
       with --format json, the SARIF 2.1.0 log with --format sarif
+  profile list [--json]
+      list the built-in convention profile library: one
+      <id><TAB><title><TAB><description> line per convention in
+      catalogue order, or a JSON array of {id, title, description}
+      entries with --json
+  init <convention> [--format lml|yaml] [--out FILE]
+      write a built-in convention profile's source (the LML
+      realization by default, the YAML realization with --format
+      yaml) to FILE, or to stdout when --out is omitted
   version
       the package version
 
@@ -105,6 +119,8 @@ LINT_DOCUMENT_USAGE = (
     "kaleidl lint-document [--format text|json|sarif] [--json] [--sarif] "
     "DOCUMENT"
 )
+PROFILE_LIST_USAGE = "kaleidl profile list [--json]"
+INIT_USAGE = "kaleidl init <convention> [--format lml|yaml] [--out FILE]"
 
 
 class Failure(Exception):
@@ -663,6 +679,74 @@ def _lint_document(argv: list[str]) -> int:
     return 0
 
 
+# --- profile list / init ---------------------------------------------------
+
+
+def _profile(argv: list[str]) -> int:
+    subcommand = argv[0] if argv else None
+    rest = argv[1:]
+    if subcommand == "list":
+        return _profile_list(rest)
+    if subcommand in ("help", "--help", "-h"):
+        sys.stdout.write(f"usage: {PROFILE_LIST_USAGE}\n")
+        return 0
+    if subcommand is None:
+        raise _usage_failure(PROFILE_LIST_USAGE)
+    raise Failure(
+        f"unknown profile command {subcommand!r} (see `kaleidl help`)", 2
+    )
+
+
+def _profile_list(argv: list[str]) -> int:
+    """``kaleidl profile list``: the convention profile library in
+    catalogue order — one ``<id><TAB><title><TAB><description>`` line
+    each, or a JSON array of ``{id, title, description}`` entries with
+    ``--json``."""
+    parser = _parser("profile list", PROFILE_LIST_USAGE)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("extra", nargs="*", metavar="ARG")
+    args = parser.parse_args(argv)
+    if args.extra:
+        raise _usage_failure(PROFILE_LIST_USAGE)
+    if args.json:
+        print(_json_text([entry.to_dict() for entry in conventions()]))
+    else:
+        for entry in conventions():
+            print("\t".join([entry.id, entry.title, entry.description]))
+    return 0
+
+
+def _init(argv: list[str]) -> int:
+    """``kaleidl init <convention>``: write a convention's profile
+    source — the LML realization by default, the YAML realization with
+    ``--format yaml`` — to ``--out FILE``, or to stdout."""
+    parser = _parser("init", INIT_USAGE)
+    parser.add_argument("--format")
+    parser.add_argument("--out", metavar="FILE")
+    parser.add_argument("paths", nargs="*", metavar="CONVENTION")
+    args = parser.parse_args(argv)
+    if len(args.paths) != 1:
+        raise _usage_failure(INIT_USAGE)
+    convention_id = args.paths[0]
+    fmt = args.format if args.format is not None else "lml"
+    if fmt not in ("lml", "yaml"):
+        raise Failure(
+            f"usage: {INIT_USAGE} (invalid argument: --format {fmt})", 2
+        )
+    entry = convention(convention_id)
+    if entry is None:
+        valid = ", ".join(item.id for item in conventions())
+        raise Failure(
+            f"unknown convention {convention_id!r} (valid: {valid})", 2
+        )
+    source = entry.yaml if fmt == "yaml" else entry.lml
+    if args.out:
+        Path(args.out).write_text(source, encoding="utf-8", newline="\n")
+    else:
+        print(source if source.endswith("\n") else source + "\n", end="")
+    return 0
+
+
 # --- version / dispatch -----------------------------------------------------
 
 
@@ -703,6 +787,10 @@ def run(argv: list[str]) -> int:
             return _diff(rest)
         if command == "lint-document":
             return _lint_document(rest)
+        if command == "profile":
+            return _profile(rest)
+        if command == "init":
+            return _init(rest)
         if command in ("version", "--version", "-v"):
             return _version()
         if command in ("help", "--help", "-h"):

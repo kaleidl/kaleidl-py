@@ -6,6 +6,22 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: the convention profile library (kaleidl/kaleidl-testsuite#121,
+  kaleidl/kaleidl-py#113): `conventions()` returns the seven built-in
+  convention profiles — `ietf-rfc`, `ieee-sa`, `legal`, `patents`,
+  `academic`, `book` and `markdown-docs` — as frozen `Convention`
+  records (`id`, `title`, `description`, `lml`, `yaml`, with
+  `to_dict()` for the listing fields), embedded verbatim from the
+  testsuite's `data/conventions.json` (schema `kaleidl-conventions/1`,
+  testsuite commit 179e45f), and `convention(id)` looks one up. CLI:
+  `kaleidl profile list [--json]` lists the catalogue (one
+  `id<TAB>title<TAB>description` line each, or a JSON array of
+  `{id, title, description}` entries) and `kaleidl init <convention>
+  [--format lml|yaml] [--out FILE]` writes the convention's profile
+  source (LML by default, the YAML realization with `--format yaml`) to
+  stdout or `--out FILE`; an unknown convention exits 2 naming the valid
+  ids.
+
 - Added: engine parity with the core (kaleidl/kaleidl-rs#136,
   kaleidl/kaleidl-py#112):
   - Anchors: a `Labeller`'s optional `anchor` inline template pattern
