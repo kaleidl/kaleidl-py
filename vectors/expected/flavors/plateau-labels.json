@@ -1,0 +1,246 @@
+{
+  "c1": {
+    "assignment": "Clause 1",
+    "reference": "Clause 1"
+  },
+  "c1_s1": {
+    "assignment": "1.1",
+    "reference": "1.1"
+  },
+  "c1_s1_n1": {
+    "assignment": "NOTE",
+    "reference": "1.1, NOTE"
+  },
+  "c1_s1_x1": {
+    "assignment": "EXAMPLE",
+    "reference": "1.1, EXAMPLE"
+  },
+  "c1_s2": {
+    "assignment": "1.2",
+    "reference": "1.2"
+  },
+  "c1_s2_n1": {
+    "assignment": "NOTE 1",
+    "reference": "1.2, NOTE 1"
+  },
+  "c1_s2_n2": {
+    "assignment": "NOTE 2",
+    "reference": "1.2, NOTE 2"
+  },
+  "c1_s2_x1": {
+    "assignment": "EXAMPLE 1",
+    "reference": "1.2, EXAMPLE 1"
+  },
+  "c1_s2_x2": {
+    "assignment": "EXAMPLE 2",
+    "reference": "1.2, EXAMPLE 2"
+  },
+  "c1_n1": {
+    "assignment": "NOTE",
+    "reference": "Clause 1, NOTE"
+  },
+  "c1_x1": {
+    "assignment": "EXAMPLE",
+    "reference": "Clause 1, EXAMPLE"
+  },
+  "c1_f1": {
+    "assignment": "Figure 1-1",
+    "reference": "Figure 1-1"
+  },
+  "c1_t1": {
+    "assignment": "Table 1-1",
+    "reference": "Table 1-1"
+  },
+  "c1_t1_x1": {
+    "assignment": "EXAMPLE",
+    "reference": "Table 1-1, EXAMPLE"
+  },
+  "c1_eq1": {
+    "assignment": "(1)",
+    "reference": "Formula (1)"
+  },
+  "c1_L1": {
+    "assignment": "List 1",
+    "reference": "List 1"
+  },
+  "c1_li_u1": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "c1_li_u2": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "c1_li_1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "c1_li_1_1": {
+    "assignment": "1)",
+    "reference": "1)"
+  },
+  "c1_li_1_1_1": {
+    "assignment": "i)",
+    "reference": "i)"
+  },
+  "c1_li_1_1_1_1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "c1_li_2": {
+    "assignment": "b)",
+    "reference": "b)"
+  },
+  "c2": {
+    "assignment": "Clause 2",
+    "reference": "Clause 2"
+  },
+  "c2_s1": {
+    "assignment": "2.1",
+    "reference": "2.1"
+  },
+  "c2_s1_n1": {
+    "assignment": "NOTE 1",
+    "reference": "2.1, NOTE 1"
+  },
+  "c2_s1_n2": {
+    "assignment": "NOTE 2",
+    "reference": "2.1, NOTE 2"
+  },
+  "c2_s1_x1": {
+    "assignment": "EXAMPLE 1",
+    "reference": "2.1, EXAMPLE 1"
+  },
+  "c2_s1_x2": {
+    "assignment": "EXAMPLE 2",
+    "reference": "2.1, EXAMPLE 2"
+  },
+  "c2_n1": {
+    "assignment": "NOTE 1",
+    "reference": "Clause 2, NOTE 1"
+  },
+  "c2_n2": {
+    "assignment": "NOTE 2",
+    "reference": "Clause 2, NOTE 2"
+  },
+  "c2_x1": {
+    "assignment": "EXAMPLE 1",
+    "reference": "Clause 2, EXAMPLE 1"
+  },
+  "c2_x2": {
+    "assignment": "EXAMPLE 2",
+    "reference": "Clause 2, EXAMPLE 2"
+  },
+  "c2_f1": {
+    "assignment": "Figure 2-1",
+    "reference": "Figure 2-1"
+  },
+  "c2_f1_a": {
+    "assignment": "Figure 2.1 a)",
+    "reference": "Figure 2.1 a)"
+  },
+  "c2_f1_b": {
+    "assignment": "Figure 2.1 b)",
+    "reference": "Figure 2.1 b)"
+  },
+  "c2_t1": {
+    "assignment": "Table 2-1",
+    "reference": "Table 2-1"
+  },
+  "c2_t1_x1": {
+    "assignment": "EXAMPLE 1",
+    "reference": "Table 2-1, EXAMPLE 1"
+  },
+  "c2_t1_x2": {
+    "assignment": "EXAMPLE 2",
+    "reference": "Table 2-1, EXAMPLE 2"
+  },
+  "c2_eq1": {
+    "assignment": "(2)",
+    "reference": "Formula (2)"
+  },
+  "a1": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "a1_c1": {
+    "assignment": "A.1",
+    "reference": "A.1"
+  },
+  "a1_c1_s1": {
+    "assignment": "A.1.1",
+    "reference": "A.1.1"
+  },
+  "a1_c1_s1_n1": {
+    "assignment": "NOTE 1",
+    "reference": "A.1, NOTE 1"
+  },
+  "a1_c1_s2": {
+    "assignment": "A.1.2",
+    "reference": "A.1.2"
+  },
+  "a1_c1_s2_n1": {
+    "assignment": "NOTE 2",
+    "reference": "A.1, NOTE 2"
+  },
+  "a1_c1_s2_n2": {
+    "assignment": "NOTE 3",
+    "reference": "A.1, NOTE 3"
+  },
+  "a1_c1_n1": {
+    "assignment": "NOTE 4",
+    "reference": "A.1, NOTE 4"
+  },
+  "a1_c1_n2": {
+    "assignment": "NOTE 5",
+    "reference": "A.1, NOTE 5"
+  },
+  "a1_c1_x1": {
+    "assignment": "EXAMPLE 1",
+    "reference": "A.1, EXAMPLE 1"
+  },
+  "a1_c1_x2": {
+    "assignment": "EXAMPLE 2",
+    "reference": "A.1, EXAMPLE 2"
+  },
+  "a1_f1": {
+    "assignment": "Figure A.1",
+    "reference": "Figure A.1"
+  },
+  "a1_t1": {
+    "assignment": "Table A.1",
+    "reference": "Table A.1"
+  },
+  "a1_eq1": {
+    "assignment": "(A.1)",
+    "reference": "Formula (A.1)"
+  },
+  "a1_L1": {
+    "assignment": "List A.1",
+    "reference": "List A.1"
+  },
+  "a1_li_u1": {
+    "assignment": "—",
+    "reference": "—"
+  },
+  "a1_li_1": {
+    "assignment": "a)",
+    "reference": "a)"
+  },
+  "a2": {
+    "assignment": "Annex B",
+    "reference": "Annex B"
+  },
+  "a2_c1": {
+    "assignment": "B.1",
+    "reference": "B.1"
+  },
+  "a2_c1_n1": {
+    "assignment": "NOTE",
+    "reference": "B.1, NOTE"
+  },
+  "a2_c1_x1": {
+    "assignment": "EXAMPLE",
+    "reference": "B.1, EXAMPLE"
+  }
+}

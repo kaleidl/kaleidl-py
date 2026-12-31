@@ -1,0 +1,82 @@
+{
+  "c1": {
+    "assignment": "1",
+    "reference": "Clause 1"
+  },
+  "c1_s1": {
+    "assignment": "1.1",
+    "reference": "Clause 1.1"
+  },
+  "c1_s2": {
+    "assignment": "1.2",
+    "reference": "Clause 1.2"
+  },
+  "c1_n1": {
+    "assignment": "NOTE 1",
+    "reference": "NOTE 1"
+  },
+  "c1_n2": {
+    "assignment": "NOTE 2",
+    "reference": "NOTE 2"
+  },
+  "c1_f1": {
+    "assignment": "Figure 1-1",
+    "reference": "Figure 1-1"
+  },
+  "c1_t1": {
+    "assignment": "Table 1-1",
+    "reference": "Table 1-1"
+  },
+  "c2": {
+    "assignment": "2",
+    "reference": "Clause 2"
+  },
+  "c2_n1": {
+    "assignment": "NOTE",
+    "reference": "NOTE"
+  },
+  "c2_f1": {
+    "assignment": "Figure 2-1",
+    "reference": "Figure 2-1"
+  },
+  "c2_t1": {
+    "assignment": "Table 2-1",
+    "reference": "Table 2-1"
+  },
+  "a1": {
+    "assignment": "Annex A",
+    "reference": "Annex A"
+  },
+  "a1_c1": {
+    "assignment": "A.1",
+    "reference": "Clause A.1"
+  },
+  "a1_c1_s1": {
+    "assignment": "A.1.1",
+    "reference": "Clause A.1.1"
+  },
+  "a1_c1_s2": {
+    "assignment": "A.1.2",
+    "reference": "Clause A.1.2"
+  },
+  "a1_f1": {
+    "assignment": "Figure A-1",
+    "reference": "Figure A-1"
+  },
+  "a1_t1": {
+    "assignment": "Table A.1",
+    "reference": "Table A.1"
+  },
+  "a2": {
+    "assignment": "Annex B",
+    "reference": "Annex B"
+  },
+  "a2_c1": {
+    "assignment": "B.1",
+    "reference": "Clause B.1"
+  },
+  "a2_c1_s1": {
+    "assignment": "B.1.1",
+    "reference": "Clause B.1.1"
+  }
+}

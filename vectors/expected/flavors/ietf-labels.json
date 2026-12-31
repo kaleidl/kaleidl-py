@@ -1,0 +1,70 @@
+{
+  "c1": {
+    "assignment": "1.",
+    "reference": "Section 1"
+  },
+  "c1_s1": {
+    "assignment": "1.1.",
+    "reference": "Section 1.1"
+  },
+  "c1_s2": {
+    "assignment": "1.2.",
+    "reference": "Section 1.2"
+  },
+  "c1_n1": {
+    "assignment": "Note",
+    "reference": "Note"
+  },
+  "c1_f1": {
+    "assignment": "Figure 1",
+    "reference": "Figure 1"
+  },
+  "c1_t1": {
+    "assignment": "Table 1",
+    "reference": "Table 1"
+  },
+  "c2": {
+    "assignment": "2.",
+    "reference": "Section 2"
+  },
+  "c2_n1": {
+    "assignment": "Note",
+    "reference": "Note"
+  },
+  "c2_n2": {
+    "assignment": "Note",
+    "reference": "Note"
+  },
+  "a1": {
+    "assignment": "Appendix A.",
+    "reference": "Appendix A"
+  },
+  "a1_c1": {
+    "assignment": "A.1.",
+    "reference": "Appendix A.1"
+  },
+  "a1_c1_s1": {
+    "assignment": "A.1.1.",
+    "reference": "Appendix A.1.1"
+  },
+  "a1_f1": {
+    "assignment": "Figure A.1",
+    "reference": "Figure A.1"
+  },
+  "a1_t1": {
+    "assignment": "Table A.1",
+    "reference": "Table A.1"
+  },
+  "a2": {
+    "assignment": "Appendix B.",
+    "reference": "Appendix B"
+  },
+  "a2_c1": {
+    "assignment": "B.1.",
+    "reference": "Appendix B.1"
+  },
+  "a2_c1_s1": {
+    "assignment": "B.1.1.",
+    "reference": "Appendix B.1.1"
+  }
+}
