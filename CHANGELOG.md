@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
-## [Unreleased]
+## [0.1.30] - 2026-12-31
 
 - Added: CLI `kaleidl label-report [--catalog FILE] [--format json|text]
   [--json] [--compiled] PROFILE DOCUMENT` (also `python -m kaleidl
