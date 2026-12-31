@@ -6,6 +6,35 @@ This project does not tag releases; versions are anchored on the version-bump co
 
 ## [Unreleased]
 
+- Added: engine parity with the core (kaleidl/kaleidl-rs#136,
+  kaleidl/kaleidl-py#112):
+  - Anchors: a `Labeller`'s optional `anchor` inline template pattern
+    renders with the local template's bindings (`%self` = the rendered
+    local label, `%target*` resolved after the walk); empty renders no
+    anchor; anchors are unique per document in plan order with `base-2`,
+    `base-3`, … suffixes; `Label.anchor` and the manifest's `anchor`
+    field carry them; `Result.anchors_by_element_id()` exposes them
+    keyed like `labels_by_element_id()`; `relabel` recomputes anchors to
+    match a fresh label. LML/YAML/compiled loaders and `to_lml` preserve
+    the property.
+  - Document lint: `lint_document(tree) -> list[DocumentFinding]`
+    (`missing_element_id` warning, `duplicate_element_id`,
+    `self_target`, `dangling_target` errors) in depth-first pre-order
+    with `DocumentFinding.to_dict()`.
+  - Error-tolerant labeling: `Engine.label_report(tree) -> LabelReport`
+    with `.result` and per-element `.errors` (`LabelError.element`,
+    `.code`, `.message`, `.diagnostic()`); a planning failure returns an
+    empty result and one error; render/target failures omit that element
+    and its dependents while the rest keep their planned labels.
+  - Precono: the four document-lint codes, the `kaleidl.element`
+    (public) extension, `document_lint_diagnostics(findings)` and
+    `diagnostic_for_label_error(error)`; `diagnostics_sarif` projects
+    the new diagnostics unchanged.
+  - CLI: `kaleidl diff OLD_PROFILE NEW_PROFILE DOCUMENT [--format
+    text|json]` (assignment, reference, hierarchical and anchor changes
+    per element id) and `kaleidl lint-document DOCUMENT [--format
+    text|json|sarif]`; `label --format manifest` includes `anchor`.
+
 ## [0.1.28] - 2026-12-30
 
 - Added: profile lint (kaleidl/kaleidl-rs#101,

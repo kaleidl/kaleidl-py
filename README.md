@@ -160,6 +160,47 @@ an abstract `Location` `symbol` — on `unreachable_instance` findings),
 and `lint_sarif(profile)` projects them through Precono's `to_sarif` to
 a SARIF 2.1.0 document.
 
+## Anchors, document lint and error-tolerant labeling
+
+A `Labeller` may carry an optional `anchor` inline template pattern
+(e.g. `anchor = "clause-%h"`): it renders with the same placeholders as
+a label template (`%n`, `%pn`, `%h`, `%parent`, `%self`, `%target*`,
+`{key}`), with `%self` the element's rendered local (assignment) label.
+The rendered string is the element's anchor; an empty render assigns
+none. Anchors are unique per document — assigned in document order with
+`base-2`, `base-3`, … collision suffixes:
+
+```python
+engine = Engine(profile).label(tree)
+engine.result.anchors_by_element_id()   # {"scope": "clause-1", ...}
+engine.result.manifest()["scope"]["anchor"]
+```
+
+`Label.anchor` carries the anchor (None when absent) and the manifest
+includes it. Relabeling recomputes anchors so a relabel result equals a
+fresh label of the edited tree.
+
+`lint_document(tree)` reports structural findings over a content tree
+without a profile — `missing_element_id` (warning),
+`duplicate_element_id`, `self_target` and `dangling_target` (errors) —
+as `DocumentFinding(code, severity, element, message)` records in
+depth-first pre-order (`to_dict()` emits the JSON shape). Its Precono
+codes (`KALEIDL_MISSING_ELEMENT_ID`, `KALEIDL_DUPLICATE_ELEMENT_ID`,
+`KALEIDL_SELF_TARGET`, `KALEIDL_DANGLING_TARGET`) map through
+`document_lint_diagnostics(findings)` with the `kaleidl.element`
+extension attribute; `diagnostics_sarif` projects them unchanged.
+
+`Engine.label_report(tree)` labels error-tolerantly: a planning failure
+returns an empty `Result` and one `LabelError` (element None); otherwise
+each element renders independently and a failed element (missing target,
+unresolved target, `%target_h` on a target without a hierarchical label,
+a target cycle, or one depending on a failed element's target) is
+recorded as a `LabelError(element, code, message)` and omitted from the
+result while the rest keep their planned labels. Errors are in
+document/plan order; an empty error list makes the result identical to
+`label()`. `LabelError.diagnostic()` (or `diagnostic_for_label_error`)
+maps one to a `KALEIDL_*` Precono diagnostic.
+
 ## Command line
 
 The package installs a `kaleidl` console script (also runnable as
@@ -173,19 +214,30 @@ kaleidl compile PROFILE [OUT]                      # compiled profile form
 kaleidl to-lml PROFILE                             # canonical LML
 kaleidl validate PROFILE...                        # load each profile
 kaleidl lint [--format text|json|sarif] [--json] [--sarif] PROFILE...
+kaleidl diff OLD_PROFILE NEW_PROFILE DOCUMENT      # label changes between profiles
+kaleidl lint-document [--format text|json|sarif] DOCUMENT  # document lint
 ```
 
 `label` prints `{element_id: {assignment, reference}}` JSON by default
 (`--format text` prints `id<TAB>value<TAB>reference` lines, `--format
-manifest` adds each label's provenance); `--catalog FILE` passes a host
-label catalog (JSON message id to Fluent pattern) and `--compiled` reads
-a compiled profile. `verify` compares the labels a document carries —
-each element's `label` (or `kaleidl-assignment` / `kaleidl-reference`)
-field, or a `{id: label}` map given with `--labels` — against the
-profile and exits 1 on any drift. `lint` prints one finding per line, a
-`{path: [findings]}` JSON object with `--format json` (or `--json`), or
-the SARIF 2.1.0 log with `--format sarif` (or `--sarif`), and exits 1 on
-any `error` finding. A usage error exits 2, a failed run 1.
+manifest` adds each label's provenance, including `anchor`); `--catalog
+FILE` passes a host label catalog (JSON message id to Fluent pattern)
+and `--compiled` reads a compiled profile. `verify` compares the labels
+a document carries — each element's `label` (or `kaleidl-assignment` /
+`kaleidl-reference`) field, or a `{id: label}` map given with
+`--labels` — against the profile and exits 1 on any drift. `lint`
+prints one finding per line, a `{path: [findings]}` JSON object with
+`--format json` (or `--json`), or the SARIF 2.1.0 log with `--format
+sarif` (or `--sarif`), and exits 1 on any `error` finding. `diff`
+labels the document under both profiles and compares assignment,
+reference, hierarchical label and anchor per element id: JSON
+`{"changes": [{"element": id, "field": …, "old": …, "new": …}]}` with
+`--format json`, or `element<TAB>field<TAB>old<TAB>new` lines with
+`--format text` (the default); elements labeled under only one profile
+report null on the missing side. `lint-document` prints
+`code<TAB>severity<TAB>element<TAB>message` lines, a JSON array of
+findings with `--format json`, or the SARIF 2.1.0 log with `--format
+sarif`. A usage error exits 2, a failed run 1.
 
 A profile path ending in `.yaml` or `.yml` parses as YAML, anything else
 as LML. A document is JSON in the testsuite vectors' shape: a `root`
@@ -204,12 +256,12 @@ source `"kaleidl"` and classification `"public"`. The library prints
 nothing.
 
 `precono_profile()` is the library's Precono profile fragment (source
-`kaleidl`, its code dictionary — the failure codes and the five lint
-codes — the `kaleidl.instance` (public) and `kaleidl.path` (internal)
-extension declarations, and the declared channel `kaleidl.profile`,
-classified `internal`); `precono_channels()` lists the declared
-channels, and `precono.validate_profile(precono_profile())` returns no
-violations.
+`kaleidl`, its code dictionary — the failure codes, the five lint codes
+and the four document-lint codes — the `kaleidl.instance` (public),
+`kaleidl.element` (public) and `kaleidl.path` (internal) extension
+declarations, and the declared channel `kaleidl.profile`, classified
+`internal`); `precono_channels()` lists the declared channels, and
+`precono.validate_profile(precono_profile())` returns no violations.
 
 Profile-load telemetry goes through the declared `kaleidl.profile`
 channel: a host installs a handler (`kaleidl.set_channel_handler(handler)`

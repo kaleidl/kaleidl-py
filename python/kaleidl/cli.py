@@ -25,8 +25,10 @@ from . import (
     Engine,
     KaleidlError,
     diagnostics_sarif,
+    document_lint_diagnostics,
     lint,
     lint_diagnostics,
+    lint_document,
     load_profile,
     load_profile_compiled,
     profile_to_lml,
@@ -62,6 +64,16 @@ commands:
       with --format text, a {path: [findings]} JSON object with
       --format json (or --json), the SARIF 2.1.0 log with --format
       sarif (or --sarif); exits 1 on any "error" finding
+  diff [--format text|json] [--json] OLD_PROFILE NEW_PROFILE DOCUMENT
+      label DOCUMENT under both profiles and report each element
+      whose assignment, reference, hierarchical label or anchor
+      differs; one line per change (element, field, old, new) with
+      --format text, {"changes": [...]} JSON with --format json
+  lint-document [--format text|json|sarif] [--json] [--sarif] DOCUMENT
+      the document lint: missing element ids, duplicate ids, self
+      targets and dangling targets; one line per finding (code,
+      severity, element, message) with --format text, a JSON array
+      with --format json, the SARIF 2.1.0 log with --format sarif
   version
       the package version
 
@@ -84,6 +96,14 @@ TO_LML_USAGE = "kaleidl to-lml PROFILE"
 VALIDATE_USAGE = "kaleidl validate PROFILE..."
 LINT_USAGE = (
     "kaleidl lint [--format text|json|sarif] [--json] [--sarif] PROFILE..."
+)
+DIFF_USAGE = (
+    "kaleidl diff [--format text|json] [--json] "
+    "OLD_PROFILE NEW_PROFILE DOCUMENT"
+)
+LINT_DOCUMENT_USAGE = (
+    "kaleidl lint-document [--format text|json|sarif] [--json] [--sarif] "
+    "DOCUMENT"
 )
 
 
@@ -534,6 +554,115 @@ def _lint(argv: list[str]) -> int:
     return 1 if has_error else 0
 
 
+# --- diff ----------------------------------------------------------------
+
+
+def _diff_value(label, anchors: dict, element_id: str, field: str):
+    """One compared field of an element id under a profile: None when
+    the element is not labeled under that profile (or has no anchor for
+    the anchor field)."""
+    if field == "anchor":
+        return anchors.get(element_id)
+    if label is None:
+        return None
+    if field == "assignment":
+        return label.value
+    if field == "reference":
+        return label.reference
+    return label.hierarchical
+
+
+def _diff(argv: list[str]) -> int:
+    parser = _parser("diff", DIFF_USAGE)
+    parser.add_argument("--format")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("paths", nargs="*", metavar="PATH")
+    args = parser.parse_args(argv)
+    if len(args.paths) < 3:
+        raise _usage_failure(DIFF_USAGE)
+    old_path, new_path, document_path = args.paths[:3]
+    fmt = _output_format(args, "text", ("text", "json"), DIFF_USAGE)
+
+    old_profile = load_profile(old_path)
+    new_profile = load_profile(new_path)
+    document = _read_document(document_path)
+    old_engine = Engine(old_profile).label(_build_element(document))
+    new_engine = Engine(new_profile).label(_build_element(document))
+    old_labels = old_engine.result.labels_by_element_id()
+    new_labels = new_engine.result.labels_by_element_id()
+    old_anchors = old_engine.result.anchors_by_element_id()
+    new_anchors = new_engine.result.anchors_by_element_id()
+
+    order = list(new_labels) + [
+        element_id for element_id in old_labels
+        if element_id not in new_labels
+    ]
+    changes = []
+    for element_id in order:
+        old_label = old_labels.get(element_id)
+        new_label = new_labels.get(element_id)
+        for field in ("assignment", "reference", "hierarchical", "anchor"):
+            old_value = _diff_value(
+                old_label, old_anchors, element_id, field
+            )
+            new_value = _diff_value(
+                new_label, new_anchors, element_id, field
+            )
+            if old_value != new_value:
+                changes.append({
+                    "element": element_id,
+                    "field": field,
+                    "old": old_value,
+                    "new": new_value,
+                })
+    if fmt == "json":
+        print(_json_text({"changes": changes}))
+    else:
+        for change in changes:
+            print("\t".join([
+                change["element"],
+                change["field"],
+                _text_value(change["old"]),
+                _text_value(change["new"]),
+            ]))
+    return 0
+
+
+# --- lint-document -------------------------------------------------------
+
+
+def _lint_document(argv: list[str]) -> int:
+    parser = _parser("lint-document", LINT_DOCUMENT_USAGE)
+    parser.add_argument("--format")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--sarif", action="store_true")
+    parser.add_argument("paths", nargs="*", metavar="PATH")
+    args = parser.parse_args(argv)
+    if not args.paths:
+        raise _usage_failure(LINT_DOCUMENT_USAGE)
+    fmt = _output_format(
+        args, "text", ("text", "json", "sarif"), LINT_DOCUMENT_USAGE
+    )
+
+    root = _build_element(_read_document(args.paths[0]))
+    findings = lint_document(root)
+    if fmt == "sarif":
+        print(_json_text(
+            diagnostics_sarif(document_lint_diagnostics(findings))
+        ))
+    elif fmt == "json":
+        print(_json_text([finding.to_dict() for finding in findings]))
+    else:
+        for finding in findings:
+            print("\t".join([
+                finding.code,
+                finding.severity,
+                _text_value(finding.element),
+                finding.message,
+            ]))
+    return 0
+
+
 # --- version / dispatch -----------------------------------------------------
 
 
@@ -570,6 +699,10 @@ def run(argv: list[str]) -> int:
             return _validate(rest)
         if command == "lint":
             return _lint(rest)
+        if command == "diff":
+            return _diff(rest)
+        if command == "lint-document":
+            return _lint_document(rest)
         if command in ("version", "--version", "-v"):
             return _version()
         if command in ("help", "--help", "-h"):
