@@ -588,7 +588,7 @@ def test_value_for_raises_on_an_undefined_base_sequence():
     )
     with pytest.raises(
         ResolutionError,
-        match="sequence references undefined base sequence 'Missing'",
+        match='sequence references undefined base sequence "Missing"',
     ):
         value_for(derived, 1)
 
