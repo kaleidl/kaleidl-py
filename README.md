@@ -211,6 +211,7 @@ The package installs a `kaleidl` console script (also runnable as
 ```sh
 kaleidl label PROFILE DOCUMENT                     # labels keyed by element id
 kaleidl label --format manifest PROFILE DOCUMENT   # with provenance
+kaleidl label-report [--format json|text] PROFILE DOCUMENT  # error-tolerant label report
 kaleidl verify PROFILE DOCUMENT                    # check carried labels
 kaleidl compile PROFILE [OUT]                      # compiled profile form
 kaleidl to-lml PROFILE                             # canonical LML
@@ -227,10 +228,23 @@ kaleidl init --flavor ID [--format lml|yaml] [--out FILE]  # Metanorma flavor so
 (`--format text` prints `id<TAB>value<TAB>reference` lines, `--format
 manifest` adds each label's provenance, including `anchor`); `--catalog
 FILE` passes a host label catalog (JSON message id to Fluent pattern)
-and `--compiled` reads a compiled profile. `verify` compares the labels
-a document carries — each element's `label` (or `kaleidl-assignment` /
-`kaleidl-reference`) field, or a `{id: label}` map given with
-`--labels` — against the profile and exits 1 on any drift. `lint`
+and `--compiled` reads a compiled profile. `label-report` labels the
+document error-tolerantly (`Engine.label_report`) and prints the
+conformance report shape as pretty JSON: `{"labels": {id: {assignment,
+reference}}, "anchors": {id: anchor}, "errors": [{element, code,
+message}]}` — labels and anchors keyed by element id in document order,
+errors in document/plan order (`element` null when the failure names no
+element) — with `--format json` (the default, or `--json`); `--format
+text` prints one `kind<TAB>…` line per item: `label<TAB>id<TAB>
+assignment<TAB>reference` for each labeled element, `anchor<TAB>id<TAB>
+anchor` for each anchor, then `error<TAB>element<TAB>code<TAB>message`
+for each error (`element` empty when null). `--catalog FILE` and
+`--compiled` work as for `label`, and the command exits 0 even when
+`errors` is non-empty (the report is the result). `verify` compares the
+labels a document carries — each element's `label` (or
+`kaleidl-assignment` / `kaleidl-reference`) field, or a `{id: label}` map
+given with `--labels` — against the profile and exits 1 on any drift.
+`lint`
 prints one finding per line, a `{path: [findings]}` JSON object with
 `--format json` (or `--json`), or the SARIF 2.1.0 log with `--format
 sarif` (or `--sarif`), and exits 1 on any `error` finding. `diff`
