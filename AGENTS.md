@@ -80,8 +80,13 @@ and error messages are identical; the YAML loader and engine delegate when
 - Publishing goes through the `release` workflow (`workflow_dispatch`): it
   builds the wheel matrix (`wheels.yml`, smoke-testing every installable
   wheel through the installed package) and publishes the project version to
-  PyPI via Trusted Publishing; it refuses a version already on PyPI. Never
-  publish by hand.
+  PyPI via Trusted Publishing; it refuses a version already on PyPI. After
+  the upload it tags the published commit `v<version>` and creates the
+  GitHub Release from the version's `CHANGELOG.md` section with
+  `GITHUB_TOKEN` (such tags and releases do not chain-trigger other
+  workflows). Never publish by hand. `release-notes.yml`
+  (`workflow_dispatch`, input `tag`) backfills the GitHub Release for an
+  existing tag; it never creates or moves tags.
 
 ### Commits and pull requests
 

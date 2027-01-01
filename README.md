@@ -336,7 +336,10 @@ kaleidl.load_profile("iso_iec_label_style.lml")   # emits kaleidl.profile
 
 ## Verifying releases
 
-Every release is published through Trusted Publishing and is attested:
+Every release is published through Trusted Publishing and is attested.
+The published commit is tagged `v<version>` and recorded as a GitHub
+Release with that version's changelog notes
+(`https://github.com/kaleidl/kaleidl-py/releases/tag/v<version>`):
 
 - **PyPI attestations**: each distribution carries a PEP 740 attestation
   (the Integrity API at `https://pypi.org/integrity/<project>/<version>/<filename>/provenance`).

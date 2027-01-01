@@ -1,0 +1,69 @@
+name: release-notes
+
+# Backfills the GitHub Release for an existing tag
+# (kaleidl/kaleidl-py#145). release.yml tags the published commit and
+# creates the GitHub Release as part of publishing; this workflow exists
+# for tags that predate that step (the v0.1.34 backfill) and takes the
+# tag as a dispatch input.
+#
+# The tag must already exist and carry the version recorded in
+# pyproject.toml at that tag; the workflow never creates or moves tags.
+# The release is created with GITHUB_TOKEN (contents: write). Tags and
+# releases created with GITHUB_TOKEN do not trigger other workflows —
+# GitHub suppresses the chain — so hooks such as sbom.yml's
+# `release: published` do not run from here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, e.g. v0.1.34"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-notes-${{ github.event.inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release-notes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Create the GitHub Release from the CHANGELOG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            v[0-9]*) ;;
+            *)
+              echo "tag must look like v<version>, got: $TAG" >&2
+              exit 1
+              ;;
+          esac
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+          if [ "v$version" != "$TAG" ]; then
+            echo "tag $TAG does not match pyproject.toml version $version at that tag" >&2
+            exit 1
+          fi
+          # The release body is the CHANGELOG section for this version:
+          # from its `## [<version>]` heading up to the next heading.
+          awk -v header="## [$version]" '
+            index($0, header) == 1 { found = 1; print; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "CHANGELOG.md at $TAG has no section for $version" >&2
+            exit 1
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --verify-tag --notes-file release-notes.md

@@ -10,7 +10,9 @@ name: release
 # which also runs on pull requests: the full platform matrix is built
 # there, every installable wheel replays the test suite, and the publish
 # job below gates on that workflow before shipping the whole set in one
-# Trusted-Publishing submission.
+# Trusted-Publishing submission. After PyPI accepts the upload, the same
+# job tags the published commit v<version> and opens the GitHub Release
+# from the CHANGELOG section for that version (kaleidl/kaleidl-py#145).
 
 on:
   workflow_dispatch:
@@ -35,7 +37,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # contents: write pushes the annotated release tag, creates the
+      # GitHub Release and reads the repository for the checkout/notes.
+      contents: write
       id-token: write
       attestations: write
       artifact-metadata: write
@@ -88,3 +92,64 @@ jobs:
           # A re-run or a matrix backfill of an already-published version
           # skips files PyPI already has and uploads the new wheels.
           skip-existing: true
+
+      # Tag the commit that was just published and open the GitHub
+      # Release with this version's CHANGELOG section
+      # (kaleidl/kaleidl-py#145). Both use the job's GITHUB_TOKEN
+      # (contents: write). Tags and releases created with GITHUB_TOKEN
+      # do not trigger other workflows — GitHub suppresses the chain —
+      # so workflow hooks such as sbom.yml's `release: published` /
+      # `push: tags: v*` do not fire from here.
+      - name: Create the release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+          if [ -z "$version" ]; then
+            echo "could not read version from pyproject.toml" >&2
+            exit 1
+          fi
+          tag="v$version"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          # The release body is the CHANGELOG section for this version:
+          # from its `## [<version>]` heading up to the next heading.
+          awk -v header="## [$version]" '
+            index($0, header) == 1 { found = 1; print; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "CHANGELOG.md has no section for $version" >&2
+            exit 1
+          fi
+          # Never move an existing tag: a release tag records the commit
+          # that was published. A re-run may only find the tag already
+          # pointing at this same commit.
+          existing=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          if [ -n "$existing" ]; then
+            ref_sha=$(printf '%s\n' "$existing" | awk -v p="refs/tags/$tag" '$2 == p { print $1 }')
+            peeled_sha=$(printf '%s\n' "$existing" | awk -v p="refs/tags/$tag^{}" '$2 == p { print $1 }')
+            target="${peeled_sha:-$ref_sha}"
+            if [ "$target" != "$GITHUB_SHA" ]; then
+              echo "tag $tag already exists on ${target:-an unknown commit}, not $GITHUB_SHA" >&2
+              exit 1
+            fi
+            echo "tag $tag already points at $GITHUB_SHA"
+          else
+            git -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                tag -a "$tag" -m "kaleidl $version" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $TAG already exists"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+              --verify-tag --notes-file release-notes.md
+          fi
