@@ -2,7 +2,8 @@
 
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-This project does not tag releases; versions are anchored on the version-bump commits.
+Each release is tagged `v<version>` on the release commit and published as a
+GitHub Release carrying the version's section of this file.
 
 ## [0.1.34] - 2027-01-01
 
