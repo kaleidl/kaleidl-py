@@ -324,12 +324,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # precono: 0.1.6 moved from a pure-Python wheel to native abi3
+        # wheels and 0.1.7 does not ship i686 or manylinux armv7l builds
+        # (and no free-threaded abi3t wheels), so on the qemu legs without
+        # a precono wheel pip would try to build its sdist (Rust 1.85+,
+        # unavailable in these containers). Pre-install the last
+        # pure-Python precono (0.1.5, which still satisfies the
+        # `precono~=0.1.1` requirement) on those legs so the smoke tests
+        # the kaleidl wheel rather than an upstream wheel gap. Drop this
+        # once precono publishes wheels for these platforms.
         include:
-          - { name: manylinux-i686, artifact: wheels-manylinux-i686, platform: linux/386, image: i386/python:3.12, flavor: python }
-          - { name: manylinux-armv7l, artifact: wheels-manylinux-armv7l, platform: linux/arm/v7, image: arm32v7/python:3.12, flavor: python }
+          - { name: manylinux-i686, artifact: wheels-manylinux-i686, platform: linux/386, image: i386/python:3.12, flavor: python, precono: "0.1.5" }
+          - { name: manylinux-armv7l, artifact: wheels-manylinux-armv7l, platform: linux/arm/v7, image: arm32v7/python:3.12, flavor: python, precono: "0.1.5" }
           - { name: manylinux-ppc64le, artifact: wheels-manylinux-ppc64le, platform: linux/ppc64le, image: ppc64le/python:3.12, flavor: python }
           - { name: manylinux-s390x, artifact: wheels-manylinux-s390x, platform: linux/s390x, image: s390x/python:3.12, flavor: python }
-          - { name: musllinux-i686, artifact: wheels-musllinux-i686, platform: linux/386, image: alpine:3.20, flavor: alpine }
+          - { name: musllinux-i686, artifact: wheels-musllinux-i686, platform: linux/386, image: alpine:3.20, flavor: alpine, precono: "0.1.5" }
           - { name: musllinux-armv7l, artifact: wheels-musllinux-armv7l, platform: linux/arm/v7, image: alpine:3.20, flavor: alpine }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -347,16 +356,19 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           IMAGE: ${{ matrix.image }}
           FLAVOR: ${{ matrix.flavor }}
+          PRECONO: ${{ matrix.precono }}
         run: |
           if [ "$FLAVOR" = "alpine" ]; then
-            docker run --rm --platform "$PLATFORM" -v "$GITHUB_WORKSPACE":/io -w /io "$IMAGE" sh -c '
+            docker run --rm --platform "$PLATFORM" -e PRECONO="$PRECONO" -v "$GITHUB_WORKSPACE":/io -w /io "$IMAGE" sh -c '
               apk add -q python3 py3-pip build-base python3-dev &&
+              if [ -n "$PRECONO" ]; then PIP_BREAK_SYSTEM_PACKAGES=1 pip3 install -q "precono==$PRECONO"; fi &&
               PIP_BREAK_SYSTEM_PACKAGES=1 pip3 install -q dist/*.whl pytest &&
               python3 -c "import kaleidl._native" &&
               python3 -m pytest kaleidl-py/tests
             '
           else
-            docker run --rm --platform "$PLATFORM" -v "$GITHUB_WORKSPACE":/io -w /io "$IMAGE" sh -c '
+            docker run --rm --platform "$PLATFORM" -e PRECONO="$PRECONO" -v "$GITHUB_WORKSPACE":/io -w /io "$IMAGE" sh -c '
+              if [ -n "$PRECONO" ]; then python -m pip install -q "precono==$PRECONO"; fi &&
               python -m pip install -q dist/*.whl pytest &&
               python -c "import kaleidl._native" &&
               python -m pytest kaleidl-py/tests
