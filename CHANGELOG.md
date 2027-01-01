@@ -4,6 +4,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.34] - 2027-01-01
+
+### Added
+
+- Signed release attestations (kaleidl/kaleidl-py#141): the publish job
+  generates a CycloneDX SBOM of the installed environment and records
+  GitHub artifact attestations — SLSA build provenance and the SBOM —
+  for every distribution in `dist/` with `actions/attest` before the
+  PyPI Trusted Publishing upload (alongside PyPI's PEP 740
+  attestations); `README.md` documents the `gh attestation verify`
+  commands.
+
+### Changed
+
+- Dependency floors refreshed (kaleidl/kaleidl-py#141): `rhoella>=0.3.78`
+  (was 0.3.58), `rhoella-cldr>=0.2.57` (was 0.2.44), and `parsanol` to
+  `~=1.8.35.0` — the last parsanol release with free-threaded-compatible
+  wheels (1.8.36+ ships `cp39-abi3` wheels that free-threaded Python
+  3.14t cannot load, so a higher floor breaks the cp314t wheels).
+  `PyYAML>=6.0.5` and `pyo3 0.30.1` are already current; `Cargo.lock`
+  refreshed.
+- The core pin moves to kaleidl-rs 0.1.34 (`b93663f9`); `TESTSUITE_REF`
+  stays `v0.1.16`.
+- The qemu wheel-smoke legs without a precono wheel (i686, manylinux
+  armv7l) pre-install the pure-Python precono 0.1.5 until precono
+  publishes wheels for those platforms (kaleidl/kaleidl-py#141).
+
 ## [0.1.33] - 2027-01-01
 
 - Changed: the core pin moves to kaleidl-rs 0.1.33 (`9ba2802`, the
