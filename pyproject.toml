@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "kaleidl"
-version = "0.1.32"
+version = "0.1.33"
 description = "Declarative document labeling and numbering engine (MN 112 / LADL): deterministic labels for clauses, annexes, figures, tables, notes and cross-references across Ruby, Python, Rust and TypeScript"
 license = { text = "MIT" }
 keywords = [
