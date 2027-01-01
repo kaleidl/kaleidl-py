@@ -22,9 +22,9 @@ concurrency:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.15, the JSON-LD conformance-kit mode and canonical schema $id
-  # catalogue over the wave-6 vectors).
-  TESTSUITE_REF: "v0.1.15"
+  # v0.1.16, the SMART Information Model 2.1 crosswalk over the wave-6
+  # vectors).
+  TESTSUITE_REF: "v0.1.16"
 
 jobs:
   test:

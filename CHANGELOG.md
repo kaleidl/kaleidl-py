@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project does not tag releases; versions are anchored on the version-bump commits.
 
+## [0.1.33] - 2027-01-01
+
+- Changed: the core pin moves to kaleidl-rs 0.1.33 (`9ba2802`, the
+  wave-8 core); no Python API or engine changes. `TESTSUITE_REF` moves to
+  kaleidl-testsuite v0.1.16 (vector content unchanged; the snapshot adds
+  the SMART Information Model 2.1 crosswalk documentation).
+
 ## [0.1.32] - 2027-01-01
 
 - Added: repository guide `AGENTS.md` (kaleidl/kaleidl-py#135).
