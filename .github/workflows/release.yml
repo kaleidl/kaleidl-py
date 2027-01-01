@@ -38,7 +38,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Registry versions are forever: refuse a dispatch whose number is
       # already on PyPI (kaleidl/kaleidl-testsuite#94).
       - name: The version is unclaimed on PyPI
@@ -50,7 +50,7 @@ jobs:
             -o /tmp/check_version_available.sh
           bash /tmp/check_version_available.sh "$version" pypi
       - name: Download the built distributions
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: wheels-*
           merge-multiple: true
@@ -58,7 +58,7 @@ jobs:
       - name: List the distributions going to PyPI
         run: ls -l dist
       - name: Publish to PyPI (Trusted Publishing)
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist
           # A re-run or a matrix backfill of an already-published version
