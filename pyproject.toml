@@ -33,7 +33,7 @@ classifiers = [
   "Topic :: Text Processing",
 ]
 requires-python = ">=3.10"
-dependencies = ["PyYAML>=6.0.5", "parsanol~=1.8.19.1", "precono~=0.1.1",
+dependencies = ["PyYAML>=6.0.5", "parsanol>=1.8.19.1,<1.8.34.0", "precono~=0.1.1",
   "rhoella>=0.3.58", "rhoella-cldr>=0.2.44"]
 
 [project.scripts]
