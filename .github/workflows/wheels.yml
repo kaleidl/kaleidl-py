@@ -176,6 +176,12 @@ jobs:
           name: wheels-${{ matrix.dist }}
           path: dist
 
+  # macOS arm64 arm64 jobs use `macos-latest` (the macOS 26 arm64 image) rather
+  # than `macos-15`: the macOS 15 arm64 pool starved for over an hour during
+  # the wave-11 release (two queued jobs, one cancelled) while the same run's
+  # macos-15-intel legs completed in minutes. Both labels are arm64 hosts, so
+  # the wheel tags and the smoke results are unchanged
+  # (kaleidl/kaleidl-py#148).
   freethreaded-desktop:
     name: Free-threaded desktop wheels
     runs-on: ${{ matrix.runner }}
@@ -184,7 +190,7 @@ jobs:
       matrix:
         include:
           - { runner: windows-2022, target: x64, dist: cp314t-win-amd64 }
-          - { runner: macos-15, target: aarch64, dist: cp314t-macosx-arm64 }
+          - { runner: macos-latest, target: aarch64, dist: cp314t-macosx-arm64 }
           - { runner: macos-15-intel, target: x86_64, dist: cp314t-macosx-x86_64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -217,7 +223,7 @@ jobs:
           - { name: manylinux-x86_64, runner: ubuntu-22.04, artifact: wheels-cp314t-manylinux-x86_64, arch: host }
           - { name: manylinux-aarch64, runner: ubuntu-22.04-arm, artifact: wheels-cp314t-manylinux-aarch64, arch: host }
           - { name: windows-x64, runner: windows-2022, artifact: wheels-cp314t-win-amd64, arch: x64 }
-          - { name: macos-arm64, runner: macos-15, artifact: wheels-cp314t-macosx-arm64, arch: host }
+          - { name: macos-arm64, runner: macos-latest, artifact: wheels-cp314t-macosx-arm64, arch: host }
           - { name: macos-x86_64, runner: macos-15-intel, artifact: wheels-cp314t-macosx-x86_64, arch: host }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -259,7 +265,7 @@ jobs:
         include:
           - { name: manylinux-x86_64, runner: ubuntu-22.04, artifact: wheels-manylinux-x86_64, arch: host }
           - { name: manylinux-aarch64, runner: ubuntu-22.04-arm, artifact: wheels-manylinux-aarch64, arch: host }
-          - { name: macos-arm64, runner: macos-15, artifact: wheels-macos-universal2, arch: host }
+          - { name: macos-arm64, runner: macos-latest, artifact: wheels-macos-universal2, arch: host }
           - { name: macos-x86_64, runner: macos-15-intel, artifact: wheels-macos-universal2, arch: host }
           - { name: windows-x64, runner: windows-2022, artifact: wheels-win-amd64, arch: x64 }
           - { name: windows-x86, runner: windows-2022, artifact: wheels-win-x86, arch: x86 }
