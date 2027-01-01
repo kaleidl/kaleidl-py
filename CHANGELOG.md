@@ -5,6 +5,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Each release is tagged `v<version>` on the release commit and published as a
 GitHub Release carrying the version's section of this file.
 
+## [0.1.35] - 2027-01-02
+
+### Added
+
+- Tag and GitHub Release on publish (kaleidl/kaleidl-py#145): after the
+  PyPI Trusted Publishing upload, the `release` workflow creates the
+  annotated tag `v<version>` on the published commit (a re-run only
+  accepts an existing tag that already points at that commit) and opens
+  the GitHub Release carrying the version's `CHANGELOG.md` section, using
+  `GITHUB_TOKEN` (`contents: write`). Tags and releases created with
+  `GITHUB_TOKEN` do not chain-trigger other workflows.
+- Release-notes backfill workflow (kaleidl/kaleidl-py#145):
+  `.github/workflows/release-notes.yml` (`workflow_dispatch`, input
+  `tag`) creates the GitHub Release for an existing tag from its
+  CHANGELOG section, checking the tag against the `pyproject.toml`
+  version at that tag; it never creates or moves tags.
+
+### Changed
+
+- Packaging metadata (kaleidl/kaleidl-py#145): PEP 639 license metadata
+  — `license = "MIT"` and `license-files = ["LICENSE"]` replace the
+  deprecated `license = { text = "MIT" }` table, the
+  `License :: OSI Approved :: MIT License` classifier is dropped, and
+  the `Typing :: Typed` classifier is added (`python/kaleidl/py.typed`
+  ships in the wheel). Built distributions now record
+  `Metadata-Version: 2.4`, `License-Expression: MIT` and the license
+  under `dist-info/licenses/LICENSE`.
+- The core pin moves to kaleidl-rs 0.1.35 (`13a0c1d5`), the wave-11
+  core: its YAML loader moves from `serde_yaml_ng`/`unsafe-libyaml` to
+  `yaml_serde` over the safe `libyaml-rs`, the release assets and
+  binstall metadata are added, and the developer binaries are gated
+  behind the optional `tools` feature. `Cargo.lock` regenerated against
+  the new rev: it pins `13a0c1d5` and no longer contains
+  `serde_yaml_ng` or `unsafe-libyaml` (the fresh resolution also moves
+  `precono` 0.1.9 → 0.1.10 and `rhoella` 0.3.81 → 0.3.82). No Python API
+  or engine behavior changes.
+- `TESTSUITE_REF` moves to kaleidl-testsuite v0.1.17 (vector content
+  unchanged; the snapshot adds the `kaleidl-profile-compiled/1` schema
+  and its fixtures, and the testsuite's release-notes workflow).
+
 ## [0.1.34] - 2027-01-01
 
 ### Added

@@ -22,9 +22,9 @@ concurrency:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.16, the SMART Information Model 2.1 crosswalk over the wave-6
-  # vectors).
-  TESTSUITE_REF: "v0.1.16"
+  # v0.1.17, the compiled-profile schema and release-notes workflow over
+  # the wave-11 vectors).
+  TESTSUITE_REF: "v0.1.17"
 
 jobs:
   test:
