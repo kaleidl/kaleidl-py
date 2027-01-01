@@ -334,6 +334,22 @@ kaleidl.set_channel_handler(handler)
 kaleidl.load_profile("iso_iec_label_style.lml")   # emits kaleidl.profile
 ```
 
+## Verifying releases
+
+Every release is published through Trusted Publishing and is attested:
+
+- **PyPI attestations**: each distribution carries a PEP 740 attestation
+  (the Integrity API at `https://pypi.org/integrity/<project>/<version>/<filename>/provenance`).
+- **GitHub artifact attestations**: every wheel and the sdist, plus a
+  CycloneDX SBOM, carry build-provenance and SBOM attestations signed by
+  GitHub Actions:
+
+  ```sh
+  gh attestation verify kaleidl-<version>-<platform>.whl --repo kaleidl/kaleidl-py
+  gh attestation verify kaleidl-<version>-<platform>.whl --repo kaleidl/kaleidl-py \
+    --predicate-type https://cyclonedx.org/bom
+  ```
+
 ## Links
 
 - [Playground](https://www.kaleidl.org/playground) — try a profile in the browser
