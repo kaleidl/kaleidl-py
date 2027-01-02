@@ -108,6 +108,20 @@ def test_rejects_non_string_mapping_keys_without_a_type_error():
         )
 
 
+def test_rejects_collection_mapping_keys_without_a_type_error():
+    # A YAML collection as a mapping key is unhashable: the loader must
+    # reject it with ParseError, never TypeError (Atheris fuzz finding,
+    # kaleidl/kaleidl-py#165).
+    with pytest.raises(ParseError):
+        ProfileLoader.load_yaml("? [1]\n: 2\n")
+    with pytest.raises(ParseError):
+        ProfileLoader.load_yaml(
+            '{"schema":"kaleidl-profile-compiled/1","instances":[{"name":"Doc",'
+            '"type":"LabelContext","properties":{"na","properties":{"name":"document"}},'
+            '{"a=belTattern":"%n"}}]}\n'
+        )
+
+
 def test_an_alias_like_string_inside_quotes_is_plain_text():
     profile = ProfileLoader.load_yaml(
         yaml(

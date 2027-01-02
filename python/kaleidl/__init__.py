@@ -94,6 +94,7 @@ import importlib.resources
 import json
 import os
 import re
+from collections.abc import Hashable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
@@ -1457,6 +1458,14 @@ class _StrictProfileLoader(yaml.SafeLoader):
         seen = set()
         for key_node, _ in node.value:
             key = self.construct_object(key_node, deep=True)
+            if not isinstance(key, Hashable):
+                # A YAML collection as a mapping key cannot be a profile
+                # key: reject it as a ParseError rather than letting the
+                # duplicate-key set raise TypeError (fuzz finding,
+                # kaleidl/kaleidl-py#165).
+                raise ParseError(
+                    "a mapping key must be a scalar, not a collection"
+                )
             if key in seen:
                 raise ParseError(f"repeated mapping keys: {key}")
             seen.add(key)
