@@ -120,6 +120,7 @@ jobs:
       - name: Upload SHA256SUMS and its signature to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/sign"
