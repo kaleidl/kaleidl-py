@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Each release is tagged `v<version>` on the release commit and published as a
 GitHub Release carrying the version's section of this file.
 
+## [0.1.36] - 2027-01-02
+
+### Changed
+
+- Dependency floors refreshed (kaleidl/kaleidl-py#155): `rhoella>=0.3.80`
+  (was 0.3.78) and `rhoella-cldr>=0.2.58` (was 0.2.57). `parsanol` stays
+  at `~=1.8.35.0` (newer releases lack free-threaded cp314t wheels) and
+  `precono` stays at `~=0.1.1` (newer releases lack i686/armv7l wheels),
+  both now noted in `pyproject.toml`; `PyYAML>=6.0.5` and `pyo3 0.30.1`
+  stay current.
+- The core pin moves to kaleidl-rs 0.1.36 (`fd7cdce0`); `Cargo.lock`
+  regenerated against the new rev (the fresh resolution also moves
+  `parsanol` 1.8.44 → 1.8.45 and `rhoella` 0.3.82 → 0.3.83). No Python
+  API or engine behavior changes.
+- `TESTSUITE_REF` moves to kaleidl-testsuite v0.1.18 (vector content
+  unchanged; the snapshot adds signed snapshot releases and an Atheris
+  fuzz target for the Python LML parsers).
+
 ## [0.1.35] - 2027-01-02
 
 ### Added

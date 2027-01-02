@@ -22,9 +22,9 @@ concurrency:
 
 env:
   # TESTSUITE_REF pins the published snapshot (kaleidl/kaleidl-testsuite
-  # v0.1.17, the compiled-profile schema and release-notes workflow over
+  # v0.1.18, the signed snapshot release with the Atheris fuzz target over
   # the wave-11 vectors).
-  TESTSUITE_REF: "v0.1.17"
+  TESTSUITE_REF: "v0.1.18"
 
 jobs:
   test:
