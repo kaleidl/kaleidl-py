@@ -4,8 +4,10 @@ name: sign-release
 # from the files PyPI published for the release, signs it keyless with
 # cosign (Sigstore; the workflow's OIDC identity, no long-lived key)
 # and attaches SHA256SUMS and SHA256SUMS.sigstore.json to the GitHub
-# Release. OpenSSF Scorecard's Signed-Releases check looks for these
-# assets.
+# Release. It also verifies each PyPI file digest, downloads the GitHub
+# artifact attestations for it and attaches the concatenated JSONL
+# bundles as kaleidl-<version>.intoto.jsonl (kaleidl/kaleidl-py#158).
+# OpenSSF Scorecard's Signed-Releases check looks for these assets.
 #
 # release.yml calls this workflow after creating the GitHub Release;
 # it also takes a tag as a dispatch input to backfill an existing
@@ -44,11 +46,14 @@ jobs:
   sign:
     runs-on: ubuntu-latest
     permissions:
-      # contents: write uploads the checksum manifest and its signature
-      # bundle to the GitHub Release; id-token: write gives cosign the
-      # workflow's OIDC token to sign keylessly.
+      # contents: write uploads the checksum manifest, its signature
+      # bundle and the provenance bundle to the GitHub Release;
+      # id-token: write gives cosign the workflow's OIDC token to sign
+      # keylessly; attestations: read downloads the artifact
+      # attestations for each PyPI file.
       contents: write
       id-token: write
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -117,7 +122,56 @@ jobs:
             --certificate-identity-regexp '^https://github.com/kaleidl/kaleidl-py/' \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
             "$dir/SHA256SUMS"
-      - name: Upload SHA256SUMS and its signature to the GitHub Release
+      - name: Build the provenance bundle from the GitHub attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          dir="$RUNNER_TEMP/sign"
+          filesdir="$dir/files"
+          attestdir="$dir/attestations"
+          mkdir -p "$filesdir" "$attestdir"
+          attested=0
+          skipped=()
+          while IFS=$'\t' read -r sha filename url; do
+            curl -fsSL --retry 5 --retry-all-errors "$url" \
+              -o "$filesdir/$filename"
+            actual=$(sha256sum "$filesdir/$filename" | awk '{print $1}')
+            if [ "$actual" != "$sha" ]; then
+              echo "sha256 mismatch for $filename: expected $sha, got $actual" >&2
+              exit 1
+            fi
+            if (cd "$attestdir" && gh attestation download "$filesdir/$filename" --repo "$GITHUB_REPOSITORY") 2>"$dir/attest.err"; then
+              attested=$((attested + 1))
+              echo "attested: $filename"
+            elif grep -Eq 'HTTP 404|no attestations|Not Found' "$dir/attest.err"; then
+              skipped+=("$filename")
+              echo "::warning title=Missing attestation::No GitHub attestation found for $filename; skipping"
+            else
+              cat "$dir/attest.err" >&2
+              echo "gh attestation download failed for $filename" >&2
+              exit 1
+            fi
+          done < <(jq -r '.urls[] | [.digests.sha256, .filename, .url] | @tsv' "$dir/pypi.json" | sort -k2)
+          if [ "$attested" -eq 0 ]; then
+            echo "::error::No GitHub attestations found for any PyPI file of kaleidl $VERSION; refusing to attach provenance" >&2
+            exit 1
+          fi
+          out="$dir/kaleidl-$VERSION.intoto.jsonl"
+          cat "$attestdir"/*.jsonl > "$out"
+          echo "attested files: $attested; provenance bundle: $out"
+          wc -l "$out"
+          if [ "${#skipped[@]}" -gt 0 ]; then
+            echo "Skipped files without attestations (${#skipped[@]}): ${skipped[*]}"
+            {
+              echo "### Provenance bundle"
+              echo
+              echo "Skipped files with no GitHub attestation:"
+              for f in "${skipped[@]}"; do echo "- $f"; done
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload SHA256SUMS, its signature and the provenance bundle
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -126,4 +180,5 @@ jobs:
           dir="$RUNNER_TEMP/sign"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            "$dir/SHA256SUMS" "$dir/SHA256SUMS.sigstore.json"
+            "$dir/SHA256SUMS" "$dir/SHA256SUMS.sigstore.json" \
+            "$dir/kaleidl-$VERSION.intoto.jsonl"

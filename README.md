@@ -352,6 +352,16 @@ Release with that version's changelog notes
   gh attestation verify kaleidl-<version>-<platform>.whl --repo kaleidl/kaleidl-py \
     --predicate-type https://cyclonedx.org/bom
   ```
+
+  Every release also attaches `kaleidl-<version>.intoto.jsonl` — the
+  concatenated JSONL attestation bundles downloaded from GitHub for each
+  PyPI distribution — for offline verification:
+
+  ```sh
+  gh release download v<version> -p 'kaleidl-<version>.intoto.jsonl'
+  gh attestation verify kaleidl-<version>-<platform>.whl --repo kaleidl/kaleidl-py \
+    --bundle kaleidl-<version>.intoto.jsonl
+  ```
 - **Signed checksums**: every release attaches `SHA256SUMS` — one
   `<sha256>  <filename>` line for each file published on PyPI — and its
   keyless Sigstore signature `SHA256SUMS.sigstore.json`. Download both
