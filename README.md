@@ -352,6 +352,24 @@ Release with that version's changelog notes
   gh attestation verify kaleidl-<version>-<platform>.whl --repo kaleidl/kaleidl-py \
     --predicate-type https://cyclonedx.org/bom
   ```
+- **Signed checksums**: every release attaches `SHA256SUMS` — one
+  `<sha256>  <filename>` line for each file published on PyPI — and its
+  keyless Sigstore signature `SHA256SUMS.sigstore.json`. Download both
+  from the release page (or `gh release download v<version> -p
+  'SHA256SUMS*'`), verify the signature, and check that each wheel or
+  sdist you downloaded matches its line and the digest on the PyPI
+  release page:
+
+  ```sh
+  cosign verify-blob SHA256SUMS \
+    --bundle SHA256SUMS.sigstore.json \
+    --certificate-identity-regexp '^https://github.com/kaleidl/kaleidl-py/' \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+  sha256sum -c --ignore-missing SHA256SUMS      # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
+  ```
+
+  The signature is made by the `sign-release.yml` workflow through
+  GitHub Actions' OIDC identity; there is no long-lived signing key.
 
 ## Links
 

@@ -12,7 +12,10 @@ name: release
 # job below gates on that workflow before shipping the whole set in one
 # Trusted-Publishing submission. After PyPI accepts the upload, the same
 # job tags the published commit v<version> and opens the GitHub Release
-# from the CHANGELOG section for that version (kaleidl/kaleidl-py#145).
+# from the CHANGELOG section for that version (kaleidl/kaleidl-py#145);
+# the `sign` job then calls the reusable sign-release.yml to attach
+# SHA256SUMS and its keyless Sigstore signature to that release
+# (kaleidl/kaleidl-py#150).
 
 on:
   workflow_dispatch:
@@ -36,6 +39,10 @@ jobs:
     needs: wheels
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      # The v<version> tag created by the "Create the release tag" step;
+      # the sign job below signs that release's checksums.
+      tag: ${{ steps.tag.outputs.tag }}
     permissions:
       # contents: write pushes the annotated release tag, creates the
       # GitHub Release and reads the repository for the checkout/notes.
@@ -101,6 +108,7 @@ jobs:
       # so workflow hooks such as sbom.yml's `release: published` /
       # `push: tags: v*` do not fire from here.
       - name: Create the release tag
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -111,6 +119,7 @@ jobs:
             exit 1
           fi
           tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "TAG=$tag" >> "$GITHUB_ENV"
           # The release body is the CHANGELOG section for this version:
           # from its `## [<version>]` heading up to the next heading.
@@ -153,3 +162,15 @@ jobs:
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
               --verify-tag --notes-file release-notes.md
           fi
+
+  # Attach SHA256SUMS and its keyless Sigstore signature to the release
+  # just published (kaleidl/kaleidl-py#150). Runs as a reusable workflow
+  # so the same logic backfills older releases via workflow_dispatch.
+  sign:
+    needs: publish
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/sign-release.yml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}

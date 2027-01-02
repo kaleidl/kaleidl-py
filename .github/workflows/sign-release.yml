@@ -1,0 +1,128 @@
+name: sign-release
+
+# Signed release checksums (kaleidl/kaleidl-py#150): builds SHA256SUMS
+# from the files PyPI published for the release, signs it keyless with
+# cosign (Sigstore; the workflow's OIDC identity, no long-lived key)
+# and attaches SHA256SUMS and SHA256SUMS.sigstore.json to the GitHub
+# Release. OpenSSF Scorecard's Signed-Releases check looks for these
+# assets.
+#
+# release.yml calls this workflow after creating the GitHub Release;
+# it also takes a tag as a dispatch input to backfill an existing
+# release, from main:
+#
+#   gh workflow run sign-release.yml -f tag=v0.1.35
+#
+# Verify a downloaded manifest (see README "Verifying releases"):
+#
+#   cosign verify-blob SHA256SUMS \
+#     --bundle SHA256SUMS.sigstore.json \
+#     --certificate-identity-regexp '^https://github.com/kaleidl/kaleidl-py/' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to sign, e.g. v0.1.35"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, e.g. v0.1.34"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: sign-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    permissions:
+      # contents: write uploads the checksum manifest and its signature
+      # bundle to the GitHub Release; id-token: write gives cosign the
+      # workflow's OIDC token to sign keylessly.
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Validate the tag and export VERSION
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            v[0-9]*) ;;
+            *)
+              echo "tag must look like v<version>, got: $TAG" >&2
+              exit 1
+              ;;
+          esac
+          version="${TAG#v}"
+          case "$version" in
+            ""|*[!0-9.]*)
+              echo "tag must look like v<version>, got: $TAG" >&2
+              exit 1
+              ;;
+          esac
+          # The checked-out tag must record the same version in
+          # pyproject.toml: never sign a manifest for a tag that does not
+          # carry the published version.
+          recorded=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+          if [ "$recorded" != "$version" ]; then
+            echo "tag $TAG does not match pyproject.toml version ${recorded:-<missing>} at that tag" >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build SHA256SUMS from the PyPI release files
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/sign"
+          mkdir -p "$dir"
+          curl -fsSL "https://pypi.org/pypi/kaleidl/$VERSION/json" \
+            -o "$dir/pypi.json"
+          # Fail unless PyPI reports this exact version with at least one
+          # published file: a tag never signs an empty manifest.
+          jq -e --arg v "$VERSION" \
+            '.info.version == $v and (.urls | length) > 0' \
+            "$dir/pypi.json" >/dev/null
+          # One "<sha256>  <filename>" line per published file, ordered
+          # by filename so the manifest is deterministic across runs (20
+          # lines for 0.1.35: 15 abi3 wheels, 5 cp314t wheels and the
+          # sdist).
+          jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' \
+            "$dir/pypi.json" | LC_ALL=C sort -k2 > "$dir/SHA256SUMS"
+          cat "$dir/SHA256SUMS"
+      - name: Sign SHA256SUMS (keyless Sigstore)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/sign"
+          cosign sign-blob --yes \
+            --bundle "$dir/SHA256SUMS.sigstore.json" \
+            "$dir/SHA256SUMS"
+      - name: Verify the signature
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/sign"
+          cosign verify-blob \
+            --bundle "$dir/SHA256SUMS.sigstore.json" \
+            --certificate-identity-regexp '^https://github.com/kaleidl/kaleidl-py/' \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$dir/SHA256SUMS"
+      - name: Upload SHA256SUMS and its signature to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/sign"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "$dir/SHA256SUMS" "$dir/SHA256SUMS.sigstore.json"
