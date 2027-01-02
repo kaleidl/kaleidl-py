@@ -1,0 +1,15 @@
+LabelContext "Doc" {
+  name = "document"
+}
+
+Labeller "ClauseLabeller" {
+  id = "clause_labeller"
+  sequence = ref:(DecimalNumericSequence)
+  context = ref:(Doc)
+  type = "clause"
+  template = ref:(T)
+}
+
+LabelTemplate "T" {
+  pattern = "%n"
+}

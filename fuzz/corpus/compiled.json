@@ -1,0 +1,1 @@
+{"schema":"kaleidl-profile-compiled/1","instances":[{"name":"Doc","type":"LabelContext","properties":{"name":"document"}},{"name":"T","type":"LabelTemplate","properties":{"pattern":"%n"}}]}
