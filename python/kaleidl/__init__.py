@@ -1528,10 +1528,14 @@ class ProfileLoader:
             data = yaml.load(text, Loader=_StrictProfileLoader)
         except yaml.YAMLError as exc:
             raise ParseError(f"invalid YAML realization: {exc}") from exc
-        if not isinstance(data, dict) or sorted(data.keys()) != [
+        # Compare key sets rather than sorted key lists: a mapping key can
+        # decode to a non-string (a YAML anchor-only key is None), and
+        # sorting mixed types would raise TypeError instead of ParseError
+        # (kaleidl/kaleidl-py#161).
+        if not isinstance(data, dict) or set(data.keys()) != {
             "instances",
             "schema",
-        ]:
+        }:
             raise ParseError(
                 "a YAML realization is a mapping with exactly the keys "
                 "`schema` and `instances`"
@@ -1547,11 +1551,11 @@ class ProfileLoader:
             raise ParseError("`instances` must be a sequence")
         entries: list[Instance] = []
         for entry in raw_instances:
-            if not isinstance(entry, dict) or sorted(entry.keys()) != [
+            if not isinstance(entry, dict) or set(entry.keys()) != {
                 "name",
                 "properties",
                 "type",
-            ]:
+            }:
                 raise ParseError(
                     "each instance mapping has exactly the keys `name`, "
                     "`type` and `properties`"

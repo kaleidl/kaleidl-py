@@ -91,6 +91,23 @@ def test_rejects_yaml_aliases_custom_tags_and_repeated_mapping_keys():
         )
 
 
+def test_rejects_non_string_mapping_keys_without_a_type_error():
+    # A YAML anchor-only mapping key decodes to None, so the key-shape
+    # check compares mixed key types; it must raise ParseError, never
+    # TypeError (Atheris fuzz finding, kaleidl/kaleidl-py#161).
+    with pytest.raises(ParseError):
+        ProfileLoader.load_yaml(
+            "schema: mn112/1\n&instances:\n"
+            "  - name: Doc\n    type: LabelContext\n    properties: {}\n"
+        )
+    with pytest.raises(ParseError):
+        ProfileLoader.load_yaml(
+            yaml(
+                "- name: A\n  type: LabelStyle\n  properties: {}\n  &x: 1\n"
+            )
+        )
+
+
 def test_an_alias_like_string_inside_quotes_is_plain_text():
     profile = ProfileLoader.load_yaml(
         yaml(
