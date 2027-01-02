@@ -1,6 +1,6 @@
 [package]
 name = "kaleidl_py"
-version = "0.1.35"
+version = "0.1.36"
 edition = "2021"
 license = "MIT"
 description = "MN 112 labeling engine (Python port of kaleidl)"
@@ -21,6 +21,6 @@ abi3 = ["pyo3/abi3-py310"]
 [dependencies]
 pyo3 = { version = "0.30.1", features = ["extension-module"] }
 serde_json = "1"
-# The Rust kaleidl engine, pinned to the kaleidl/kaleidl-rs 0.1.35 rev
+# The Rust kaleidl engine, pinned to the kaleidl/kaleidl-rs 0.1.36 rev
 # this distribution was built against for reproducibility.
-kaleidl = { git = "https://github.com/kaleidl/kaleidl-rs", rev = "13a0c1d5eb70121ddaf3c31117e58758318be6c2" }
+kaleidl = { git = "https://github.com/kaleidl/kaleidl-rs", rev = "fd7cdce005e20d4dfd75ae355006bbe8c5763dae" }

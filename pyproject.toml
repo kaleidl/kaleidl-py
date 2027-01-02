@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "kaleidl"
-version = "0.1.35"
+version = "0.1.36"
 description = "Declarative document labeling and numbering engine (MN 112 / LADL): deterministic labels for clauses, annexes, figures, tables, notes and cross-references across Ruby, Python, Rust and TypeScript"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -34,8 +34,15 @@ classifiers = [
   "Typing :: Typed",
 ]
 requires-python = ">=3.10"
-dependencies = ["PyYAML>=6.0.5", "parsanol~=1.8.35.0", "precono~=0.1.1",
-  "rhoella>=0.3.78", "rhoella-cldr>=0.2.57"]
+dependencies = [
+  "PyYAML>=6.0.5",
+  # parsanol is held at 1.8.35.x: 1.8.36+ lacks free-threaded (cp314t) wheels.
+  "parsanol~=1.8.35.0",
+  # precono is held at 0.1.1: newer releases lack i686/armv7l wheels.
+  "precono~=0.1.1",
+  "rhoella>=0.3.80",
+  "rhoella-cldr>=0.2.58",
+]
 
 [project.scripts]
 kaleidl = "kaleidl.cli:main"
