@@ -1,0 +1,54 @@
+name: fuzz
+
+# Coverage-guided fuzzing of the pure-Python profile loaders
+# (kaleidl/kaleidl-py#151): Atheris drives the LML parser, the YAML
+# realization loader, the compiled-profile loader and the profile linter
+# with arbitrary input seeded from fuzz/corpus every night, and on
+# demand. A finding — an exception other than the library's own
+# parse/validation rejections — fails the run and uploads the crashing
+# input. See fuzz/README.md to run it locally.
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      # Hash-pinned: atheris plus the pure-Python runtime dependencies
+      # the loaders need (parsanol, precono, PyYAML).
+      - name: Install fuzzing dependencies
+        run: pip install --require-hashes -r fuzz/requirements.txt
+      - name: Fuzz the LML parser and the profile loaders
+        env:
+          PYTHONPATH: python
+          KALEIDL_PURE: "1"
+        run: python fuzz/fuzz_lml.py -max_total_time=60 -rss_limit_mb=2048 fuzz/corpus
+      - name: Upload crash inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fuzz-crash
+          path: |
+            crash-*
+            oom-*
+            timeout-*
+            leak-*
+          if-no-files-found: ignore
+          retention-days: 14

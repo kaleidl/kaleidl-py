@@ -1,0 +1,18 @@
+schema: mn112/1
+instances:
+  - name: Doc
+    type: LabelContext
+    properties:
+      name: document
+  - name: ClauseLabeller
+    type: Labeller
+    properties:
+      id: clause_labeller
+      sequence: {ref: DecimalNumericSequence}
+      context: {ref: Doc}
+      type: clause
+      template: {ref: T}
+  - name: T
+    type: LabelTemplate
+    properties:
+      pattern: "%n"
