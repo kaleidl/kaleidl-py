@@ -29,6 +29,36 @@ KALEIDL_PURE=1 pytest    # the same suite, extension switched off
 CI runs both of those on Linux, macOS and Windows. `KALEIDL_PURE=1` is
 how a user forces the fallback, so a green native run alone is not enough.
 
+### Pinned dependencies
+
+Every `pip install` in CI uses hash-pinned lock files under `requirements/`
+(`pip install --require-hashes -r requirements/<file>.txt`). The `.in`
+files list the direct requirements; the `.txt` files pin every package
+with `==` and carry hashes for all of its published wheels and sdist:
+
+- `runtime` — the project runtime dependencies, mirrored from
+  `[project].dependencies` in `pyproject.toml` (`precono` is pinned to the
+  pure-Python 0.1.5 on `i686`/`armv7l`, the last release with a wheel for
+  every smoke target);
+- `ci` — the CI/test/build tools (`pytest`, `coverage`, `pip-audit`,
+  `cyclonedx-bom`, `maturin`);
+- `test` — `pytest` for the wheel smoke legs;
+- `audit` — `pip-audit` and `maturin` for the advisory audit workflow;
+- `sbom` — `cyclonedx-bom` and `maturin` for the SBOM workflows;
+- `precono-legacy` — `precono==0.1.5` for the qemu smoke legs without a
+  native `precono` wheel.
+
+Refresh the lock files with uv after changing a `.in` file, a dependency
+floor in `pyproject.toml`, or to pick up newer tool releases; do not
+hand-edit the `.txt` files:
+
+```sh
+for f in runtime ci test audit sbom precono-legacy; do
+  uv pip compile --generate-hashes --universal \
+    "requirements/$f.in" -o "requirements/$f.txt"
+done
+```
+
 ## Shared examples
 
 Profiles and worked documents live in

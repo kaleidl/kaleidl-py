@@ -1,0 +1,5 @@
+# Tools for the advisory audit workflow: pip-audit over the declared and
+# installed dependencies, plus maturin to build the wheel without a
+# directory install.
+pip-audit==2.10.1
+maturin>=1,<2

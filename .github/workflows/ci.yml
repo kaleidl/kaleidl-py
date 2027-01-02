@@ -65,12 +65,20 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-      # pip install . builds the PyO3 extension through maturin on every
-      # leg: cache the cargo target directory (kaleidl/kaleidl-testsuite#91).
+      # Building the wheel builds the PyO3 extension through maturin on
+      # every leg: cache the cargo target directory
+      # (kaleidl/kaleidl-testsuite#91).
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      # pip install . builds the PyO3 extension through maturin, so the
-      # suite below exercises the NATIVE path: the delegation is live.
-      - run: pip install . pytest
+      # The wheel is built through maturin, so the suite below exercises
+      # the NATIVE path: the delegation is live.
+      - name: Install the pinned CI tools and runtime dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements/ci.txt
+          python -m pip install --require-hashes -r requirements/runtime.txt
+      - name: Build and install the wheel
+        run: |
+          python -m pip wheel --no-deps --no-build-isolation -w dist .
+          python -m pip install --no-deps dist/*.whl
       - name: Check that CITATION.cff parses as YAML
         run: python -c "import yaml; yaml.safe_load(open('CITATION.cff')); print('CITATION.cff is valid YAML')"
       - run: pytest
@@ -83,7 +91,8 @@ jobs:
 
   # Statement coverage of the Python test suite (kaleidl/kaleidl-py#111):
   # the `coverage` tool is installed in CI only (not a project
-  # dependency). Both backends run into one report — the native path and
+  # dependency, pinned in requirements/ci.txt). Both backends run into
+  # one report — the native path and
   # the pure-Python path (KALEIDL_PURE=1) — published to the job summary.
   coverage:
     runs-on: ubuntu-latest
@@ -94,9 +103,14 @@ jobs:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - run: pip install . pytest
-      - name: Install the coverage tool (CI-only)
-        run: pip install coverage
+      - name: Install the pinned CI tools and runtime dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements/ci.txt
+          python -m pip install --require-hashes -r requirements/runtime.txt
+      - name: Build and install the wheel
+        run: |
+          python -m pip wheel --no-deps --no-build-isolation -w dist .
+          python -m pip install --no-deps dist/*.whl
       - name: Run the test suite under coverage
         run: |
           coverage run -m pytest
