@@ -1,0 +1,15 @@
+# Runtime dependencies of kaleidl, mirrored from pyproject.toml
+# [project].dependencies. Keep the floors in sync with pyproject.toml and
+# refresh requirements/runtime.txt after bumping them or adding a
+# dependency (see CONTRIBUTING.md).
+PyYAML>=6.0.5
+parsanol~=1.8.35.0
+# precono 0.1.6+ ships only native wheels and none for manylinux
+# i686/armv7l (nor musllinux i686); 0.1.5 is the last pure-Python wheel
+# and still satisfies `precono~=0.1.1`. The qemu smoke legs install
+# requirements/precono-legacy.txt first; the marker fork makes the lock
+# installable on every smoke target.
+precono~=0.1.1 ; platform_machine != 'i686' and platform_machine != 'armv7l'
+precono==0.1.5 ; platform_machine == 'i686' or platform_machine == 'armv7l'
+rhoella>=0.3.80
+rhoella-cldr>=0.2.58

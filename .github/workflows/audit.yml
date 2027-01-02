@@ -27,13 +27,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-      - name: Install pip-audit
-        run: pip install pip-audit==2.10.1
+      - name: Install the pinned audit tools and runtime dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements/audit.txt
+          python -m pip install --require-hashes -r requirements/runtime.txt
       - name: Audit the project's declared dependencies
         run: pip-audit .
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - name: Install the project and audit the installed environment
+      - name: Build and install the wheel, and audit the installed environment
         run: |
-          pip install .
+          python -m pip wheel --no-deps --no-build-isolation -w dist .
+          python -m pip install --no-deps dist/*.whl
           pip-audit

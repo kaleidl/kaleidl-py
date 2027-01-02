@@ -1,0 +1,3 @@
+# Legacy pure-Python precono for the qemu smoke legs without a native
+# wheel (manylinux i686/armv7l, musllinux i686).
+precono==0.1.5

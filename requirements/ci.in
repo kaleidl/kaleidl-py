@@ -1,0 +1,6 @@
+# CI, test and build tools (see CONTRIBUTING.md for the refresh command).
+pytest
+coverage
+pip-audit==2.10.1
+cyclonedx-bom==9.0.2
+maturin>=1,<2

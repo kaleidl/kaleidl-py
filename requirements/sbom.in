@@ -1,0 +1,4 @@
+# Tools for the SBOM workflows: cyclonedx-bom to generate the SBOM and
+# maturin to build the wheel without a directory install.
+cyclonedx-bom==9.0.2
+maturin>=1,<2
